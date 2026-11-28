@@ -33,9 +33,11 @@ import {
     updateDraft,
 } from "@/lib/case-engine/engine";
 import { CASES, getCasePackage } from "@/lib/case-engine/cases";
+import { isInjectEnabled, setInjectEnabled } from "@/lib/case-engine/inject";
 import { syncStoryDeliveries } from "@/lib/case-engine/link";
 import { loadCaseSession, saveCaseSession, isCaseEnabledFor, setBoundScript } from "@/lib/case-engine/storage";
 import { loadEnsembleScripts } from "@/lib/ensemble-storage";
+import { Toggle } from "@/components/ui/form";
 import type { CaseIdentity, CaseSession } from "@/lib/case-engine/types";
 
 const IDENTITIES: { id: CaseIdentity; label: string }[] = [
@@ -220,6 +222,27 @@ export function CaseAppDrawer({ scriptId, scriptTitle, onClose, onPrefillInput }
     );
 }
 
+function InjectRow() {
+    const [on, setOn] = useState(() => isInjectEnabled());
+    return (
+        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
+            <div className="min-w-0 flex-1">
+                <div className="text-[12.5px] font-medium text-black/75">案件状态进剧情</div>
+                <div className="mt-0.5 text-[11px] leading-relaxed text-black/35">
+                    开着才让剧情知道这桩案子；结案后自动不再读。
+                </div>
+            </div>
+            <Toggle
+                checked={on}
+                onChange={(v) => {
+                    setOn(v);
+                    setInjectEnabled(v);
+                }}
+            />
+        </div>
+    );
+}
+
 function BindScreen(props: { scriptTitle?: string; onBind: () => void }) {
     return (
         <div className="pt-2">
@@ -286,6 +309,7 @@ function StartScreen(props: {
             >
                 开案
             </button>
+            <InjectRow />
         </div>
     );
 }
@@ -480,6 +504,8 @@ function Overview(props: {
                     </ul>
                 </div>
             )}
+
+            <InjectRow />
         </div>
     );
 }
