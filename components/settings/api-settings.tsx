@@ -273,6 +273,18 @@ export function ApiSettings() {
         }
     };
 
+    /** 自由分组（2026-11-27）：按 config.group 聚成块，空名 = 不分组并排在最前；只影响列表排版 */
+    const groupedConfigs = (() => {
+        const buckets = new Map<string, { key: string; label: string; items: ApiConfig[] }>();
+        for (const config of configs) {
+            const key = (config.group ?? "").trim();
+            const bucket = buckets.get(key) ?? { key, label: key || "Model Config", items: [] };
+            bucket.items.push(config);
+            buckets.set(key, bucket);
+        }
+        return Array.from(buckets.values()).sort((a, b) => (a.key === "" ? -1 : b.key === "" ? 1 : 0));
+    })();
+
     if (!isLoaded) return null;
 
     return (
@@ -295,29 +307,35 @@ export function ApiSettings() {
                     </button>
                 </div>
             ) : (
-                <div className="prefs-block">
-                    <span className="prefs-block-label">Model Config</span>
-                    {configs.map(config => (
-                        <button
-                            key={config.id}
-                            type="button"
-                            className="prefs-row"
-                            aria-label={`编辑 ${config.name || config.provider}`}
-                            onClick={() => setEditingId(config.id)}
-                        >
-                            <div className="flex flex-col flex-1 min-w-0 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)] truncate">{config.name || config.provider}</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70 truncate">
-                                    {selectedModelsOf(config).length} 个模型 · {config.defaultModel || "未设置模型"}
-                                </span>
-                            </div>
-                            <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50 shrink-0" />
-                        </button>
+                <>
+                    {groupedConfigs.map(group => (
+                        <div className="prefs-block" key={group.key || "__ungrouped"}>
+                            <span className="prefs-block-label">{group.label}</span>
+                            {group.items.map(config => (
+                                <button
+                                    key={config.id}
+                                    type="button"
+                                    className="prefs-row"
+                                    aria-label={`编辑 ${config.name || config.provider}`}
+                                    onClick={() => setEditingId(config.id)}
+                                >
+                                    <div className="flex flex-col flex-1 min-w-0 text-left gap-0.5">
+                                        <span className="ts-14 font-semibold text-[var(--c-text-title)] truncate">{config.name || config.provider}</span>
+                                        <span className="ts-11 text-[var(--c-text)] opacity-70 truncate">
+                                            {selectedModelsOf(config).length} 个模型 · {config.defaultModel || "未设置模型"}
+                                        </span>
+                                    </div>
+                                    <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50 shrink-0" />
+                                </button>
+                            ))}
+                        </div>
                     ))}
-                    <button type="button" className="prefs-row" onClick={addConfig}>
-                        <span className="ts-14 text-[var(--c-text)]">＋ 新建配置</span>
-                    </button>
-                </div>
+                    <div className="prefs-block">
+                        <button type="button" className="prefs-row" onClick={addConfig}>
+                            <span className="ts-14 text-[var(--c-text)]">＋ 新建配置</span>
+                        </button>
+                    </div>
+                </>
             )}
 
             {editingId && (
@@ -367,6 +385,17 @@ export function ApiSettings() {
                                                 <option value="Custom">自定义 (Custom)</option>
                                             </select>
                                         </div>
+                                        </div>
+
+                                        {/* 自由分组：只影响列表排版，不参与调用 */}
+                                        <div className="flex flex-col gap-1">
+                                            <label className="api-field-label">分组</label>
+                                            <Input
+                                                type="text"
+                                                value={config.group || ""}
+                                                onChange={(e) => updateConfig(config.id, { group: e.target.value })}
+                                                placeholder="例如: 主力 / 免费额度 / 生图（留空 = 不分组）"
+                                            />
                                         </div>
 
                                         {/* Custom 必填 Base URL；其他 provider 可选填中转站地址 */}

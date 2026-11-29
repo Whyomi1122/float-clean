@@ -160,6 +160,11 @@ export type ApiConfig = {
     enableImageRecognition: boolean;
     enableImageGeneration: boolean;
     preventEmptyGenerateRambling?: boolean;
+    /**
+     * 自由分组名（用户自己起，2026-11-27）。
+     * 只影响 API 设置页的列表排版，不参与任何调用逻辑；空 = 不分组。
+     */
+    group?: string;
 };
 
 // --- VoiceApiConfig (migrated from voice-settings.tsx) ---
