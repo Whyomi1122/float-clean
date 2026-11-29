@@ -6,7 +6,7 @@ import type { ApiConfig } from "@/lib/settings-types";
 import { loadApiConfigs, removeApiConfigReferences, remapApiConfigReferences, saveApiConfigs } from "@/lib/settings-storage";
 import { generateEmbedding, isEmbeddingModelName } from "@/lib/memory-embedding";
 import { ConfirmDialog } from "@/components/ui/modal";
-import { Toggle, Input } from "@/components/ui/form";
+import { Toggle, Input, Select } from "@/components/ui/form";
 import { determineBaseUrl, simpleLLMCall } from "@/lib/api-helpers";
 
 const DEFAULT_CONFIGS: ApiConfig[] = [
@@ -32,12 +32,12 @@ function getNativeToolProtocolLabel(config: ApiConfig): string {
 export function ApiSettings() {
     const [configs, setConfigs] = useState<ApiConfig[]>([]);
     const [editingId, setEditingId] = useState<string | null>(null);
-    /** 分组下拉框（2026-11-27）：单选已有分组，也可以在框里直接输入新建 */
-    const [groupPickerOpen, setGroupPickerOpen] = useState(false);
+    /** 分组下拉（2026-11-27）：单选已有分组；选「＋ 新建分组…」再输入新名字 */
+    const [creatingGroup, setCreatingGroup] = useState(false);
     const [newGroupDraft, setNewGroupDraft] = useState("");
 
     useEffect(() => {
-        setGroupPickerOpen(false);
+        setCreatingGroup(false);
         setNewGroupDraft("");
     }, [editingId]);
     const [isNewConfig, setIsNewConfig] = useState(false);
@@ -400,77 +400,62 @@ export function ApiSettings() {
                                         </div>
                                         </div>
 
-                                        {/* 自由分组：单选下拉，也可以直接输入新建（只影响列表排版，不参与调用） */}
+                                        {/* 自由分组：下拉单选，选「＋ 新建分组…」再输名字（只影响列表排版，不参与调用） */}
                                         <div className="flex flex-col gap-1">
                                             <label className="api-field-label">分组</label>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setGroupPickerOpen(prev => !prev);
-                                                    setNewGroupDraft("");
+                                            <Select
+                                                value={(config.group ?? "").trim()}
+                                                onChange={(event) => {
+                                                    const value = event.target.value;
+                                                    if (value === "__new") {
+                                                        setNewGroupDraft("");
+                                                        setCreatingGroup(true);
+                                                        return;
+                                                    }
+                                                    setCreatingGroup(false);
+                                                    updateConfig(config.id, { group: value });
                                                 }}
-                                                className="flex w-full items-center justify-between rounded-xl bg-black/[0.05] px-4 py-3 text-left ts-14"
                                             >
-                                                <span className={(config.group ?? "").trim() ? "text-[var(--c-text-title)]" : "text-[var(--c-text)] opacity-50"}>
-                                                    {(config.group ?? "").trim() || "不分组"}
-                                                </span>
-                                                <ChevronDown
-                                                    size={16}
-                                                    className="shrink-0 text-[var(--c-icon)] opacity-50"
-                                                    style={groupPickerOpen ? { transform: "rotate(180deg)" } : undefined}
-                                                />
-                                            </button>
-                                            {groupPickerOpen && (
-                                                <div className="mt-1 overflow-hidden rounded-xl border border-black/[0.07] bg-white">
+                                                <option value="">不分组</option>
+                                                {allGroupNames.map(name => (
+                                                    <option key={name} value={name}>{name}</option>
+                                                ))}
+                                                <option value="__new">＋ 新建分组…</option>
+                                            </Select>
+                                            {creatingGroup && (
+                                                <div className="mt-1.5 flex items-center gap-2">
+                                                    <Input
+                                                        type="text"
+                                                        value={newGroupDraft}
+                                                        onChange={(e) => setNewGroupDraft(e.target.value)}
+                                                        placeholder="新分组名"
+                                                        className="flex-1"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        disabled={!newGroupDraft.trim()}
+                                                        onClick={() => {
+                                                            const name = newGroupDraft.trim();
+                                                            if (!name) return;
+                                                            updateConfig(config.id, { group: name });
+                                                            setNewGroupDraft("");
+                                                            setCreatingGroup(false);
+                                                        }}
+                                                        className="shrink-0 rounded-xl px-3.5 py-2.5 ts-13 text-white disabled:opacity-40"
+                                                        style={{ background: "#5B8FB9" }}
+                                                    >
+                                                        新建
+                                                    </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => {
-                                                            updateConfig(config.id, { group: "" });
-                                                            setGroupPickerOpen(false);
+                                                            setNewGroupDraft("");
+                                                            setCreatingGroup(false);
                                                         }}
-                                                        className="flex w-full items-center justify-between px-4 py-2.5 text-left ts-13"
+                                                        className="shrink-0 px-1 ts-13 text-[var(--c-text)] opacity-60"
                                                     >
-                                                        <span className="text-[var(--c-text-title)]">不分组</span>
-                                                        {!(config.group ?? "").trim() && <Check size={14} style={{ color: "#5B8FB9" }} />}
+                                                        取消
                                                     </button>
-                                                    {allGroupNames.map(name => (
-                                                        <button
-                                                            key={name}
-                                                            type="button"
-                                                            onClick={() => {
-                                                                updateConfig(config.id, { group: name });
-                                                                setGroupPickerOpen(false);
-                                                            }}
-                                                            className="flex w-full items-center justify-between border-t border-black/[0.05] px-4 py-2.5 text-left ts-13"
-                                                        >
-                                                            <span className="truncate text-[var(--c-text-title)]">{name}</span>
-                                                            {(config.group ?? "").trim() === name && <Check size={14} style={{ color: "#5B8FB9" }} />}
-                                                        </button>
-                                                    ))}
-                                                    <div className="flex items-center gap-2 border-t border-black/[0.05] px-3 py-2">
-                                                        <Input
-                                                            type="text"
-                                                            value={newGroupDraft}
-                                                            onChange={(e) => setNewGroupDraft(e.target.value)}
-                                                            placeholder="新建分组名…"
-                                                            className="flex-1"
-                                                        />
-                                                        <button
-                                                            type="button"
-                                                            disabled={!newGroupDraft.trim()}
-                                                            onClick={() => {
-                                                                const name = newGroupDraft.trim();
-                                                                if (!name) return;
-                                                                updateConfig(config.id, { group: name });
-                                                                setNewGroupDraft("");
-                                                                setGroupPickerOpen(false);
-                                                            }}
-                                                            className="shrink-0 rounded-lg px-3 py-2 ts-13 text-white disabled:opacity-40"
-                                                            style={{ background: "#5B8FB9" }}
-                                                        >
-                                                            新建
-                                                        </button>
-                                                    </div>
                                                 </div>
                                             )}
                                         </div>
