@@ -18,9 +18,17 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.11.27-104",
+    version: "2026.11.27-105",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.11.27-105",
+            title: "API 分组可直接点选",
+            items: [
+                "API 配置编辑页的分组框下方列出所有已用过的分组名，点一下就填进去",
+                "已选中同一个分组时高亮成蓝色；右侧「不分组」一键清空",
+            ],
+        },
         {
             version: "2026.11.27-104",
             title: "API 设置页支持自由分组",

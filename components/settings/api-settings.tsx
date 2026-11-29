@@ -285,6 +285,11 @@ export function ApiSettings() {
         return Array.from(buckets.values()).sort((a, b) => (a.key === "" ? -1 : b.key === "" ? 1 : 0));
     })();
 
+    /** 已存在的分组名（去重），给编辑页做快捷选择（2026-11-27） */
+    const allGroupNames = Array.from(
+        new Set(configs.map(config => (config.group ?? "").trim()).filter(Boolean)),
+    );
+
     if (!isLoaded) return null;
 
     return (
@@ -396,6 +401,38 @@ export function ApiSettings() {
                                                 onChange={(e) => updateConfig(config.id, { group: e.target.value })}
                                                 placeholder="例如: 主力 / 免费额度 / 生图（留空 = 不分组）"
                                             />
+                                            {allGroupNames.length > 0 && (
+                                                <div className="mt-1 flex flex-wrap gap-1.5">
+                                                    {allGroupNames.map(name => {
+                                                        const active = (config.group ?? "").trim() === name;
+                                                        return (
+                                                            <button
+                                                                key={name}
+                                                                type="button"
+                                                                onClick={() => updateConfig(config.id, { group: name })}
+                                                                className="rounded-full px-2.5 py-1 ts-11"
+                                                                style={
+                                                                    active
+                                                                        ? { background: "#5B8FB9", color: "#fff" }
+                                                                        : { background: "rgba(0,0,0,0.06)", color: "rgba(0,0,0,0.6)" }
+                                                                }
+                                                            >
+                                                                {name}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                    {(config.group ?? "").trim() !== "" && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => updateConfig(config.id, { group: "" })}
+                                                            className="rounded-full px-2.5 py-1 ts-11"
+                                                            style={{ background: "rgba(0,0,0,0.06)", color: "rgba(0,0,0,0.6)" }}
+                                                        >
+                                                            不分组
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
                                         </div>
 
                                         {/* Custom 必填 Base URL；其他 provider 可选填中转站地址 */}
