@@ -37,6 +37,15 @@ export const EXIT9_INVALID_NODS: CasePackage = {
             desc: "三帧定格：23:41:12 保安右手扣住被告左腕；23:41:15 往回一带；23:41:19 被告单膝着地、货箱脱手。帧号从 22:58 直接跳到 23:39——中间四十多分钟没有记录。",
             pointsTo: ["scene"],
             initialAccess: { wolinyu: "granted" },
+            photo: { cam: "CAM 07", tc: "23:41:12" },
+            tailLeft: "指向：谁先动手",
+            notes: [
+                {
+                    who: "金成帝 · 现场",
+                    layer: "scene",
+                    text: "他自己说的，不是我引导的。这句我可以作证。",
+                },
+            ],
             check: {
                 label: "对帧",
                 minutes: 3,
@@ -48,6 +57,37 @@ export const EXIT9_INVALID_NODS: CasePackage = {
             name: "西大门署现场笔录（节选）",
             sectionMark: "节选 · 页码自 2/5 起",
             desc: "记录写：「问：是你先动手的吗。嫌疑人点头。记录：嫌疑人点头承认先动手。」页眉标 2/5，缺第 1、4 页。签名栏有办案警员与被告指印，翻译栏是空的。",
+            excerpt: {
+                head: "경찰 조서 现场笔录",
+                pages: "p.2 / 5",
+                blocks: [
+                    { kind: "p", text: "23:41:07　警查金成帝到场。「움직이지 마」两次。对方未应答。" },
+                    { kind: "gap", text: "—— p.3 · p.4 未提供 ——" },
+                    { kind: "q", text: "问：是你先动手的吗。" },
+                    { kind: "p", text: "嫌疑人点头。" },
+                    { kind: "gap", text: "—— p.5 之后未提供 ——" },
+                    { kind: "p", text: "记录：嫌疑人点头承认先动手。签名栏：办案警员、被告指印。翻译栏：空。" },
+                ],
+            },
+            notes: [
+                {
+                    who: "金成帝 · 现场",
+                    layer: "scene",
+                    text: "他自己说的，不是我引导的。这句我可以作证。",
+                },
+                {
+                    who: "皮韩宇 · 程序",
+                    layer: "procedure",
+                    text: "这段没有同步录音，辩方会从这里打。",
+                },
+                {
+                    who: "岳霖玉 · 语义",
+                    layer: "semantics",
+                    text: "他连点三次头，间隔零点八秒——那是「听到了」，不是「听懂了」。",
+                    mine: true,
+                },
+            ],
+            tailLeft: "指向：他听懂了吗",
             pointsTo: ["procedure"],
             initialAccess: { wolinyu: "granted" },
             check: {
@@ -64,6 +104,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
             desc: "画面二十二分四十一秒。第 8 分 03 秒，警员说「点头就是不反对吧」，被告点头；第 9 分 12 秒同一句又问一次，被告又点头。全程没有手语翻译入镜，桌面上没有写字板。",
             pointsTo: ["procedure", "semantics"],
             initialAccess: { wolinyu: "pending", pi: "granted", kim: "granted" },
+            lockedNote: "庭审许可才能调取。与你无关的部分，不会出现在你这里。",
             ask: {
                 to: "pi",
                 draft: "皮检察官，第一次讯问的完整录像能不能调一份给我？我只需要看翻译是否在场、点头出现在哪一句之后。",
@@ -92,6 +133,15 @@ export const EXIT9_INVALID_NODS: CasePackage = {
             name: "吴世理写字板照片",
             sectionMark: "节选 · 拍摄于 00:07",
             desc: "巴掌大的写字板，当夜 00:07 拍下：一行歪扭的字——「我点头只是在说我听到了。请更正笔录。」下面还压着半行没拍全的字。",
+            excerpt: {
+                head: "현장 메모 · 写字板",
+                pages: "拍摄 00:07",
+                blocks: [
+                    { kind: "q", text: "「我点头只是在说我听到了。请更正笔录。」" },
+                    { kind: "gap", text: "—— 下半行没拍全 ——" },
+                ],
+            },
+            tailLeft: "指向：他自己怎么说的",
             pointsTo: ["semantics"],
             initialAccess: { wolinyu: "granted" },
             check: {
@@ -108,6 +158,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
             desc: "在场人员一栏：办案警员两名、值班组长一名。翻译一栏空白。备注写着「嫌疑人可以正常沟通」，没有注明依据，也没有写用什么方式沟通。",
             pointsTo: ["procedure"],
             initialAccess: { wolinyu: "pending", pi: "granted" },
+            lockedNote: "在场人员记录在警署手里，需要警员点头。",
             ask: {
                 to: "kim",
                 draft: "金警官，讯问当日的在场人员记录能给我一份吗？我需要看翻译那一栏是怎么填的。",
@@ -173,6 +224,72 @@ export const EXIT9_INVALID_NODS: CasePackage = {
     ],
 
     openingTodos: ["看", "求", "核", "记"],
+
+    todos: [
+        {
+            key: "E-03",
+            text: "讯问录像还没拿到",
+            why: "待授权 · 要跟庭审法官说",
+            evidenceId: "E-03",
+            action: "ask",
+        },
+        {
+            key: "E-06",
+            text: "在场人员记录也没到手",
+            why: "待授权 · 得让警员开口",
+            evidenceId: "E-06",
+            action: "ask",
+        },
+        {
+            key: "E-02",
+            text: "「他没反应」这句话还没核",
+            why: "笔录缺同步录音 · 你会核得动",
+            evidenceId: "E-02",
+            action: "check",
+        },
+        {
+            key: "E-01",
+            text: "保安先伸手那一帧还没记",
+            why: "CCTV 23:41:12 · 可以记下来",
+            evidenceId: "E-01",
+            action: "read",
+        },
+        {
+            key: "—",
+            text: "要不要把语义那层提给崔检",
+            why: "提了就是交出去了；不提，明天庭上没人知道",
+            action: "note",
+        },
+    ],
+
+    timeline: [
+        { at: "23:38", label: "报警" },
+        { at: "23:41", label: "冲突", accent: true },
+        { at: "23:44", label: "支援" },
+    ],
+
+    comms: [
+        {
+            from: "皮韩宇",
+            role: "检事",
+            at: "21:58",
+            text: "后天的庭，你要以手语翻译身份出庭。别紧张，就站我旁边，跟着我的语速走。",
+        },
+        {
+            from: "金成帝",
+            role: "警查",
+            at: "22:06",
+            text: "那个聋的，笔录上自己点的头。明天别翻错，别再让他糊弄过去。",
+        },
+    ],
+
+    glossary: [
+        {
+            title: "点头",
+            text: "韩语手语里，点头不是「同意」，更像「听到你了 / 继续」。在需要确认的场合，它还有一层：「我听懂了」。两件事差得很远。",
+        },
+    ],
+
     protocol: {
         open: "崔永进转来庭审参考卷（节选）。",
         settle: "岳霖玉提交语义层材料，法院对「点头承认」不予采信。",

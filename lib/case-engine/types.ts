@@ -29,6 +29,25 @@ export interface CaseEvidenceAsk {
     draft: string;
 }
 
+/** 节选正文：按原文排版，缺页处写成一条横线（遮蔽来自材料本身，不是系统锁） */
+export type CaseExcerptBlock = { kind: "p"; text: string } | { kind: "gap"; text: string } | { kind: "q"; text: string };
+
+export interface CaseExcerpt {
+    /** 页眉左边的卷名，如「경찰 조서 现场笔录」 */
+    head: string;
+    /** 页眉右边的页码，如「p.2 / p.5 / p.9」 */
+    pages: string;
+    blocks: CaseExcerptBlock[];
+}
+
+/** 三层批注：现场层 / 程序层 / 语义层；mine＝自己写的 */
+export interface CaseNote {
+    who: string;
+    layer: CaseLayer;
+    text: string;
+    mine?: boolean;
+}
+
 export interface CaseEvidence {
     id: string;
     name: string;
@@ -38,6 +57,16 @@ export interface CaseEvidence {
     sectionMark?: string;
     /** 材料正文节选（60~200 字，AI 不许改） */
     desc: string;
+    /** 按卷宗排版的节选（有就代替 desc 显示在正文页） */
+    excerpt?: CaseExcerpt;
+    /** 卷宗卡上的三层批注（别人能看到的层由权限决定，v1 只给岳霖玉自己的） */
+    notes?: CaseNote[];
+    /** 卡上的现场照片占位（CCTV 帧） */
+    photo?: { cam?: string; tc?: string };
+    /** 卡尾左侧的「指向：xxx」 */
+    tailLeft?: string;
+    /** 没权限时卡上那句话（虚线卡） */
+    lockedNote?: string;
     /** 指向哪一层争点（可多层） */
     pointsTo: CaseLayer[];
     /** 按身份给初始权限；没写＝locked */
@@ -84,8 +113,43 @@ export interface CasePackage {
     endings: CaseEnding[];
     /** 开局待办（按依赖/重要性排序） */
     openingTodos: string[];
+    /** 待办清单（v5 s9 那种：她的口气 + 为什么 + 指向哪份材料） */
+    todos?: CaseTodo[];
+    /** 时间线（v5 只在案卷底部出现，三条以内） */
+    timeline?: CaseTimelineNode[];
+    /** 开案前就有的通讯（v5 演示是 2 条，来自剧情预置） */
+    comms?: CaseComm[];
+    /** 术语小卡（核完以后解释一个词） */
+    glossary?: { title: string; text: string }[];
     /** 两句话协议：只给事实骨架，台词归剧情 AI */
     protocol: { open: string; settle: string };
+}
+
+export interface CaseTodo {
+    /** 左方块里的编号，如 E-03 / — */
+    key: string;
+    /** 她的口气一句话 */
+    text: string;
+    /** 为什么还没做 */
+    why: string;
+    /** 点了跳哪份材料 */
+    evidenceId?: string;
+    /** 这条要做的动作 */
+    action?: "read" | "check" | "ask" | "note";
+}
+
+export interface CaseTimelineNode {
+    at: string;
+    label: string;
+    /** 冲突点用蓝色针 */
+    accent?: boolean;
+}
+
+export interface CaseComm {
+    from: string;
+    role?: string;
+    at: string;
+    text: string;
 }
 
 /** 玩家私下记下的一条观察（≤60 字） */

@@ -1,0 +1,796 @@
+/* 案件 App · v5 复刻样式
+   口径：手机原型里的视觉（卡片/纸感/三层批注/节选卷宗/痕迹）原样搬过来，
+   只把「手机壳」换成本项目的 65vh 半屏抽屉；所有类名都锁在 .case-app 下。 */
+
+.case-app {
+  --bg: #f5f7f9;
+  --paper: #ffffff;
+  --paper-in: #f7f9fa;
+  --band: #e9eef2;
+  --mask: #2a3038;
+  --line: rgba(23, 32, 45, 0.08);
+  --line-soft: rgba(23, 32, 45, 0.05);
+  --ink: #20262e;
+  --ink-2: #6a7481;
+  --ink-3: #9aa3ae;
+  --blue: #5b8fb9;
+  --blue-soft: #ebf2f7;
+  --red: #a24b44;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 65vh;
+  overflow: hidden;
+  border-radius: 18px 18px 0 0;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(91, 143, 185, 0.05), transparent 55%),
+    radial-gradient(140% 110% at 50% 50%, #f7f9fa 40%, #edf1f4 78%, #e2e8ee 100%);
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  animation: modalSoftRise 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 -6px 24px rgba(16, 24, 40, 0.14);
+}
+
+.case-app * {
+  box-sizing: border-box;
+}
+
+.case-app .grab {
+  flex: 0 0 auto;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.case-app .grab i {
+  display: block;
+  width: 88px;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(32, 38, 46, 0.12);
+}
+
+/* 顶栏 */
+.case-app .appbar {
+  flex: 0 0 auto;
+  padding: 0 20px 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.case-app .t1 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.case-app .t2 {
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  margin-top: 5px;
+}
+.case-app .back {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-2);
+  font-size: 16px;
+  margin-right: 4px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.case-app .x {
+  width: 26px;
+  height: 26px;
+  border-radius: 99px;
+  background: rgba(23, 32, 45, 0.06);
+  color: var(--ink-2);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+/* 主体 */
+.case-app .body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 20px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.case-app .sec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+.case-app .sec span {
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.case-app .sec i {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.case-app .sec em {
+  font-style: normal;
+  font-size: 9px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 卡与行 */
+.case-app .card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+.case-app .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  font: inherit;
+  color: inherit;
+}
+.case-app .row:hover {
+  border-color: rgba(91, 143, 185, 0.45);
+}
+.case-app .name {
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.case-app .meta {
+  font-size: 11px;
+  color: var(--ink-2);
+  margin-top: 5px;
+}
+.case-app .chip {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+.case-app .chip.open {
+  color: var(--ink-3);
+  background: rgba(23, 32, 45, 0.05);
+}
+.case-app .chip.done {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.case-app .chip.warn {
+  color: var(--red);
+  background: rgba(162, 75, 68, 0.08);
+}
+.case-app .chev {
+  color: #c3c9d0;
+  font-size: 14px;
+}
+
+/* 节选卷宗 */
+.case-app .excerpt {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  margin-bottom: 8px;
+}
+.case-app .excerpt .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--band);
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  gap: 8px;
+}
+.case-app .excerpt .head b {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #44515f;
+}
+.case-app .excerpt .head .pg {
+  font-family: ui-monospace, monospace;
+  font-size: 9px;
+  color: var(--ink-3);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.case-app .excerpt .doc {
+  padding: 12px;
+}
+.case-app .excerpt .doc p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--ink);
+}
+.case-app .excerpt .doc p.q {
+  padding-left: 10px;
+  border-left: 2px solid rgba(91, 143, 185, 0.35);
+}
+.case-app .excerpt .gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 10px;
+}
+.case-app .excerpt .gap i {
+  flex: 1;
+  height: 1px;
+  background: rgba(23, 32, 45, 0.14);
+}
+.case-app .excerpt .gap span {
+  font-family: ui-monospace, monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* 材料卡 */
+.case-app .ev {
+  position: relative;
+  background: var(--paper-in);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.case-app .ev.locked {
+  background: #f1f4f6;
+  border-style: dashed;
+  cursor: default;
+}
+.case-app .ev .sticker {
+  position: absolute;
+  top: -7px;
+  left: -6px;
+  background: var(--band);
+  border: 1px solid rgba(23, 32, 45, 0.1);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #44515f;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.case-app .ev h4 {
+  margin: 9px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.case-app .ev p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+.case-app .ev .tail {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--ink-3);
+}
+.case-app .ev .tail b {
+  color: var(--blue);
+  font-weight: 500;
+}
+
+/* CCTV 定格 */
+.case-app .ph {
+  position: relative;
+  border-radius: 2px;
+  aspect-ratio: 5 / 3;
+  overflow: hidden;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.14);
+  background-image:
+    radial-gradient(70% 60% at 78% 22%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 62%),
+    radial-gradient(110% 90% at 50% 110%, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 60%),
+    linear-gradient(158deg, #2e3338, #3e444a 44%, #1b1f23);
+  filter: contrast(1.08) brightness(0.92);
+}
+.case-app .ph::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 4px);
+}
+.case-app .ph .tc {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.78);
+}
+.case-app .ph .rec {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* 三层批注 */
+.case-app .note {
+  border-left: 2px solid var(--line);
+  padding: 1px 0 1px 9px;
+  margin-top: 9px;
+  font-size: 11.5px;
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+.case-app .note .who {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  display: block;
+  margin-bottom: 2px;
+}
+.case-app .note.mine {
+  border-left-color: var(--blue);
+  color: var(--ink);
+}
+.case-app .note.mine .who {
+  color: var(--blue);
+}
+
+/* 时间线 */
+.case-app .tl {
+  position: relative;
+  height: 60px;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  overflow: hidden;
+  background-image:
+    linear-gradient(rgba(23, 32, 45, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23, 32, 45, 0.045) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+.case-app .tl .bar {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(23, 32, 45, 0.12);
+}
+.case-app .tl .pin {
+  position: absolute;
+  top: 24px;
+  width: 1px;
+  height: 13px;
+  background: var(--ink-3);
+}
+.case-app .tl .pin.a {
+  background: var(--blue);
+  top: 22px;
+  height: 17px;
+}
+.case-app .tl .lb {
+  position: absolute;
+  bottom: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 8px;
+  color: var(--ink-3);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.case-app .tl .lb.a {
+  color: var(--blue);
+}
+
+/* 底栏 */
+.case-app .bar2 {
+  flex: 0 0 auto;
+  padding: 10px 16px 18px;
+  border-top: 1px solid var(--line);
+  background: rgba(245, 247, 249, 0.94);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.case-app .stat {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 10px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.case-app .stat b {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 11px;
+}
+.case-app .bdot {
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--blue);
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+.case-app .bdot.r {
+  background: var(--red);
+}
+.case-app .btn {
+  font: inherit;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(91, 143, 185, 0.4);
+  white-space: nowrap;
+}
+.case-app .btn.ghost {
+  background: var(--blue-soft);
+  color: var(--blue);
+  box-shadow: none;
+}
+.case-app .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 身份条 */
+.case-app .idbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 20px 8px;
+}
+.case-app .idbar .lb {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  margin-right: 2px;
+}
+.case-app .idbar button {
+  font: inherit;
+  font-size: 10.5px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.case-app .idbar button.on {
+  background: var(--blue-soft);
+  border-color: rgba(91, 143, 185, 0.5);
+  color: var(--blue);
+  font-weight: 600;
+}
+.case-app .idbar button.lk {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+/* 通讯卡 */
+.case-app .msg {
+  display: flex;
+  gap: 9px;
+  margin-bottom: 9px;
+}
+.case-app .msg .av {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--band);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #44515f;
+}
+.case-app .msg .bd {
+  flex: 1;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  border-top-left-radius: 3px;
+  padding: 9px 11px;
+}
+.case-app .msg .who {
+  font-size: 9.5px;
+  color: var(--ink-3);
+  letter-spacing: 0.05em;
+  margin-bottom: 3px;
+}
+.case-app .msg p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--ink);
+}
+
+/* 痕迹（私密） */
+.case-app .trace {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #20262e;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #e8e6e1;
+  margin-bottom: 8px;
+}
+.case-app .trace .k {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: #8b94a1;
+  text-transform: uppercase;
+}
+.case-app .trace .tx {
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+.case-app .trace .tx b {
+  color: #fff;
+  font-weight: 600;
+}
+.case-app .trace .lk {
+  margin-left: auto;
+  font-size: 14px;
+  color: #8b94a1;
+}
+
+/* 暴露风险 */
+.case-app .risk {
+  flex: 0 0 auto;
+  padding: 0 20px 8px;
+}
+.case-app .risk .lb {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+.case-app .risk .lb b {
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  color: var(--ink-2);
+  letter-spacing: 0.04em;
+}
+.case-app .risk .tr {
+  position: relative;
+  height: 4px;
+  border-radius: 99px;
+  background: #e3e8ec;
+  margin-top: 5px;
+}
+.case-app .risk .fl {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(162, 75, 68, 0.5);
+}
+
+/* 就地动作 */
+.case-app .vi {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.case-app .vi b {
+  font: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--blue);
+  background: var(--blue-soft);
+  border-radius: 6px;
+  padding: 3px 9px;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  border: none;
+}
+.case-app .vi b:hover {
+  background: rgba(91, 143, 185, 0.22);
+}
+.case-app .vi b.mut {
+  color: var(--ink-3);
+  background: rgba(23, 32, 45, 0.05);
+  cursor: default;
+}
+
+/* 待办 */
+.case-app .todo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  font-size: 12px;
+}
+.case-app .todo:hover {
+  border-color: rgba(91, 143, 185, 0.45);
+}
+.case-app .todo .k {
+  flex: 0 0 auto;
+  font-size: 9px;
+  color: #44515f;
+  background: var(--band);
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.06em;
+}
+.case-app .todo .txt {
+  flex: 1;
+  line-height: 1.6;
+}
+.case-app .todo .why {
+  display: block;
+  font-size: 10px;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+.case-app .todo .go {
+  color: #c3c9d0;
+}
+.case-app .todo.done {
+  opacity: 0.55;
+}
+
+/* 术语小卡 */
+.case-app .gloss {
+  margin-top: 10px;
+  border: 1px dashed rgba(91, 143, 185, 0.45);
+  border-radius: 10px;
+  padding: 9px 11px;
+  background: var(--blue-soft);
+}
+.case-app .gloss b {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--blue);
+  text-transform: uppercase;
+}
+.case-app .gloss p {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  line-height: 1.85;
+  color: #3c4a57;
+}
+
+.case-app .hint {
+  font-size: 10px;
+  color: var(--ink-3);
+  line-height: 1.8;
+  margin-top: 8px;
+}
+
+/* 印章 */
+.case-app .seal {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 11px;
+  border-radius: 4px;
+  border: 2px solid rgba(162, 75, 68, 0.55);
+  color: var(--red);
+  transform: rotate(-7deg);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+}
+.case-app .seal small {
+  font-size: 7px;
+  letter-spacing: 0.24em;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.case-app .seal.ok {
+  border-color: rgba(91, 143, 185, 0.6);
+  color: var(--blue);
+}
+
+/* 输入 */
+.case-app textarea.ta {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.85;
+  color: var(--ink);
+  background: var(--paper);
+  resize: none;
+  outline: none;
+}
+.case-app textarea.ta:focus {
+  border-color: rgba(91, 143, 185, 0.5);
+}
+
+/* 顶部提示条 */
+.case-app .toast {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 72px;
+  background: rgba(32, 38, 46, 0.92);
+  color: #fff;
+  font-size: 11.5px;
+  line-height: 1.7;
+  padding: 9px 12px;
+  border-radius: 10px;
+  z-index: 5;
+  pointer-events: none;
+}
