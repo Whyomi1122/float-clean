@@ -121,6 +121,8 @@ export interface CasePackage {
     comms?: CaseComm[];
     /** 术语小卡（核完以后解释一个词） */
     glossary?: { title: string; text: string }[];
+    /** 三家模拟站点（登录后才进得了案卷） */
+    sites?: CaseSite[];
     /** 两句话协议：只给事实骨架，台词归剧情 AI */
     protocol: { open: string; settle: string };
 }
@@ -150,6 +152,55 @@ export interface CaseComm {
     role?: string;
     at: string;
     text: string;
+}
+
+/** 三家模拟站点：法院 / 检察院 / 警察。视觉按《站点色卡 · 定稿 B 版》 */
+export type CaseSiteId = "court" | "prosecution" | "police";
+
+export interface CaseSiteRow {
+    k: string;
+    v: string;
+    ko?: string;
+}
+
+export interface CaseSiteContent {
+    /** 站内页标题，如「案件查询结果」 */
+    title: string;
+    ko?: string;
+    /** 标题下面那行韩文案号，如「2027 고 합 0147」 */
+    sub?: string;
+    rows?: CaseSiteRow[];
+    cards?: { title: string; ko?: string; meta: string; secret?: boolean }[];
+    table?: { head: string[]; rows: string[][] };
+    badge?: string;
+    /** 底部按钮文案（警察站有） */
+    action?: string;
+}
+
+export interface CaseSite {
+    id: CaseSiteId;
+    /** 站名（中文为主） */
+    name: string;
+    ko: string;
+    /** 右上角机构小字 */
+    org: string;
+    /** 站内页样式：court=米白公文纸 / prosecution=浅灰蓝表格 / police=深藏青白卡 */
+    style: CaseSiteId;
+    /** 登录卡上的身份（这是谁的账号） */
+    identity: string;
+    account: string;
+    /** 正常登录后看到什么 */
+    content: CaseSiteContent;
+    /** 正常登录能拿到的材料 */
+    grants?: string[];
+    /** 拿别人的口令登（偷窥）：黑暗模式 + 留痕 + 涨风险 */
+    sneaky?: {
+        account: string;
+        content: CaseSiteContent;
+        trace: string;
+        risk: number;
+        evidenceId?: string;
+    };
 }
 
 /** 玩家私下记下的一条观察（≤60 字） */

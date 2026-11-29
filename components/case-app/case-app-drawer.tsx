@@ -11,9 +11,11 @@ import { Toggle } from "@/components/ui/form";
 import { CASES } from "@/lib/case-engine/cases";
 import {
     accessOf,
+    addTrace,
     canRead,
     checkEvidence,
     createSession,
+    receiveEvidence,
     recordObservation,
     requestEvidence,
     submitCase,
@@ -29,7 +31,7 @@ import {
     setBoundScript,
 } from "@/lib/case-engine/storage";
 import { loadEnsembleScripts } from "@/lib/ensemble-storage";
-import type { CaseEvidence, CasePackage, CaseSession, CaseTodo } from "@/lib/case-engine/types";
+import type { CaseEvidence, CasePackage, CaseSession, CaseSite, CaseSiteId, CaseTodo } from "@/lib/case-engine/types";
 
 const DEFAULT_CASE_ID = CASES[0]?.id ?? "";
 
@@ -47,7 +49,21 @@ const IDENTITY_ROLE: Record<string, string> = {
     court: "庭审",
 };
 
-type Screen = "home" | "evidence" | "result" | "comms" | "todos" | "request" | "traces" | "file" | "ending";
+type Screen = "sites" | "site" | "list" | "home" | "evidence" | "result" | "comms" | "todos" | "request" | "traces" | "file" | "ending";
+
+function loginKeyOf(scriptId: string) {
+    return `case-app:logins:${scriptId}`;
+}
+
+function readLogins(scriptId: string): string[] {
+    try {
+        const raw = window.localStorage.getItem(loginKeyOf(scriptId));
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
+    } catch {
+        return [];
+    }
+}
 
 export function CaseAppDrawer(props: {
     scriptId: string;
@@ -59,7 +75,10 @@ export function CaseAppDrawer(props: {
 
     const [bound, setBound] = useState(() => isCaseEnabledFor(scriptId));
     const [session, setSession] = useState<CaseSession | null>(null);
-    const [screen, setScreen] = useState<Screen>("home");
+    const [screen, setScreen] = useState<Screen>("sites");
+    const [siteId, setSiteId] = useState<CaseSiteId | null>(null);
+    const [sneak, setSneak] = useState(false);
+    const [logins, setLogins] = useState<string[]>(() => readLogins(scriptId));
     const [evidenceId, setEvidenceId] = useState<string | null>(null);
     const [notice, setNotice] = useState("");
     const [result, setResult] = useState<{ text: string; spent: number } | null>(null);
@@ -81,7 +100,11 @@ export function CaseAppDrawer(props: {
     // 打开＝结算一次：剧情递到手的材料在这里解锁
     useEffect(() => {
         setBound(isCaseEnabledFor(scriptId));
-        setScreen("home");
+        setSiteId(null);
+        setSneak(false);
+        setLogins(readLogins(scriptId));
+        const saved0 = loadCaseSession(scriptId, DEFAULT_CASE_ID, "wolinyu");
+        setScreen(saved0 ? "home" : "sites");
         setEvidenceId(null);
         setResult(null);
         setEnding(null);
@@ -132,6 +155,44 @@ export function CaseAppDrawer(props: {
         setNoteOpen(false);
         setNoteText("");
         setResult(null);
+    };
+
+    // ---------------- 站点 ----------------
+    const sites = pkg?.sites ?? [];
+    const site = siteId ? sites.find((s) => s.id === siteId) : undefined;
+    const siteLogged = site ? logins.includes(site.id) : false;
+
+    const visitSite = (s: CaseSite) => {
+        setSiteId(s.id);
+        setSneak(s.identity !== "岳霖玉");
+        setScreen("site");
+    };
+
+    const doLogin = (s: CaseSite) => {
+        if (sneak) {
+            if (!session) {
+                setNotice("先开案，痕迹才记得上。");
+                return;
+            }
+            let next = session;
+            if (s.sneaky?.evidenceId) {
+                const r = receiveEvidence(next, s.sneaky.evidenceId, Date.now(), true);
+                if (r.ok) next = r.session;
+            }
+            if (s.sneaky) {
+                const t = addTrace(next, s.sneaky.trace, s.sneaky.risk);
+                if (t.ok) next = t.session;
+            }
+            commit(next);
+            setNotice(`留了痕：${s.sneaky?.trace ?? "翻了不该翻的"}`);
+        }
+        const nextLogins = logins.includes(s.id) ? logins : [...logins, s.id];
+        setLogins(nextLogins);
+        try {
+            window.localStorage.setItem(loginKeyOf(scriptId), JSON.stringify(nextLogins));
+        } catch {
+            /* 存不了就算了，这一屏还能用 */
+        }
     };
 
     // ---------------- 动作 ----------------
@@ -222,6 +283,67 @@ export function CaseAppDrawer(props: {
                         <AppBar title="案件" sub="NO CASE" onClose={onClose} />
                         <div className="body">
                             <div className="hint">这个版本里还没有案件包。</div>
+                        </div>
+                    </>
+                ) : screen === "sites" || screen === "site" ? (
+                    <>
+                        <AppBar
+                            title={screen === "site" && site ? site.name : "案件 App"}
+                            sub={screen === "site" && site ? site.org : "SITES · 三家站点"}
+                            onBack={screen === "site" ? () => go("sites") : undefined}
+                            onClose={onClose}
+                        />
+                        {screen === "site" && sneak && <RiskBar risk={session?.risk ?? 0} />}
+                        <div className="body">
+                            {screen === "sites" && (
+                                <SitesBody
+                                    sites={sites}
+                                    logins={logins}
+                                    caseTitle={pkg.title}
+                                    caseNo={pkg.caseNo}
+                                    hasSession={!!session}
+                                    statusLabel={statusLabel}
+                                    onPick={(s) => visitSite(s)}
+                                    onOpenCase={() => (session ? go("home") : go("list"))}
+                                />
+                            )}
+                            {screen === "site" && site && (
+                                <SiteBody site={site} sneak={sneak} logged={siteLogged} onLogin={() => doLogin(site)} onSneak={setSneak} />
+                            )}
+                        </div>
+                        <div className="bar2">
+                            <div className="stat">
+                                <span>岳霖玉 · 手语翻译</span>
+                            </div>
+                            {screen === "site" && site && !siteLogged && (
+                                <button type="button" className={`btn${sneak ? " ghost" : ""}`} onClick={() => doLogin(site)}>
+                                    {sneak ? "用他的口令登" : "登入"}
+                                </button>
+                            )}
+                            <button type="button" className="btn ghost" onClick={() => go("sites")}>
+                                回站点
+                            </button>
+                        </div>
+                    </>
+                ) : screen === "list" ? (
+                    <>
+                        <AppBar title="案卷" sub="CASE FILES" onBack={() => go("sites")} onClose={onClose} />
+                        <div className="body">
+                            <CaseListBody
+                                caseTitle={pkg.title}
+                                caseNo={pkg.caseNo}
+                                hasSession={!!session}
+                                statusLabel={statusLabel}
+                                onOpen={() => (session ? go("home") : setScreen("home"))}
+                            />
+                        </div>
+                        <div className="bar2">
+                            <div className="stat">
+                                <span>{logins.length > 0 ? "已登录 · 可以进案卷" : "没登录 · 只能看不能进"}</span>
+                            </div>
+                            <button type="button" className="btn ghost" onClick={() => go("sites")}>
+                                回站点
+                            </button>
                         </div>
                     </>
                 ) : !session ? (
@@ -829,6 +951,253 @@ function TracesBody(props: { session: CaseSession }) {
     );
 }
 
+function SitesBody(props: {
+    sites: CaseSite[];
+    logins: string[];
+    caseTitle: string;
+    caseNo: string;
+    hasSession: boolean;
+    statusLabel: string;
+    onPick: (s: CaseSite) => void;
+    onOpenCase: () => void;
+}) {
+    const loggedAny = props.logins.length > 0;
+    return (
+        <div>
+            <Section title="My file · 我的案卷" count="1" />
+            <button type="button" className="row" onClick={props.onOpenCase}>
+                <span className="k" style={{ fontSize: 9, fontFamily: "ui-monospace,monospace", color: "#44515f", background: "var(--band)", padding: "3px 6px", borderRadius: 5 }}>
+                    No.1-1
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                    <span className="name" style={{ display: "block" }}>
+                        {props.caseTitle}
+                        <span className={`chip ${props.hasSession && props.statusLabel !== "未结" ? "done" : "open"}`}>{props.statusLabel}</span>
+                    </span>
+                    <span className="meta">
+                        {props.caseNo} · {loggedAny ? "可以进去" : "要先登一次站点"}
+                    </span>
+                </span>
+                <span className="chev">›</span>
+            </button>
+
+            <Section title="Sites · 三家站点" count={`${props.logins.length} / ${props.sites.length} 已登`} />
+            {props.sites.map((s) => {
+                const inSite = props.logins.includes(s.id);
+                const mine = s.identity === "岳霖玉";
+                return (
+                    <button key={s.id} type="button" className="site-row" onClick={() => props.onPick(s)}>
+                        <span className={`ic ${s.style}`}>{s.name.slice(0, 1)}</span>
+                        <span className="tx">
+                            <b>{s.name}</b>
+                            <span>
+                                {s.ko} · {s.org}
+                            </span>
+                        </span>
+                        <span className={`st ${inSite ? (mine ? "in" : "warn") : ""}`}>{inSite ? "已登" : mine ? "可登" : "他的站"}</span>
+                    </button>
+                );
+            })}
+            <div className="hint">
+                法院是查你自己出庭的案子。检察门户和警务系统不是你的账号 —— 登进去，就得留痕。
+            </div>
+        </div>
+    );
+}
+
+function CaseListBody(props: {
+    caseTitle: string;
+    caseNo: string;
+    hasSession: boolean;
+    statusLabel: string;
+    onOpen: () => void;
+}) {
+    const closed = props.hasSession && props.statusLabel !== "未结";
+    return (
+        <div>
+            <Section title="Open · 未结" count="1" />
+            <button type="button" className="row" onClick={props.onOpen}>
+                <span style={{ fontSize: 9, fontFamily: "ui-monospace,monospace", color: "#44515f", background: "var(--band)", padding: "3px 6px", borderRadius: 5 }}>No.1-1</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                    <span className="name" style={{ display: "block" }}>
+                        {props.caseTitle}
+                    </span>
+                    <span className="meta">
+                        {props.caseNo} · {props.hasSession ? "进行中" : "未开案"}
+                    </span>
+                </span>
+                <span className="chev">›</span>
+            </button>
+
+            {closed && (
+                <>
+                    <Section title="Filed · 已结" count="1" />
+                    <div className="row" style={{ cursor: "default" }}>
+                        <span style={{ fontSize: 9, fontFamily: "ui-monospace,monospace", color: "#44515f", background: "var(--band)", padding: "3px 6px", borderRadius: 5 }}>
+                            1-0
+                        </span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                            <span className="name" style={{ display: "block" }}>
+                                {props.caseTitle}
+                            </span>
+                            <span className="meta">{props.statusLabel}</span>
+                        </span>
+                        <span className="chip done">已结</span>
+                    </div>
+                </>
+            )}
+            <div className="hint">一个案卷只有一条正文。翻到哪一页，取决于你手上有什么权限。</div>
+        </div>
+    );
+}
+
+function SiteBody(props: {
+    site: CaseSite;
+    sneak: boolean;
+    logged: boolean;
+    onLogin: () => void;
+    onSneak: (v: boolean) => void;
+}) {
+    const { site, sneak, logged } = props;
+    const content = sneak && site.sneaky ? site.sneaky.content : site.content;
+    const canSneak = !!site.sneaky;
+    const mineIsMe = site.identity === "岳霖玉";
+
+    return (
+        <div>
+            <div className={`login${sneak ? " dark" : ""}`}>
+                <div className="lg-t">로그인 · 登录{logged ? "（已登录）" : ""}</div>
+                <div className="field">
+                    <span className="k">身份</span>
+                    <span className="v">
+                        {sneak && !mineIsMe ? `岳霖玉 → ${site.identity}` : site.identity}
+                    </span>
+                </div>
+                <div className="field">
+                    <span className="k">网站</span>
+                    <span className="v">
+                        {site.ko}
+                        <span className="ko-inline">{site.name}</span>
+                    </span>
+                </div>
+                <div className="field">
+                    <span className="k">账号</span>
+                    <span className="v dim">{sneak && site.sneaky ? site.sneaky.account : site.account}</span>
+                </div>
+                <div className="field">
+                    <span className="k">密码</span>
+                    <span className="v dim">••••••••</span>
+                </div>
+                {!logged && (
+                    <button type="button" className="btn" onClick={props.onLogin}>
+                        {sneak ? "登入 · 用他的口令" : "登入"}
+                    </button>
+                )}
+                {canSneak && !logged && (
+                    <div style={{ marginTop: 8, fontSize: 10, color: sneak ? "#a9b4c0" : "var(--ink-3)", lineHeight: 1.7 }}>
+                        {sneak ? "这一趟会被记在你头上。" : ""}
+                    </div>
+                )}
+            </div>
+
+            {logged && (
+                <div className={`site${sneak ? " dark" : ""}`}>
+                    <div className={`site-top ${site.style === "court" ? "ct-top" : site.style === "prosecution" ? "pr-top" : "pl-top"}`}>
+                        {site.style === "prosecution" && <span className="pr-sq" />}
+                        <span>{content.title}</span>
+                        <span className="mn">{site.org}</span>
+                    </div>
+                    {site.style === "court" && <CourtView content={content} />}
+                    {site.style === "prosecution" && <ProsecView content={content} />}
+                    {site.style === "police" && <PoliceView content={content} />}
+                </div>
+            )}
+
+            <div className="hint">
+                {sneak
+                    ? "黑暗模式：只换深色，布局不动。他那边未必马上知道，但账记在你这里。"
+                    : "自己的账号，查自己的记录。不留痕，也翻不到别人的东西。"}
+            </div>
+        </div>
+    );
+}
+
+function CourtView(props: { content: CaseSite["content"] }) {
+    const c = props.content;
+    return (
+        <div className="ct-body">
+            <div className="ct-frame">
+                <div className="ct-h">{c.title}</div>
+                <div className="ct-h2">{c.ko}</div>
+                <div className="ct-rule" />
+                {c.sub && (
+                    <div className="ct-row">
+                        <span>案件编号 사건번호</span>
+                        <span className="n">{c.sub}</span>
+                    </div>
+                )}
+                {(c.rows ?? []).map((r, i) => (
+                    <div key={i} className="ct-row">
+                        <span>
+                            {r.k}
+                            {r.ko ? <span className="ko-inline">{r.ko}</span> : null}
+                        </span>
+                        <span className="n">{r.v}</span>
+                    </div>
+                ))}
+                {c.badge && <span className="ct-badge">{c.badge}</span>}
+            </div>
+        </div>
+    );
+}
+
+function ProsecView(props: { content: CaseSite["content"] }) {
+    const c = props.content;
+    return (
+        <div className="pr-body">
+            <table className="pr-tbl">
+                <thead>
+                    <tr>
+                        {(c.table?.head ?? []).map((h, i) => (
+                            <th key={i}>{h}</th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {(c.table?.rows ?? []).map((row, i) => (
+                        <tr key={i}>
+                            {row.map((cell, j) => (
+                                <td key={j} className={j === 0 ? "code" : undefined}>
+                                    {cell}
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function PoliceView(props: { content: CaseSite["content"] }) {
+    const c = props.content;
+    return (
+        <div className="pl-body">
+            {(c.cards ?? []).map((card, i) => (
+                <div key={i} className="pl-card">
+                    {card.secret && <span className="pl-secret">机密</span>}
+                    <div className="ttl">
+                        {card.title}
+                        {card.ko ? <span className="ko">{card.ko}</span> : null}
+                    </div>
+                    <div className="meta">{card.meta}</div>
+                </div>
+            ))}
+            {c.action && <button type="button" className="pl-btn">{c.action}</button>}
+        </div>
+    );
+}
+
 function StartScreen(props: { pkg: CasePackage; onStart: () => void }) {
     const { pkg } = props;
     return (
@@ -997,6 +1366,9 @@ function accessLabel(a: string): string {
 }
 
 function screenTitle(screen: Screen, ev?: CaseEvidence): string {
+    if (screen === "sites") return "案件 App";
+    if (screen === "site") return "站点";
+    if (screen === "list") return "案卷";
     if (screen === "evidence") return ev?.name ?? "材料";
     if (screen === "result") return "核出来的";
     if (screen === "comms") return "通讯";

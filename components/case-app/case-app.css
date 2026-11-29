@@ -794,3 +794,415 @@
   z-index: 5;
   pointer-events: none;
 }
+
+/* ================= 三家模拟站点（按《站点色卡 · 定稿 B 版》） ================= */
+
+.case-app .ko {
+  display: block;
+  font-size: 8.5px;
+  color: var(--ink-3);
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  margin-top: 2px;
+  font-weight: 400;
+}
+.case-app .ko-inline {
+  display: inline;
+  font-size: 9px;
+  color: var(--ink-3);
+  margin-left: 4px;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+/* 登录卡 */
+.case-app .login {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.case-app .login .lg-t {
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.case-app .field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft);
+  gap: 10px;
+}
+.case-app .field:last-of-type {
+  border-bottom: 0;
+}
+.case-app .field .k {
+  font-size: 11px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.case-app .field .v {
+  font-size: 12px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.case-app .field .v.dim {
+  color: var(--ink-3);
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+}
+.case-app .login .btn {
+  margin-top: 9px;
+  width: 100%;
+}
+
+/* 站点外壳 */
+.case-app .site {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.case-app .site-top {
+  display: flex;
+  align-items: center;
+  padding: 9px 12px;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.case-app .site-top .mn {
+  margin-left: auto;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+/* ① 法院：米白公文纸 + 双细线 */
+.case-app .ct-top {
+  background: #20262e;
+  color: #f5f7f9;
+}
+.case-app .ct-body {
+  padding: 12px;
+  background: #fbf9f4;
+}
+.case-app .ct-frame {
+  border: 1px solid rgba(23, 32, 45, 0.16);
+  padding: 12px;
+  position: relative;
+}
+.case-app .ct-frame::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(23, 32, 45, 0.06);
+  pointer-events: none;
+}
+.case-app .ct-h {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: center;
+  color: #20262e;
+}
+.case-app .ct-h2 {
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  text-align: center;
+  color: #9aa3ae;
+  margin-top: 5px;
+}
+.case-app .ct-rule {
+  height: 1px;
+  background: rgba(23, 32, 45, 0.14);
+  margin: 10px 0;
+}
+.case-app .ct-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--ink-2);
+  padding: 5px 0;
+  border-bottom: 1px dotted rgba(23, 32, 45, 0.1);
+}
+.case-app .ct-row .n {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  text-align: right;
+}
+.case-app .ct-badge {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  padding: 3px 7px;
+  border: 1px solid rgba(23, 32, 45, 0.25);
+  color: #6a7481;
+}
+
+/* ② 检察院：浅灰蓝 + 密集表格 */
+.case-app .pr-top {
+  background: #2f3f4f;
+  color: #e9eef2;
+}
+.case-app .pr-sq {
+  width: 9px;
+  height: 9px;
+  background: #5b8fb9;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+.case-app .pr-body {
+  padding: 10px;
+  background: #eff3f6;
+  overflow-x: auto;
+}
+.case-app .pr-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  background: #f7fafc;
+  border: 1px solid rgba(23, 32, 45, 0.1);
+}
+.case-app .pr-tbl th {
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: #6a7481;
+  font-weight: 600;
+  text-align: left;
+  padding: 6px 7px;
+  background: #e4ebf1;
+  border-bottom: 1px solid rgba(23, 32, 45, 0.1);
+  white-space: nowrap;
+}
+.case-app .pr-tbl td {
+  font-size: 10.5px;
+  padding: 6px 7px;
+  border-bottom: 1px solid rgba(23, 32, 45, 0.06);
+  font-variant-numeric: tabular-nums;
+  color: #20262e;
+}
+.case-app .pr-tbl tr:last-child td {
+  border-bottom: 0;
+}
+.case-app .pr-tbl td.code {
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  color: #5b8fb9;
+}
+
+/* ③ 警察：深藏青 + 白卡片 + 黄色机密角标 */
+.case-app .pl-top {
+  background: #1b3a5c;
+  color: #eef3f8;
+}
+.case-app .pl-body {
+  padding: 10px;
+  background: #fff;
+}
+.case-app .pl-card {
+  border: 1px solid rgba(23, 32, 45, 0.12);
+  border-radius: 4px;
+  padding: 10px;
+  position: relative;
+  margin-bottom: 8px;
+}
+.case-app .pl-card .ttl {
+  font-size: 12px;
+  font-weight: 600;
+}
+.case-app .pl-card .meta {
+  font-size: 10px;
+  color: var(--ink-2);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.case-app .pl-secret {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  background: #d9a62e;
+  color: #1b3a5c;
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  padding: 2px 6px;
+  border-radius: 0 3px 0 3px;
+  font-weight: 700;
+}
+.case-app .pl-btn {
+  margin-top: 2px;
+  height: 30px;
+  width: 100%;
+  border: 1px solid #1b3a5c;
+  background: #1b3a5c;
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+/* 黑暗模式（偷窥） */
+.case-app .dark,
+.case-app .dark.site,
+.case-app .dark.login {
+  background: #171b21;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.case-app .dark .ko,
+.case-app .dark .ko-inline {
+  color: #6e7883;
+}
+.case-app .dark .ct-body {
+  background: #1d222a;
+}
+.case-app .dark .ct-frame {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.case-app .dark .ct-frame::before {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+.case-app .dark .ct-h {
+  color: #e6eaef;
+}
+.case-app .dark .ct-h2 {
+  color: #7d8794;
+}
+.case-app .dark .ct-rule {
+  background: rgba(255, 255, 255, 0.12);
+}
+.case-app .dark .ct-row {
+  color: #8e99a6;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.case-app .dark .ct-row .n {
+  color: #d6dce4;
+}
+.case-app .dark .ct-badge {
+  color: #e4a79f;
+  border-color: rgba(226, 143, 135, 0.45);
+}
+.case-app .dark .pr-body {
+  background: #1a1f26;
+}
+.case-app .dark .pr-tbl {
+  background: #212730;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.case-app .dark .pr-tbl th {
+  background: #28303a;
+  color: #94a0ad;
+}
+.case-app .dark .pr-tbl td {
+  color: #d6dce4;
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+.case-app .dark .pr-tbl td.code {
+  color: #7fa9ce;
+}
+.case-app .dark .pl-body {
+  background: #1d222a;
+}
+.case-app .dark .pl-card {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.case-app .dark .pl-card .ttl {
+  color: #e6eaef;
+}
+.case-app .dark .pl-card .meta {
+  color: #8e99a6;
+}
+.case-app .dark .lg-t {
+  color: #e6eaef;
+}
+.case-app .dark .field {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+.case-app .dark .field .k {
+  color: #8e99a6;
+}
+.case-app .dark .field .v {
+  color: #d6dce4;
+}
+.case-app .dark .field .v.dim {
+  color: #7d8794;
+}
+
+/* 站点列表 */
+.case-app .site-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.case-app .site-row:hover {
+  border-color: rgba(91, 143, 185, 0.45);
+}
+.case-app .site-row .ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+.case-app .site-row .ic.court {
+  background: #2a3038;
+  color: #f5f7f9;
+}
+.case-app .site-row .ic.prosecution {
+  background: #2f3f4f;
+  color: #e9eef2;
+}
+.case-app .site-row .ic.police {
+  background: #1b3a5c;
+  color: #eef3f8;
+}
+.case-app .site-row .tx {
+  flex: 1;
+  min-width: 0;
+}
+.case-app .site-row .tx b {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.case-app .site-row .tx span {
+  display: block;
+  font-size: 10px;
+  color: var(--ink-3);
+  margin-top: 3px;
+}
+.case-app .site-row .st {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--ink-3);
+  background: rgba(23, 32, 45, 0.05);
+  white-space: nowrap;
+}
+.case-app .site-row .st.in {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.case-app .site-row .st.warn {
+  color: var(--red);
+  background: rgba(162, 75, 68, 0.08);
+}
