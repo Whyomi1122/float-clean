@@ -103,8 +103,7 @@ export function CaseAppDrawer(props: {
         setSiteId(null);
         setSneak(false);
         setLogins(readLogins(scriptId));
-        const saved0 = loadCaseSession(scriptId, DEFAULT_CASE_ID, "wolinyu");
-        setScreen(saved0 ? "home" : "sites");
+        setScreen("sites");
         setEvidenceId(null);
         setResult(null);
         setEnding(null);
@@ -304,7 +303,11 @@ export function CaseAppDrawer(props: {
                                     hasSession={!!session}
                                     statusLabel={statusLabel}
                                     onPick={(s) => visitSite(s)}
-                                    onOpenCase={() => (session ? go("home") : go("list"))}
+                                    onOpenCase={() =>
+                                        logins.length === 0
+                                            ? setNotice("先在下面登一次站点，登进去了才能翻案卷。")
+                                            : go(session ? "home" : "list")
+                                    }
                                 />
                             )}
                             {screen === "site" && site && (
@@ -318,6 +321,11 @@ export function CaseAppDrawer(props: {
                             {screen === "site" && site && !siteLogged && (
                                 <button type="button" className={`btn${sneak ? " ghost" : ""}`} onClick={() => doLogin(site)}>
                                     {sneak ? "用他的口令登" : "登入"}
+                                </button>
+                            )}
+                            {screen === "site" && site && siteLogged && (
+                                <button type="button" className="btn" onClick={() => go(session ? "home" : "list")}>
+                                    进案卷
                                 </button>
                             )}
                             <button type="button" className="btn ghost" onClick={() => go("sites")}>
@@ -359,16 +367,15 @@ export function CaseAppDrawer(props: {
                             title={screen === "home" ? pkg.title : screenTitle(screen, ev)}
                             sub={
                                 screen === "home"
-                                    ? `CASE ${pkg.caseNo} · ${statusLabel} · 我的视图`
+                                    ? `CASE ${pkg.caseNo} · ${statusLabel}`
                                     : screen === "evidence" && ev
                                       ? `${ev.id} · ${ev.sectionMark ?? "节选"}`
                                       : `${pkg.caseNo} · 岳霖玉`
                             }
-                            onBack={screen === "home" ? undefined : () => go(screen === "result" ? "evidence" : "home")}
+                            onBack={screen === "home" ? () => go("list") : () => go(screen === "result" ? "evidence" : "home")}
                             onClose={onClose}
                         />
 
-                        {screen === "home" && <IdBar onLocked={() => setNotice("他的手机还没到手。要在剧情里拿到，才能换到他的视图。")} />}
                         {screen === "traces" && <RiskBar risk={session.risk} />}
 
                         <div className="body">
@@ -569,23 +576,6 @@ function AppBar(props: { title: string; sub: string; onBack?: () => void; onClos
             </div>
             <button type="button" className="x" onClick={props.onClose} aria-label="关闭">
                 ✕
-            </button>
-        </div>
-    );
-}
-
-function IdBar(props: { onLocked: () => void }) {
-    return (
-        <div className="idbar">
-            <span className="lb">视图</span>
-            <button type="button" className="on">
-                岳霖玉
-            </button>
-            <button type="button" className="lk" onClick={props.onLocked}>
-                🔒 皮韩宇
-            </button>
-            <button type="button" className="lk" onClick={props.onLocked}>
-                🔒 金成帝
             </button>
         </div>
     );
