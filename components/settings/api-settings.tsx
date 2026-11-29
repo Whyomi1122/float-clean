@@ -403,25 +403,26 @@ export function ApiSettings() {
                                         {/* 自由分组：下拉单选，选「＋ 新建分组…」再输名字（只影响列表排版，不参与调用） */}
                                         <div className="flex flex-col gap-1">
                                             <label className="api-field-label">分组</label>
-                                            <Select
-                                                value={(config.group ?? "").trim()}
-                                                onChange={(event) => {
-                                                    const value = event.target.value;
-                                                    if (value === "__new") {
-                                                        setNewGroupDraft("");
-                                                        setCreatingGroup(true);
-                                                        return;
-                                                    }
-                                                    setCreatingGroup(false);
-                                                    updateConfig(config.id, { group: value });
-                                                }}
-                                            >
-                                                <option value="">不分组</option>
-                                                {allGroupNames.map(name => (
-                                                    <option key={name} value={name}>{name}</option>
-                                                ))}
-                                                <option value="__new">＋ 新建分组…</option>
-                                            </Select>
+                                            {!creatingGroup && (
+                                                <Select
+                                                    value={(config.group ?? "").trim()}
+                                                    onChange={(event) => {
+                                                        const value = event.target.value;
+                                                        if (value === "__new") {
+                                                            setNewGroupDraft("");
+                                                            setCreatingGroup(true);
+                                                            return;
+                                                        }
+                                                        updateConfig(config.id, { group: value });
+                                                    }}
+                                                >
+                                                    <option value="">不分组</option>
+                                                    {allGroupNames.map(name => (
+                                                        <option key={name} value={name}>{name}</option>
+                                                    ))}
+                                                    <option value="__new">＋ 新建分组…</option>
+                                                </Select>
+                                            )}
                                             {creatingGroup && (
                                                 <div className="mt-1.5 flex items-center gap-2">
                                                     <Input
