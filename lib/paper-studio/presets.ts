@@ -65,7 +65,7 @@ export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
 const FICTION_NOTE = "本文件为虚构创作素材，不指向任何真实机构与人物。";
 
 /** 每种纸的默认骨架（中文主导、韩文辅助） */
-export function createPaperDoc(kind: PaperKind): PaperDoc {
+function buildPaperDoc(kind: PaperKind): PaperDoc {
     const orgId = PAPER_KIND_ORG[kind];
     const org = PAPER_ORGS[orgId];
 
@@ -244,5 +244,23 @@ export function createPaperDoc(kind: PaperKind): PaperDoc {
         footer: FICTION_NOTE,
         tone: "white",
         layout: "official",
+    };
+}
+
+const ORG_SEAL_SHAPE: Record<OrgId, "round" | "oval"> = {
+    court: "round",
+    prosecution: "round",
+    police: "oval",
+    hospital: "oval",
+};
+
+/** 对外出口：补上机构默认印章、签名默认手写体 */
+export function createPaperDoc(kind: PaperKind): PaperDoc {
+    const doc = buildPaperDoc(kind);
+    const org = PAPER_ORGS[doc.orgId];
+    return {
+        ...doc,
+        signs: doc.signs.map((sign) => ({ ...sign, style: sign.style ?? "hand" })),
+        seal: doc.seal ?? { text: org.seal, shape: ORG_SEAL_SHAPE[doc.orgId], color: "#a6403a" },
     };
 }

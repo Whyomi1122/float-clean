@@ -495,6 +495,36 @@
     mix-blend-mode: multiply;
 }
 
+.ps-sign-hand {
+    display: inline-block;
+    font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Songti SC", serif;
+    font-size: 17px;
+    letter-spacing: 0.14em;
+    transform: rotate(-3deg);
+    transform-origin: left bottom;
+    color: #1c2a3f;
+    padding: 0 2px;
+}
+
+.ps-tone-dark .ps-sign-hand {
+    color: #cfd8e4;
+}
+
+.ps-sign-ink {
+    letter-spacing: 0.02em;
+}
+
+.ps-seal-svg {
+    display: block;
+    opacity: 0.82;
+    mix-blend-mode: multiply;
+}
+
+.ps-tone-dark .ps-seal-svg {
+    mix-blend-mode: screen;
+    opacity: 0.7;
+}
+
 .ps-sign-label {
     font-size: 9.5px;
     letter-spacing: 0.1em;

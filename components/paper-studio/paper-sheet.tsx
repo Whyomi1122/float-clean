@@ -1,3 +1,4 @@
+import { PaperSeal } from "@/components/paper-studio/paper-seal";
 import { PAPER_ORGS } from "@/lib/paper-studio/presets";
 import type { PaperBlock, PaperDoc, PaperLine, PaperSign } from "@/lib/paper-studio/types";
 
@@ -115,7 +116,9 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                                         // eslint-disable-next-line @next/next/no-img-element
                                         <img className="ps-sign-img" src={sign.img} alt="" />
                                     ) : sign.v ? (
-                                        sign.v
+                                        <span className={sign.style === "ink" ? "ps-sign-ink" : "ps-sign-hand"}>
+                                            {sign.v}
+                                        </span>
                                     ) : (
                                         <span className="ps-blank" aria-hidden="true" />
                                     )}
@@ -131,7 +134,9 @@ export function PaperSheet(props: { doc: PaperDoc }) {
 
                 <div className="ps-foot">
                     <span className="ps-foot-date">{doc.date}</span>
-                    {doc.kind !== "photo" ? <span className="ps-seal">{org.seal}</span> : null}
+                    {doc.kind !== "photo" ? (
+                        <PaperSeal seal={doc.seal ?? { text: org.seal, shape: "round", color: "#a6403a" }} />
+                    ) : null}
                 </div>
                 {doc.footer ? <p className="ps-note">{doc.footer}</p> : null}
             </div>

@@ -37,12 +37,22 @@ export interface PaperLine {
     v: string;
 }
 
-/** 签名栏一格：可带手写签名图（dataURL，压缩后 ≤240px 宽） */
+/** 签名栏一格：字体签名（默认）或手写图（可选） */
 export interface PaperSign {
     k: string;
     kSub?: string;
     v: string;
+    /** hand = 手写体（楷体栈），ink = 印刷体 */
+    style?: "hand" | "ink";
     img?: string;
+}
+
+export type SealShape = "round" | "oval" | "square";
+
+export interface PaperSealSpec {
+    text: string;
+    shape: SealShape;
+    color: string;
 }
 
 export interface PaperDoc {
@@ -67,6 +77,8 @@ export interface PaperDoc {
     signs: PaperSign[];
     /** 落款日期 */
     date: string;
+    /** 印章（不给就用机构默认章） */
+    seal?: PaperSealSpec;
     /** 页脚一行 */
     footer: string;
     tone: PaperTone;

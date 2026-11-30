@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PaperSeal } from "@/components/paper-studio/paper-seal";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
+import { hasAuxApi, splitByGlossary, translateWithAi } from "@/lib/paper-studio/korean-ai";
 import { PAPER_ORGS, createPaperDoc } from "@/lib/paper-studio/presets";
-import { guessKorean } from "@/lib/paper-studio/korean-glossary";
 import {
     MAX_EXTRA_LINES,
     MAX_EXTRA_LINE_LEN,
@@ -28,6 +29,7 @@ const DRAFT_KEY = "paper-studio:draft:v1";
 
 const TONES: PaperTone[] = ["white", "cream", "dark"];
 const LAYOUTS: PaperLayout[] = ["official", "typewriter", "table", "note", "fax"];
+const SEAL_SHAPES = ["round", "oval", "square"] as const;
 
 const BLOCK_LABEL: Record<PaperBlockType, string> = {
     p: "段落",
@@ -159,48 +161,74 @@ export function PaperStudio() {
         [],
     );
 
-    /** 按本地词典给空缺补韩文（有值的不动） */
+    /** 把所有空缺的韩文位置收集成词表 */
+    const collectTerms = useCallback((target: PaperDoc): string[] => {
+        const terms = new Set<string>();
+        if (!target.titleSub) terms.add(target.title);
+        target.meta.forEach((line) => {
+            if (!line.kSub) terms.add(line.k);
+        });
+        target.extras.forEach((line) => {
+            if (!line.kSub) terms.add(line.k);
+        });
+        target.signs.forEach((sign) => {
+            if (!sign.kSub) terms.add(sign.k);
+        });
+        target.blocks.forEach((block) => {
+            if (block.type === "hl" && !block.sub) terms.add(block.text);
+        });
+        return Array.from(terms).map((term) => term.trim()).filter(Boolean);
+    }, []);
+
+    /** 把查到/翻到的韩文写回空缺处（已有值的不覆盖） */
+    const applyKorean = useCallback((map: Record<string, string>) => {
+        setDoc((prev) => {
+            const next = clone(prev);
+            if (!next.titleSub && map[next.title.trim()]) next.titleSub = map[next.title.trim()];
+            next.meta = next.meta.map((line) =>
+                !line.kSub && map[line.k.trim()] ? { ...line, kSub: map[line.k.trim()] } : line,
+            );
+            next.extras = next.extras.map((line) =>
+                !line.kSub && map[line.k.trim()] ? { ...line, kSub: map[line.k.trim()] } : line,
+            );
+            next.signs = next.signs.map((sign) =>
+                !sign.kSub && map[sign.k.trim()] ? { ...sign, kSub: map[sign.k.trim()] } : sign,
+            );
+            next.blocks = next.blocks.map((block) =>
+                block.type === "hl" && !block.sub && map[block.text.trim()]
+                    ? { ...block, sub: map[block.text.trim()] }
+                    : block,
+            );
+            return next;
+        });
+    }, []);
+
+    /** 本地词典补韩文（免费、离线） */
     const fillKorean = useCallback(() => {
-        const next = clone(doc);
-        let hit = 0;
-        if (!next.titleSub) {
-            const ko = guessKorean(next.title);
-            if (ko) {
-                next.titleSub = ko;
-                hit += 1;
-            }
+        const { hits, misses } = splitByGlossary(collectTerms(doc));
+        const count = Object.keys(hits).length;
+        applyKorean(hits);
+        flash(misses.length ? `补了 ${count} 处，还有 ${misses.length} 个词典里没有` : `补了 ${count} 处韩文`);
+    }, [applyKorean, collectTerms, doc, flash]);
+
+    /** 词典补完再问 AI（走思维链翻译 API） */
+    const fillKoreanAi = useCallback(async () => {
+        const { hits, misses } = splitByGlossary(collectTerms(doc));
+        applyKorean(hits);
+        if (!misses.length) {
+            flash("词典就够了，不用问 AI");
+            return;
         }
-        next.meta = next.meta.map((line) => {
-            if (line.kSub) return line;
-            const ko = guessKorean(line.k);
-            if (!ko) return line;
-            hit += 1;
-            return { ...line, kSub: ko };
-        });
-        next.extras = next.extras.map((line) => {
-            if (line.kSub) return line;
-            const ko = guessKorean(line.k);
-            if (!ko) return line;
-            hit += 1;
-            return { ...line, kSub: ko };
-        });
-        next.signs = next.signs.map((sign) => {
-            if (sign.kSub) return sign;
-            const ko = guessKorean(sign.k);
-            if (!ko) return sign;
-            hit += 1;
-            return { ...sign, kSub: ko };
-        });
-        next.blocks = next.blocks.map((block) => {
-            if (block.type !== "hl" || block.sub) return block;
-            const ko = guessKorean(block.text);
-            if (!ko) return block;
-            hit += 1;
-            return { ...block, sub: ko };
-        });
-        setDoc(next);
-        flash(hit ? `补了 ${hit} 处韩文` : "词典里没这几个词，先留空");
-    }, [doc, flash]);
+        if (!hasAuxApi()) {
+            flash("没配思维链翻译 API，只补了词典里的");
+            return;
+        }
+        flash(`问 AI 中…（${misses.length} 个词）`);
+        const translated = await translateWithAi(misses);
+        applyKorean(translated);
+        const total = Object.keys(hits).length + Object.keys(translated).length;
+        flash(total ? `一共补了 ${total} 处` : "AI 也没译出来，先留空");
+    }, [applyKorean, collectTerms, doc, flash]);
 
     const onSignFile = useCallback(
         async (file: File) => {
@@ -283,6 +311,7 @@ export function PaperStudio() {
     }, [flash]);
 
     const org = PAPER_ORGS[doc.orgId];
+    const seal = doc.seal ?? { text: org.seal, shape: "round" as const, color: "#a6403a" };
     const extraFull = doc.extras.length >= MAX_EXTRA_LINES;
     const kindsHere = ORG_KINDS[doc.orgId];
     const plannedHere = PLANNED_KINDS[doc.orgId];
@@ -363,7 +392,17 @@ export function PaperStudio() {
                             />
                         </label>
                         <button type="button" className="studio-add" onClick={fillKorean}>
-                            按本地词典补韩文（空着的才补）
+                            按词典补韩文（免费，空着的才补）
+                        </button>
+                        <button
+                            type="button"
+                            className="studio-add"
+                            style={{ marginTop: 6 }}
+                            onClick={() => {
+                                void fillKoreanAi();
+                            }}
+                        >
+                            词典 + AI 补剩下的（走思维链翻译 API）
                         </button>
                         <label className="studio-field">
                             <span>文号</span>
@@ -559,6 +598,14 @@ export function PaperStudio() {
                                     </button>
                                 </div>
                                 <div className="studio-sign-tools">
+                                    <button
+                                        type="button"
+                                        className="studio-mini wide"
+                                        onClick={() => setSignAt(index, { style: sign.style === "ink" ? "hand" : "ink" })}
+                                        title="手写体＝楷体签，印刷体＝普通字"
+                                    >
+                                        {sign.style === "ink" ? "印刷体" : "手写体"}
+                                    </button>
                                     {sign.img ? (
                                         <>
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -577,9 +624,9 @@ export function PaperStudio() {
                                             type="button"
                                             className="studio-mini wide"
                                             onClick={() => pickSignImage(index)}
-                                            title="上传手写签名（白底黑字最好）"
+                                            title="也可以上传手写签名图（白底黑字最好）"
                                         >
-                                            传签名图
+                                            或传图
                                         </button>
                                     )}
                                 </div>
@@ -619,6 +666,43 @@ export function PaperStudio() {
                                 onChange={(event) => patch({ footer: event.target.value })}
                             />
                         </label>
+                    </div>
+
+                    <div className="studio-group">
+                        <h4>印章（自己设计的，不用找素材）</h4>
+                        <label className="studio-field">
+                            <span>刻什么字</span>
+                            <input
+                                className="studio-input"
+                                value={seal.text}
+                                maxLength={12}
+                                onChange={(event) => patch({ seal: { ...seal, text: event.target.value } })}
+                            />
+                        </label>
+                        <div className="studio-kinds" style={{ marginBottom: 8 }}>
+                            {SEAL_SHAPES.map((shape) => (
+                                <button
+                                    key={shape}
+                                    type="button"
+                                    className={`studio-tab${seal.shape === shape ? " on" : ""}`}
+                                    onClick={() => patch({ seal: { ...seal, shape } })}
+                                >
+                                    {shape === "round" ? "圆章" : shape === "oval" ? "椭圆章" : "方章"}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="studio-sign-tools">
+                            <PaperSeal seal={seal} size={52} />
+                            <label className="studio-field" style={{ flex: 1, marginBottom: 0 }}>
+                                <span>颜色</span>
+                                <input
+                                    className="studio-input"
+                                    type="color"
+                                    value={seal.color}
+                                    onChange={(event) => patch({ seal: { ...seal, color: event.target.value } })}
+                                />
+                            </label>
+                        </div>
                     </div>
                 </div>
 
