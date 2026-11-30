@@ -17,6 +17,13 @@
  *     </span>
  *     ...
  *   </div>
+ *
+ * 2026-11-30 修：
+ * - 之前把「被拖的行 id」写进了同一个 ref，每换位一次就被覆盖成目标行 id，
+ *   第二次拖动就变成「搬错行」，列表越拖越乱（用户看到的「乱码/重影」）。
+ *   现在拆成 draggedIdRef（整场手势固定）和 lastOverIdRef（防重复触发）。
+ * - 拖动期间禁掉 body 的文本选择：iOS 长按会弹出选择高亮盖住好几行字，看着像乱码。
+ * - 位移按 requestAnimationFrame 合批，避免一次手势触发几十次 setState 造成闪动。
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -28,26 +35,50 @@ type Options = {
 
 export function useDragOrder({ onReorder }: Options) {
     const [draggingId, setDraggingId] = useState<string | null>(null);
-    const activeIdRef = useRef<string | null>(null);
+    /** 整场手势里被拖动的行 id（手势开始后不再改变） */
+    const draggedIdRef = useRef<string | null>(null);
+    /** 上一次已经换位到的目标行 id，避免同一目标被重复触发 */
+    const lastOverIdRef = useRef<string | null>(null);
     const onReorderRef = useRef(onReorder);
     onReorderRef.current = onReorder;
 
     useEffect(() => {
         if (!draggingId) return;
 
-        function handleMove(event: PointerEvent) {
-            const fromId = activeIdRef.current;
-            if (!fromId) return;
-            const element = document.elementFromPoint(event.clientX, event.clientY);
+        // 拖动期间禁掉文本选择（iOS 长按的选择高亮/放大镜会盖住好几行）
+        const body = document.body;
+        const prevUserSelect = body.style.userSelect;
+        const prevWebkitUserSelect = body.style.getPropertyValue("-webkit-user-select");
+        body.style.userSelect = "none";
+        body.style.setProperty("-webkit-user-select", "none");
+
+        let frame = 0;
+        let pendingPoint: { x: number; y: number } | null = null;
+
+        const apply = () => {
+            frame = 0;
+            const point = pendingPoint;
+            pendingPoint = null;
+            const draggedId = draggedIdRef.current;
+            if (!point || !draggedId) return;
+            const element = document.elementFromPoint(point.x, point.y);
             const row = element?.closest?.("[data-sort-id]") as HTMLElement | null;
             const targetId = row?.dataset.sortId;
-            if (!targetId || targetId === fromId) return;
-            activeIdRef.current = targetId;
-            onReorderRef.current(fromId, targetId);
+            if (!targetId) return;
+            if (targetId === draggedId || targetId === lastOverIdRef.current) return;
+            lastOverIdRef.current = targetId;
+            onReorderRef.current(draggedId, targetId);
+        };
+
+        function handleMove(event: PointerEvent) {
+            pendingPoint = { x: event.clientX, y: event.clientY };
+            if (frame) return;
+            frame = requestAnimationFrame(apply);
         }
 
         function handleEnd() {
-            activeIdRef.current = null;
+            draggedIdRef.current = null;
+            lastOverIdRef.current = null;
             setDraggingId(null);
         }
 
@@ -55,9 +86,12 @@ export function useDragOrder({ onReorder }: Options) {
         window.addEventListener("pointerup", handleEnd);
         window.addEventListener("pointercancel", handleEnd);
         return () => {
+            if (frame) cancelAnimationFrame(frame);
             window.removeEventListener("pointermove", handleMove);
             window.removeEventListener("pointerup", handleEnd);
             window.removeEventListener("pointercancel", handleEnd);
+            body.style.userSelect = prevUserSelect;
+            body.style.setProperty("-webkit-user-select", prevWebkitUserSelect);
         };
     }, [draggingId]);
 
@@ -66,13 +100,21 @@ export function useDragOrder({ onReorder }: Options) {
             onPointerDown: (event: React.PointerEvent) => {
                 event.preventDefault();
                 event.stopPropagation();
-                activeIdRef.current = id;
+                draggedIdRef.current = id;
+                lastOverIdRef.current = null;
                 setDraggingId(id);
             },
             onClick: (event: React.MouseEvent) => {
                 event.stopPropagation();
             },
-            style: { touchAction: "none" as const, cursor: "grab" as const },
+            style: {
+                touchAction: "none" as const,
+                cursor: "grab" as const,
+                userSelect: "none" as const,
+                WebkitUserSelect: "none" as const,
+                WebkitTouchCallout: "none" as const,
+                WebkitTapHighlightColor: "transparent" as const,
+            },
         }),
         [],
     );
@@ -81,6 +123,7 @@ export function useDragOrder({ onReorder }: Options) {
         (id: string) => ({
             "data-sort-id": id,
             "data-dragging": draggingId === id ? "" : undefined,
+            style: { WebkitUserSelect: "none" as const, WebkitTouchCallout: "none" as const },
         }),
         [draggingId],
     );
