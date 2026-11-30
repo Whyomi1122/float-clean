@@ -524,6 +524,49 @@
     color: #cfd8e4;
 }
 
+/* ── 手写笔迹：按角色分的四款韩文手写体 ──
+   子集化过（常用韩文音节 + 拉丁 + 标点），只有真的渲染到署名才会下载。
+   纯展示用，不进提示词、不影响剧情。 */
+@font-face {
+    font-family: "PS Hand Other";
+    src: url("/fonts/hand-other.woff2") format("woff2");
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "PS Hand Yerin";
+    src: url("/fonts/hand-yerin.woff2") format("woff2");
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "PS Hand Seongje";
+    src: url("/fonts/hand-seongje.woff2") format("woff2");
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "PS Hand Hanwoo";
+    src: url("/fonts/hand-hanwoo.woff2") format("woff2");
+    font-display: swap;
+}
+
+.ps-hand-other {
+    font-family: "PS Hand Other", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+}
+
+.ps-hand-yerin {
+    font-family: "PS Hand Yerin", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+}
+
+.ps-hand-seongje {
+    font-family: "PS Hand Seongje", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+}
+
+.ps-hand-hanwoo {
+    font-family: "PS Hand Hanwoo", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+}
+
 .ps-sign-ink {
     letter-spacing: 0.02em;
 }
@@ -807,6 +850,18 @@
     align-items: center;
     gap: 8px;
     margin-top: 4px;
+}
+
+/* 「谁的笔迹」下拉：跟右边的按钮一行，宽度够放四个字的名字 */
+.studio-sign-tools .studio-sign-font {
+    width: 104px;
+    flex: 0 0 auto;
+    padding: 5px 6px;
+    font-size: 11.5px;
+}
+
+.studio-sign-tools .studio-sign-font:disabled {
+    opacity: 0.45;
 }
 
 .studio-sign-thumb {

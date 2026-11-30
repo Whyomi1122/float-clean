@@ -1,5 +1,6 @@
 import { PaperSeal } from "@/components/paper-studio/paper-seal";
 import { PAPER_ORGS } from "@/lib/paper-studio/presets";
+import { handFontClass } from "@/lib/paper-studio/hand-fonts";
 import { formatHeading } from "@/lib/paper-studio/types";
 import type { PaperBlock, PaperDoc, PaperLine, PaperSign } from "@/lib/paper-studio/types";
 
@@ -117,7 +118,13 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                                         // eslint-disable-next-line @next/next/no-img-element
                                         <img className="ps-sign-img" src={sign.img} alt="" />
                                     ) : sign.v ? (
-                                        <span className={sign.style === "ink" ? "ps-sign-ink" : "ps-sign-hand"}>
+                                        <span
+                                            className={
+                                                sign.style === "ink"
+                                                    ? "ps-sign-ink"
+                                                    : `ps-sign-hand ${handFontClass(sign.font)}`
+                                            }
+                                        >
                                             {sign.v}
                                         </span>
                                     ) : (

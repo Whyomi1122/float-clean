@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PaperSeal } from "@/components/paper-studio/paper-seal";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import { hasAuxApi, splitByGlossary, translateWithAi } from "@/lib/paper-studio/korean-ai";
+import { HAND_FONTS, type HandFontId } from "@/lib/paper-studio/hand-fonts";
 import { PAPER_ORGS, createPaperDoc } from "@/lib/paper-studio/presets";
 import {
     MAX_EXTRA_LINES,
@@ -590,6 +591,21 @@ export function PaperStudio() {
                                     </button>
                                 </div>
                                 <div className="studio-sign-tools">
+                                    <select
+                                        className="studio-select studio-sign-font"
+                                        value={sign.font ?? "other"}
+                                        onChange={(event) =>
+                                            setSignAt(index, { font: event.target.value as HandFontId })
+                                        }
+                                        title="谁的笔迹（只影响样子，署名的韩文才用得上的字）"
+                                        disabled={sign.style === "ink"}
+                                    >
+                                        {HAND_FONTS.map((item) => (
+                                            <option key={item.id} value={item.id}>
+                                                {item.label}
+                                            </option>
+                                        ))}
+                                    </select>
                                     <button
                                         type="button"
                                         className="studio-mini wide"

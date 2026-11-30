@@ -9,6 +9,8 @@
  *  - 文字口径：中文主导、韩文辅助（kSub / titleSub），AI 解析时负责补翻译
  */
 
+import type { HandFontId } from "./hand-fonts";
+
 /** 纸张种类（骨架） */
 export type PaperKind = "court" | "police" | "prosec" | "medical" | "photo";
 
@@ -44,6 +46,8 @@ export interface PaperSign {
     v: string;
     /** hand = 手写体（楷体栈），ink = 印刷体 */
     style?: "hand" | "ink";
+    /** 谁的笔迹，见 hand-fonts.ts；纯展示，不进提示词 */
+    font?: HandFontId;
     img?: string;
 }
 
