@@ -310,6 +310,7 @@ export function CaseAppDrawer(props: {
                                     }
                                 />
                             )}
+                            {screen === "sites" && <StudioRow />}
                             {screen === "site" && site && (
                                 <SiteBody site={site} sneak={sneak} logged={siteLogged} onLogin={() => doLogin(site)} onSneak={setSneak} />
                             )}
@@ -1224,6 +1225,22 @@ function BindScreen(props: { scriptTitle?: string; onBind: () => void }) {
             <button type="button" className="btn" style={{ width: "100%", marginTop: 12 }} onClick={props.onBind}>
                 就绑这个剧本
             </button>
+        </div>
+    );
+}
+
+function StudioRow() {
+    return (
+        <div
+            className="row"
+            style={{ marginTop: 14, cursor: "pointer" }}
+            onClick={() => window.open("/paper-studio", "_blank")}
+        >
+            <div style={{ flex: 1 }}>
+                <div className="name">制版台</div>
+                <div className="meta">自己搓纸的地方：公文 / 笔录 / 侦查报告 / 诊断书 / 现场照片</div>
+            </div>
+            <span className="chev">›</span>
         </div>
     );
 }

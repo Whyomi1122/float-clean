@@ -1,0 +1,118 @@
+import { PAPER_ORGS } from "@/lib/paper-studio/presets";
+import type { PaperBlock, PaperDoc, PaperLine } from "@/lib/paper-studio/types";
+
+/**
+ * 纸张渲染器 —— 唯一真源。
+ * 制版台预览与实机阅读（投递 / 材料盒 / 证据板）必须都用这一个组件。
+ * 空字段不崩版：留虚线 / 留白。
+ */
+
+function Value(props: { text: string }) {
+    const text = props.text.trim();
+    if (!text) return <span className="ps-blank" aria-hidden="true" />;
+    return <span className="ps-v">{text}</span>;
+}
+
+function MetaGrid(props: { lines: PaperLine[]; className?: string }) {
+    const lines = props.lines.filter((line) => line.k.trim() || line.v.trim());
+    if (!lines.length) return null;
+    return (
+        <dl className={`ps-meta${props.className ? ` ${props.className}` : ""}`}>
+            {lines.map((line, index) => (
+                <div className="ps-meta-row" key={`${line.k}-${index}`}>
+                    <dt>{line.k || "—"}</dt>
+                    <dd>
+                        <Value text={line.v} />
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+function Block(props: { block: PaperBlock }) {
+    const { type, text } = props.block;
+    if (type === "gap") {
+        return (
+            <p className="ps-gap">
+                <span className="ps-gap-line" aria-hidden="true" />
+                <span className="ps-gap-text">{text || "未提供"}</span>
+                <span className="ps-gap-line" aria-hidden="true" />
+            </p>
+        );
+    }
+    if (type === "time") {
+        return <p className="ps-time">{text}</p>;
+    }
+    if (type === "hl") {
+        return <h3 className="ps-hl">{text}</h3>;
+    }
+    if (type === "q") {
+        return <p className="ps-q">{text}</p>;
+    }
+    if (!text.trim()) return <p className="ps-p ps-p-blank" aria-hidden="true" />;
+    return <p className="ps-p">{text}</p>;
+}
+
+export function PaperSheet(props: { doc: PaperDoc }) {
+    const doc = props.doc;
+    const org = PAPER_ORGS[doc.orgId];
+    const isPhoto = doc.kind === "photo";
+
+    return (
+        <article className={`ps-sheet ps-tone-${doc.tone} ps-layout-${doc.layout} ps-kind-${doc.kind}`}>
+            <div className="ps-frame">
+                <header className="ps-head">
+                    <div className="ps-org">
+                        <span className="ps-org-name">{org.name}</span>
+                        <span className="ps-org-ko">{org.ko}</span>
+                    </div>
+                    <div className="ps-doc-no">
+                        {doc.no ? <span>{doc.no}</span> : <span className="ps-blank" aria-hidden="true" />}
+                        {doc.pageLabel ? <span className="ps-page">{doc.pageLabel}</span> : null}
+                    </div>
+                </header>
+
+                {isPhoto ? (
+                    <div className="ps-photo">
+                        <div className="ps-photo-frame">
+                            <span className="ps-photo-stamp">{doc.no || "CAM —"}</span>
+                        </div>
+                        <p className="ps-photo-caption">{doc.title}</p>
+                    </div>
+                ) : (
+                    <h1 className="ps-title">{doc.title}</h1>
+                )}
+
+                <MetaGrid lines={doc.meta} />
+
+                <div className="ps-blocks">
+                    {doc.blocks.map((block, index) => (
+                        <Block block={block} key={`${block.type}-${index}`} />
+                    ))}
+                </div>
+
+                {doc.extras.length ? <MetaGrid lines={doc.extras} className="ps-meta-extra" /> : null}
+
+                {doc.signs.length ? (
+                    <div className="ps-signs">
+                        {doc.signs.map((sign, index) => (
+                            <div className="ps-sign" key={`${sign.k}-${index}`}>
+                                <span className="ps-sign-value">
+                                    {sign.v ? sign.v : <span className="ps-blank" aria-hidden="true" />}
+                                </span>
+                                <span className="ps-sign-label">{sign.k}</span>
+                            </div>
+                        ))}
+                    </div>
+                ) : null}
+
+                <div className="ps-foot">
+                    <span className="ps-foot-date">{doc.date}</span>
+                    {doc.kind !== "photo" ? <span className="ps-seal">{org.seal}</span> : null}
+                </div>
+                {doc.footer ? <p className="ps-note">{doc.footer}</p> : null}
+            </div>
+        </article>
+    );
+}
