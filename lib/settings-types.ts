@@ -165,6 +165,12 @@ export type ApiConfig = {
      * 只影响 API 设置页的列表排版，不参与任何调用逻辑；空 = 不分组。
      */
     group?: string;
+    /**
+     * 仅作工具调用（2026-11-30 用户要求）。
+     * 勾上后收进群像剧本室「模型切换 → 工具调用」组里，不占主列表。
+     * 只影响列表归类，不参与任何调用逻辑。
+     */
+    toolOnly?: boolean;
 };
 
 // --- VoiceApiConfig (migrated from voice-settings.tsx) ---

@@ -484,6 +484,20 @@ export function ApiSettings() {
                                             )}
                                         </div>
 
+                                        {/* 仅作工具调用（2026-11-30）：勾上后收进群像「模型切换 → 工具调用」组 */}
+                                        <div className="flex items-center justify-between gap-3 py-1">
+                                            <span className="flex flex-col gap-0.5">
+                                                <span className="api-field-label">仅作工具调用</span>
+                                                <span className="text-[11px] text-[var(--c-text)] opacity-55">
+                                                    收进群像剧本室的「工具调用」组，不占主列表
+                                                </span>
+                                            </span>
+                                            <Toggle
+                                                checked={config.toolOnly === true}
+                                                onChange={(next) => updateConfig(config.id, { toolOnly: next })}
+                                            />
+                                        </div>
+
                                         {/* Custom 必填 Base URL；其他 provider 可选填中转站地址 */}
                                         <div className="flex flex-col gap-1">
                                             <label className="api-field-label">

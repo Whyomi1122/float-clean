@@ -28,6 +28,7 @@ import {
   X,
   FolderSearch,
   GripVertical,
+  Search,
 } from "lucide-react";
 import type { Character } from "@/lib/character-types";
 import {
@@ -1815,6 +1816,13 @@ export function EnsembleApp({
   const [isLoadingModels, setIsLoadingModels] = useState(false);
   /** 拉取模型列表的错误 */
   const [modelListError, setModelListError] = useState<string | null>(null);
+  /** 展开的模型列表里的搜索词（2026-11-30 用户要求：模型太多不好找） */
+  const [modelSearch, setModelSearch] = useState("");
+
+  // 列表一收起就清空搜索词，下次展开是干净的
+  useEffect(() => {
+    if (!modelPickerApiId) setModelSearch("");
+  }, [modelPickerApiId]);
 
   useEffect(() => {
     if (!toast) return;
@@ -3561,6 +3569,7 @@ ${lastSpeakerNote}
     setModelPickerApiId(null);
     setModelNameList([]);
     setModelListError(null);
+    setModelSearch("");
     setShowHiddenApis(false);
     setShowModelSheet(true);
   };
@@ -3572,6 +3581,7 @@ ${lastSpeakerNote}
   const openModelPickerForApi = async (cfg: ApiConfig) => {
     setModelPickerApiId(cfg.id);
     setModelListError(null);
+    setModelSearch("");
 
     const saved = (cfg as ApiConfig & { availableModels?: string[] })
       .availableModels;
@@ -3620,6 +3630,7 @@ ${lastSpeakerNote}
     if (modelPickerApiId === cfg.id) {
       setModelPickerApiId(null);
       setModelListError(null);
+      setModelSearch("");
       return;
     }
     void openModelPickerForApi(cfg);
@@ -7103,11 +7114,10 @@ ${lastSpeakerNote}
           {/* ═══════════ 子弹窗 3：模型切换（两级：API → 该 API 下的具体模型） ═══════════ */}
           {showModelSheet && (() => {
 // ── 一级：可选 API 列表 ──
-            // 硅基流动属于「工具调用」范畴（记忆向量等），默认折叠。
+            // 硅基流动 + 设置页勾了「仅作工具调用」的配置，都属于「工具调用」范畴，默认折叠。
             // 开关放在「返回」键旁边，尽量小 —— 不占列表位置、也不抢视觉。
-            const hiddenApiCount = apiConfigList.filter(
-              (cfg) => cfg.provider === "SiliconFlow"
-            ).length;
+            const isToolApi = (cfg: ApiConfig) => cfg.provider === "SiliconFlow" || cfg.toolOnly === true;
+            const hiddenApiCount = apiConfigList.filter(isToolApi).length;
             return (
               <MiniSheet
                 title="模型切换"
@@ -7130,7 +7140,7 @@ ${lastSpeakerNote}
                           : "bg-black/[0.06] text-black/40"
                       }`}
                       style={{ fontSize: TYPE.MICRO }}
-                      title="工具调用（硅基流动）"
+                      title="工具调用"
                     >
                       <Wrench size={10} strokeWidth={2} />
                       工具调用
@@ -7149,14 +7159,10 @@ ${lastSpeakerNote}
                 </div>
 
                 {(() => {
-                  // 硅基流动只服务于「全局设置 → 记忆向量」等系统级工具，默认不作为群像对话模型，
+                  // 硅基流动 + 勾了「仅作工具调用」的配置只服务于系统级工具，默认不作为群像对话模型，
                   // 所以不作为普通项平铺，而是收拢到一行小按键里；点一下才展开。
-                  const visibleApis = apiConfigList.filter(
-                    (cfg) => cfg.provider !== "SiliconFlow"
-                  );
-                  const hiddenApis = apiConfigList.filter(
-                    (cfg) => cfg.provider === "SiliconFlow"
-                  );
+                  const visibleApis = apiConfigList.filter((cfg) => !isToolApi(cfg));
+                  const hiddenApis = apiConfigList.filter(isToolApi);
 
                   // 1007 图1 优化：API 卡片化 —— 去掉左侧深黑方块图标，
                   // 改为「细边框卡片 + 名称 + MODEL▾」，当前项加黑边 + 「当前」小徽章；
@@ -7168,6 +7174,11 @@ ${lastSpeakerNote}
                       apiSelected && currentScript.modelOverride
                         ? currentScript.modelOverride
                         : cfg.defaultModel || cfg.provider || "UNKNOWN";
+                    // 模型搜索（2026-11-30 用户要求）：一个接口动辄十几个模型，一屏看不完
+                    const query = modelSearch.trim().toLowerCase();
+                    const shownModels = query
+                      ? modelNameList.filter((name) => name.toLowerCase().includes(query))
+                      : modelNameList;
                     return (
                       <div
                         key={cfg.id}
@@ -7232,7 +7243,39 @@ ${lastSpeakerNote}
                             1008d 用户口径：限高 **放宽到 5–6 行** → 取 6 行
                             （行高约 26px，6 × 26 ≈ 156px），超出后容器内滚动。 */}
                         {expanded && (
-                          <div className="border-t border-dashed border-black/[0.12] max-h-[156px] overflow-y-auto overscroll-contain">
+                          <div className="border-t border-dashed border-black/[0.12]">
+                            {/* 模型搜索（2026-11-30）：带清空键，拼音/英文名直接筛 */}
+                            {!isLoadingModels &&
+                              !modelListError &&
+                              modelNameList.length > 0 && (
+                                <div className="flex items-center gap-1.5 px-3.5 py-2 border-b border-dashed border-black/[0.12]">
+                                  <Search
+                                    size={11}
+                                    strokeWidth={2.4}
+                                    className="shrink-0 text-black/30"
+                                  />
+                                  <input
+                                    value={modelSearch}
+                                    onChange={(event) => setModelSearch(event.target.value)}
+                                    placeholder="搜索模型名"
+                                    autoCapitalize="none"
+                                    autoCorrect="off"
+                                    spellCheck={false}
+                                    className="flex-1 min-w-0 bg-transparent font-mono text-[10px] text-black/70 placeholder:text-black/30 outline-none"
+                                  />
+                                  {modelSearch && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setModelSearch("")}
+                                      aria-label="清空搜索"
+                                      className="shrink-0 p-0.5 text-black/30 active:scale-90 transition-transform"
+                                    >
+                                      <X size={11} strokeWidth={2.4} />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            <div className="max-h-[156px] overflow-y-auto overscroll-contain">
                             {isLoadingModels && (
                               <div className="px-4 py-3.5 text-[11px] text-black/40">
                                 正在拉取该接口的模型列表…
@@ -7261,7 +7304,15 @@ ${lastSpeakerNote}
                               )}
                             {!isLoadingModels &&
                               !modelListError &&
-                              modelNameList.map((name) => {
+                              modelNameList.length > 0 &&
+                              shownModels.length === 0 && (
+                                <div className="px-4 py-3.5 text-[11px] text-black/40">
+                                  没有匹配「{modelSearch.trim()}」的模型
+                                </div>
+                              )}
+                            {!isLoadingModels &&
+                              !modelListError &&
+                              shownModels.map((name) => {
                                 const selected =
                                   currentScript.apiConfigIdOverride === cfg.id &&
                                   currentScript.modelOverride === name;
@@ -7295,6 +7346,7 @@ ${lastSpeakerNote}
                                   </button>
                                 );
                               })}
+                            </div>
                           </div>
                         )}
                       </div>
@@ -7313,7 +7365,7 @@ ${lastSpeakerNote}
                     <>
                       {visibleApis.map(renderApiRow)}
 
-                      {/* 工具调用（硅基流动）：开关在顶栏返回键旁边，这里只负责按开关状态显示 */}
+                      {/* 工具调用（硅基流动 / 设置页勾了「仅作工具调用」的配置）：开关在顶栏返回键旁边 */}
                       {showHiddenApis && hiddenApis.map(renderApiRow)}
                     </>
                   );
