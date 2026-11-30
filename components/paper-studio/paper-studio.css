@@ -290,6 +290,48 @@
     filter: blur(0.4px);
 }
 
+/* 深色模式：便笺 / 传真不能沿用亮底 */
+.ps-sheet.ps-tone-dark.ps-layout-note {
+    --ps-bg: #23262a;
+    --ps-ink: #e6e2d8;
+    --ps-ink-2: #a9a196;
+    --ps-ink-3: #7a7369;
+    --ps-rule: rgba(230, 226, 216, 0.14);
+}
+
+.ps-sheet.ps-tone-dark.ps-layout-note::before {
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 27px,
+        rgba(230, 226, 216, 0.1) 27px 28px
+    );
+}
+
+.ps-sheet.ps-tone-dark.ps-layout-note::after {
+    background: rgba(200, 96, 88, 0.45);
+}
+
+.ps-sheet.ps-tone-dark.ps-layout-fax {
+    --ps-bg: #16191d;
+    --ps-ink: #cfd3d8;
+    --ps-ink-2: #98a0a8;
+    --ps-ink-3: #6d757e;
+    --ps-rule: rgba(207, 211, 216, 0.16);
+}
+
+.ps-sheet.ps-tone-dark.ps-layout-fax::before {
+    background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.045) 0 1px,
+        transparent 1px 3px
+    );
+    opacity: 1;
+}
+
+.ps-sheet.ps-tone-dark.ps-layout-fax::after {
+    color: rgba(207, 211, 216, 0.4);
+}
+
 /* 键值区 */
 .ps-meta {
     display: grid;
@@ -374,6 +416,19 @@
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.1em;
+}
+
+.ps-hl-main {
+    display: block;
+}
+
+.ps-hl-sub {
+    display: block;
+    margin-top: 1px;
+    font-size: 8.5px;
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    color: var(--ps-ink-3);
 }
 
 .ps-q {

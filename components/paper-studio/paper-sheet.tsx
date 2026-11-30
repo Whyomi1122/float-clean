@@ -49,7 +49,12 @@ function Block(props: { block: PaperBlock }) {
         return <p className="ps-time">{text}</p>;
     }
     if (type === "hl") {
-        return <h3 className="ps-hl">{text}</h3>;
+        return (
+            <h3 className="ps-hl">
+                <span className="ps-hl-main">{text}</span>
+                {props.block.sub ? <span className="ps-hl-sub">{props.block.sub}</span> : null}
+            </h3>
+        );
     }
     if (type === "q") {
         return <p className="ps-q">{text}</p>;

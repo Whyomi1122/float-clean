@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import { PAPER_ORGS, createPaperDoc } from "@/lib/paper-studio/presets";
+import { guessKorean } from "@/lib/paper-studio/korean-glossary";
 import {
     MAX_EXTRA_LINES,
     MAX_EXTRA_LINE_LEN,
@@ -157,6 +158,49 @@ export function PaperStudio() {
         },
         [],
     );
+
+    /** 按本地词典给空缺补韩文（有值的不动） */
+    const fillKorean = useCallback(() => {
+        const next = clone(doc);
+        let hit = 0;
+        if (!next.titleSub) {
+            const ko = guessKorean(next.title);
+            if (ko) {
+                next.titleSub = ko;
+                hit += 1;
+            }
+        }
+        next.meta = next.meta.map((line) => {
+            if (line.kSub) return line;
+            const ko = guessKorean(line.k);
+            if (!ko) return line;
+            hit += 1;
+            return { ...line, kSub: ko };
+        });
+        next.extras = next.extras.map((line) => {
+            if (line.kSub) return line;
+            const ko = guessKorean(line.k);
+            if (!ko) return line;
+            hit += 1;
+            return { ...line, kSub: ko };
+        });
+        next.signs = next.signs.map((sign) => {
+            if (sign.kSub) return sign;
+            const ko = guessKorean(sign.k);
+            if (!ko) return sign;
+            hit += 1;
+            return { ...sign, kSub: ko };
+        });
+        next.blocks = next.blocks.map((block) => {
+            if (block.type !== "hl" || block.sub) return block;
+            const ko = guessKorean(block.text);
+            if (!ko) return block;
+            hit += 1;
+            return { ...block, sub: ko };
+        });
+        setDoc(next);
+        flash(hit ? `补了 ${hit} 处韩文` : "词典里没这几个词，先留空");
+    }, [doc, flash]);
 
     const onSignFile = useCallback(
         async (file: File) => {
@@ -318,6 +362,9 @@ export function PaperStudio() {
                                 placeholder="판결문"
                             />
                         </label>
+                        <button type="button" className="studio-add" onClick={fillKorean}>
+                            按本地词典补韩文（空着的才补）
+                        </button>
                         <label className="studio-field">
                             <span>文号</span>
                             <input
@@ -424,6 +471,15 @@ export function PaperStudio() {
                                     value={block.text}
                                     onChange={(event) => setBlockAt(index, { text: event.target.value })}
                                 />
+                                {block.type === "hl" ? (
+                                    <input
+                                        className="studio-input"
+                                        style={{ marginTop: 6 }}
+                                        value={block.sub ?? ""}
+                                        onChange={(event) => setBlockAt(index, { sub: event.target.value })}
+                                        placeholder="韩文小标（주 문）"
+                                    />
+                                ) : null}
                             </div>
                         ))}
                         <button type="button" className="studio-add" onClick={addBlock}>

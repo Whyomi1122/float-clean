@@ -26,6 +26,8 @@ export type PaperBlockType = "p" | "hl" | "q" | "gap" | "time";
 export interface PaperBlock {
     type: PaperBlockType;
     text: string;
+    /** 小标题的韩文小标（只对 hl 生效） */
+    sub?: string;
 }
 
 /** 键值行：k 主显示（中文），kSub 韩文辅助小字 */
