@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { RefreshCw, AlertCircle, X, Check, ChevronDown, ChevronUp, ChevronRight, Layers } from "lucide-react";
+import { RefreshCw, AlertCircle, X, Check, ChevronDown, ChevronUp, ChevronRight, Layers, GripVertical } from "lucide-react";
 import type { ApiConfig } from "@/lib/settings-types";
 import { loadApiConfigs, removeApiConfigReferences, remapApiConfigReferences, saveApiConfigs } from "@/lib/settings-storage";
 import { generateEmbedding, isEmbeddingModelName } from "@/lib/memory-embedding";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { useDragOrder, moveItemById } from "@/components/ui/drag-order";
 import { Toggle, Input, Select } from "@/components/ui/form";
 import { determineBaseUrl, simpleLLMCall } from "@/lib/api-helpers";
 
@@ -298,6 +299,21 @@ export function ApiSettings() {
         new Set(configs.map(config => (config.group ?? "").trim()).filter(Boolean)),
     );
 
+    /** 拖动排序（2026-11-29）：只在同一分组内换顺序，跨组拖动忽略 */
+    const handleReorderConfigs = useCallback(
+        (fromId: string, toId: string) => {
+            const from = configs.findIndex(config => config.id === fromId);
+            const to = configs.findIndex(config => config.id === toId);
+            if (from < 0 || to < 0 || from === to) return;
+            if ((configs[from].group ?? "").trim() !== (configs[to].group ?? "").trim()) return;
+            const next = moveItemById(configs, fromId, toId);
+            if (next === configs) return;
+            persist(next);
+        },
+        [configs, persist],
+    );
+    const { dragHandleProps, sortRowProps } = useDragOrder({ onReorder: handleReorderConfigs });
+
     if (!isLoaded) return null;
 
     return (
@@ -325,13 +341,20 @@ export function ApiSettings() {
                         <div className="prefs-block" key={group.key || "__ungrouped"}>
                             <span className="prefs-block-label">{group.label}</span>
                             {group.items.map(config => (
-                                <button
+                                <div
                                     key={config.id}
-                                    type="button"
-                                    className="prefs-row"
+                                    {...sortRowProps(config.id)}
+                                    className="prefs-row data-[dragging]:opacity-50"
                                     aria-label={`编辑 ${config.name || config.provider}`}
                                     onClick={() => setEditingId(config.id)}
                                 >
+                                    <span
+                                        {...dragHandleProps(config.id)}
+                                        className="shrink-0 -ml-1 mr-1.5 flex items-center text-[var(--c-icon)] opacity-35"
+                                        aria-label="拖动排序"
+                                    >
+                                        <GripVertical size={16} />
+                                    </span>
                                     <div className="flex flex-col flex-1 min-w-0 text-left gap-0.5">
                                         <span className="ts-14 font-semibold text-[var(--c-text-title)] truncate">{config.name || config.provider}</span>
                                         <span className="ts-11 text-[var(--c-text)] opacity-70 truncate">
@@ -339,7 +362,7 @@ export function ApiSettings() {
                                         </span>
                                     </div>
                                     <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50 shrink-0" />
-                                </button>
+                                </div>
                             ))}
                         </div>
                     ))}

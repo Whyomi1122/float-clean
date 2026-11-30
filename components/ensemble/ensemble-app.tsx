@@ -27,6 +27,7 @@ import {
   MessageCircle,
   X,
   FolderSearch,
+  GripVertical,
 } from "lucide-react";
 import type { Character } from "@/lib/character-types";
 import {
@@ -35,8 +36,10 @@ import {
   loadBindingConfig,
   resolveBinding,
   loadApiConfigs,
+  saveApiConfigs,
   loadWorldBooks,
 } from "@/lib/settings-storage";
+import { useDragOrder, moveItemById } from "@/components/ui/drag-order";
 import {
   buildEnsembleWorldBookBlock,
   pickBoundBooks,
@@ -1788,6 +1791,16 @@ export function EnsembleApp({
   const [fontScopeDraft, setFontScopeDraft] = useState<"story" | "all">("story");
   /** 子弹窗打开时缓存的 API 列表（避免每次渲染都读 localStorage） */
   const [apiConfigList, setApiConfigList] = useState<ApiConfig[]>([]);
+  /** 模型切换页拖动排序 API（2026-11-29）：直接写回全局 API 配置顺序，设置页同步看到 */
+  const handleReorderApiConfigs = useCallback((fromId: string, toId: string) => {
+    const next = moveItemById(apiConfigList, fromId, toId);
+    if (next === apiConfigList) return;
+    setApiConfigList(next);
+    saveApiConfigs(next);
+  }, [apiConfigList]);
+  const { dragHandleProps: apiDragHandleProps, sortRowProps: apiSortRowProps } = useDragOrder({
+    onReorder: handleReorderApiConfigs,
+  });
   /** 轻提示：用于「功能尚未接入」等一次性反馈；非空时 1.8s 后自动消失 */
   const [toast, setToast] = useState<string | null>(null);
 
@@ -7158,11 +7171,20 @@ ${lastSpeakerNote}
                     return (
                       <div
                         key={cfg.id}
-                        className={`rounded-[14px] bg-white overflow-hidden border transition-colors ${
+                        {...apiSortRowProps(cfg.id)}
+                        className={`rounded-[14px] bg-white overflow-hidden border transition-colors data-[dragging]:opacity-50 ${
                           apiSelected ? "border-[#111111]" : "border-black/[0.12]"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2.5 px-3.5 pt-3 pb-3">
+                          {/* 拖动排序（2026-11-29）：只在这个手柄上拖，点卡片本体仍是直达选模型 */}
+                          <span
+                            {...apiDragHandleProps(cfg.id)}
+                            className="mt-[3px] shrink-0 flex items-center text-black/25"
+                            aria-label="拖动排序"
+                          >
+                            <GripVertical size={14} />
+                          </span>
                           {/* 主体：点这里 = 直达选择该 API 的当前模型（2026-10-09 M-模型块直达） */}
                           <button
                             type="button"
