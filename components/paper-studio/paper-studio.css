@@ -158,6 +158,20 @@
     max-width: 420px;
 }
 
+/* 白纸的便笺不该还是淡黄：底色回去，只留横线和顶部红线 */
+.ps-sheet.ps-tone-white.ps-layout-note {
+    --ps-bg: #fcfcfa;
+}
+
+/* 传真的底色也跟着色调走（原来不分白/米黄都是灰的） */
+.ps-sheet.ps-tone-cream.ps-layout-fax {
+    --ps-bg: #f5f2e9;
+    --ps-ink: #35312b;
+    --ps-ink-2: #6d665c;
+    --ps-ink-3: #9b948a;
+    --ps-rule: rgba(53, 49, 43, 0.16);
+}
+
 .ps-sheet.ps-layout-note::before {
     content: "";
     position: absolute;

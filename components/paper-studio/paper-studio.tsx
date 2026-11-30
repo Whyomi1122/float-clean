@@ -203,14 +203,6 @@ export function PaperStudio() {
         });
     }, []);
 
-    /** 本地词典补韩文（免费、离线） */
-    const fillKorean = useCallback(() => {
-        const { hits, misses } = splitByGlossary(collectTerms(doc));
-        const count = Object.keys(hits).length;
-        applyKorean(hits);
-        flash(misses.length ? `补了 ${count} 处，还有 ${misses.length} 个词典里没有` : `补了 ${count} 处韩文`);
-    }, [applyKorean, collectTerms, doc, flash]);
-
     /** 词典补完再问 AI（走思维链翻译 API） */
     const fillKoreanAi = useCallback(async () => {
         const { hits, misses } = splitByGlossary(collectTerms(doc));
@@ -391,19 +383,19 @@ export function PaperStudio() {
                                 placeholder="판결문"
                             />
                         </label>
-                        <button type="button" className="studio-add" onClick={fillKorean}>
-                            按词典补韩文（免费，空着的才补）
-                        </button>
                         <button
                             type="button"
                             className="studio-add"
-                            style={{ marginTop: 6 }}
                             onClick={() => {
                                 void fillKoreanAi();
                             }}
                         >
-                            词典 + AI 补剩下的（走思维链翻译 API）
+                            补韩文小字（先查词典，剩下的走思维链翻译 API）
                         </button>
+                        <p className="studio-hint">
+                            只会动韩文小字这一层：标题小字、栏名小字、小标题小字，空着的才补。
+                            标题、栏名、正文永远是中文，AI 改不到；文号 / 日期 / 页次本来就只有韩文和数字。
+                        </p>
                         <label className="studio-field">
                             <span>文号</span>
                             <input

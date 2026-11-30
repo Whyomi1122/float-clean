@@ -1,5 +1,6 @@
 import { PaperSeal } from "@/components/paper-studio/paper-seal";
 import { PAPER_ORGS } from "@/lib/paper-studio/presets";
+import { formatHeading } from "@/lib/paper-studio/types";
 import type { PaperBlock, PaperDoc, PaperLine, PaperSign } from "@/lib/paper-studio/types";
 
 /**
@@ -52,7 +53,7 @@ function Block(props: { block: PaperBlock }) {
     if (type === "hl") {
         return (
             <h3 className="ps-hl">
-                <span className="ps-hl-main">{text}</span>
+                <span className="ps-hl-main">{formatHeading(text)}</span>
                 {props.block.sub ? <span className="ps-hl-sub">{props.block.sub}</span> : null}
             </h3>
         );

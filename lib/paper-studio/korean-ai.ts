@@ -65,6 +65,7 @@ export async function translateWithAi(terms: string[]): Promise<Record<string, s
 
     const prompt = [
         "把下面这些中文文书用语翻成韩文。用的是韩国法院 / 检察 / 警察 / 医院公文里的常见写法。",
+        "只翻清单里的这些词，一个不多一个不少；正文句子不在这里，也不要自己补。",
         "只输出一个 JSON 对象：键是原样的中文，值是韩文。不要解释，不要加引号外的任何文字。",
         "",
         ...misses.map((term) => `- ${term}`),
@@ -85,9 +86,12 @@ export async function translateWithAi(terms: string[]): Promise<Record<string, s
     const content = "content" in result ? result.content : null;
     if (!content) return {};
     const parsed = parseJsonObject(content);
+    // AI 有时会把「理　由」原样带全角空格、有时写成「理由」，两边都认
+    const loose = new Map<string, string>();
+    for (const [key, value] of Object.entries(parsed)) loose.set(key.replace(/\s+/g, ""), value);
     const out: Record<string, string> = {};
     for (const term of misses) {
-        const hit = parsed[term];
+        const hit = parsed[term] ?? loose.get(term.replace(/\s+/g, ""));
         if (hit && /[가-힣]/.test(hit)) {
             out[term] = hit;
             cache.set(term, hit);

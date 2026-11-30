@@ -127,6 +127,19 @@ export const PLANNED_KINDS: Record<OrgId, string[]> = {
 export const MAX_EXTRA_LINES = 12;
 export const MAX_EXTRA_LINE_LEN = 40;
 
+/**
+ * 小标题排版归一（只在渲染时套用，不改用户填的值）：
+ * 2~4 个纯汉字且无编号标点的，字间补全角空格 ——「理由」→「理　由」；
+ * 带编号或标点的（「一、犯罪事实」）原样保留。
+ * 这样删掉空格也不会丢版式，AI 吐出来的小标题也自动对齐。
+ */
+export function formatHeading(text: string): string {
+    const bare = text.replace(/\s+/g, "");
+    if (!bare) return "";
+    if (/^[\u4e00-\u9fa5]{2,4}$/.test(bare)) return bare.split("").join("\u3000");
+    return text.trim();
+}
+
 export function clampExtraLines(lines: PaperLine[]): PaperLine[] {
     return lines.slice(0, MAX_EXTRA_LINES).map((line) => ({
         k: line.k.slice(0, MAX_EXTRA_LINE_LEN),
