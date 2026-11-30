@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import { PAPER_ORGS, createPaperDoc } from "@/lib/paper-studio/presets";
 import {
     MAX_EXTRA_LINES,
     MAX_EXTRA_LINE_LEN,
+    ORG_KINDS,
+    PLANNED_KINDS,
     PAPER_KIND_LABEL,
     PAPER_LAYOUT_LABEL,
     PAPER_TONE_LABEL,
@@ -17,15 +19,14 @@ import {
     type PaperKind,
     type PaperLayout,
     type PaperLine,
+    type PaperSign,
     type PaperTone,
 } from "@/lib/paper-studio/types";
 
 const DRAFT_KEY = "paper-studio:draft:v1";
 
-const KINDS: PaperKind[] = ["court", "police", "prosec", "medical", "photo"];
 const TONES: PaperTone[] = ["white", "cream", "dark"];
-const LAYOUTS: PaperLayout[] = ["official", "typewriter", "table"];
-const ORG_IDS: OrgId[] = ["court", "prosecution", "police", "hospital"];
+const LAYOUTS: PaperLayout[] = ["official", "typewriter", "table", "note", "fax"];
 
 const BLOCK_LABEL: Record<PaperBlockType, string> = {
     p: "段落",
@@ -35,6 +36,33 @@ const BLOCK_LABEL: Record<PaperBlockType, string> = {
     gap: "缺页线",
 };
 
+/** 压缩签名图：最长边 240px，转 dataURL */
+function shrinkImage(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                const scale = Math.min(1, 240 / Math.max(img.width, img.height));
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                const ctx = canvas.getContext("2d");
+                if (!ctx) {
+                    reject(new Error("no ctx"));
+                    return;
+                }
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL("image/png"));
+            };
+            img.onerror = () => reject(new Error("bad image"));
+            img.src = reader.result as string;
+        };
+        reader.onerror = () => reject(new Error("read fail"));
+        reader.readAsDataURL(file);
+    });
+}
+
 function clone<T>(value: T): T {
     return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -42,6 +70,8 @@ function clone<T>(value: T): T {
 export function PaperStudio() {
     const [doc, setDoc] = useState<PaperDoc>(() => createPaperDoc("court"));
     const [toast, setToast] = useState("");
+    const signFileRef = useRef<HTMLInputElement | null>(null);
+    const signTargetRef = useRef<number | null>(null);
 
     useEffect(() => {
         try {
@@ -63,6 +93,20 @@ export function PaperStudio() {
         setDoc((prev) => ({ ...prev, ...next }));
     }, []);
 
+    /** 顶栏：只选机构 → 机构下选文书种类 */
+    const switchOrg = useCallback(
+        (orgId: OrgId) => {
+            setDoc((prev) => {
+                if (prev.orgId === orgId) return prev;
+                const firstKind = ORG_KINDS[orgId][0];
+                const next = createPaperDoc(firstKind);
+                // 保留公共字段，换骨架
+                return { ...next, tone: prev.tone, layout: next.layout };
+            });
+        },
+        [],
+    );
+
     const switchKind = useCallback(
         (kind: PaperKind) => {
             setDoc((prev) => {
@@ -73,23 +117,61 @@ export function PaperStudio() {
         [],
     );
 
-    const setLineAt = useCallback((field: "meta" | "extras" | "signs", index: number, next: Partial<PaperLine>) => {
+    const setLineAt = useCallback((field: "meta" | "extras", index: number, next: Partial<PaperLine>) => {
         setDoc((prev) => {
             const list = prev[field].map((line, i) => (i === index ? { ...line, ...next } : line));
             return { ...prev, [field]: field === "extras" ? clampExtraLines(list) : list };
         });
     }, []);
 
-    const removeLineAt = useCallback((field: "meta" | "extras" | "signs", index: number) => {
+    const removeLineAt = useCallback((field: "meta" | "extras", index: number) => {
         setDoc((prev) => ({ ...prev, [field]: prev[field].filter((_, i) => i !== index) }));
     }, []);
 
-    const addLine = useCallback((field: "meta" | "extras" | "signs") => {
+    const addLine = useCallback((field: "meta" | "extras") => {
         setDoc((prev) => {
             if (field === "extras" && prev.extras.length >= MAX_EXTRA_LINES) return prev;
             return { ...prev, [field]: [...prev[field], { k: "", v: "" }] };
         });
     }, []);
+
+    const setSignAt = useCallback((index: number, next: Partial<PaperSign>) => {
+        setDoc((prev) => ({
+            ...prev,
+            signs: prev.signs.map((sign, i) => (i === index ? { ...sign, ...next } : sign)),
+        }));
+    }, []);
+
+    const removeSignAt = useCallback((index: number) => {
+        setDoc((prev) => ({ ...prev, signs: prev.signs.filter((_, i) => i !== index) }));
+    }, []);
+
+    const addSign = useCallback(() => {
+        setDoc((prev) => ({ ...prev, signs: [...prev.signs, { k: "", v: "" }] }));
+    }, []);
+
+    const pickSignImage = useCallback(
+        (index: number) => {
+            signTargetRef.current = index;
+            signFileRef.current?.click();
+        },
+        [],
+    );
+
+    const onSignFile = useCallback(
+        async (file: File) => {
+            const index = signTargetRef.current;
+            if (index === null) return;
+            try {
+                const dataUrl = await shrinkImage(file);
+                setSignAt(index, { img: dataUrl });
+                flash("签名已加盖");
+            } catch {
+                flash("这张图读不出来");
+            }
+        },
+        [flash, setSignAt],
+    );
 
     const setBlockAt = useCallback((index: number, next: Partial<PaperBlock>) => {
         setDoc((prev) => ({
@@ -158,6 +240,8 @@ export function PaperStudio() {
 
     const org = PAPER_ORGS[doc.orgId];
     const extraFull = doc.extras.length >= MAX_EXTRA_LINES;
+    const kindsHere = ORG_KINDS[doc.orgId];
+    const plannedHere = PLANNED_KINDS[doc.orgId];
     const jsonSize = useMemo(() => JSON.stringify(doc).length, [doc]);
 
     return (
@@ -167,15 +251,16 @@ export function PaperStudio() {
                     制版台
                     <small>PAPER STUDIO</small>
                 </div>
+                {/* 顶栏只选机构 */}
                 <div className="studio-kinds">
-                    {KINDS.map((kind) => (
+                    {(Object.keys(PAPER_ORGS) as OrgId[]).map((id) => (
                         <button
-                            key={kind}
+                            key={id}
                             type="button"
-                            className={`studio-tab${doc.kind === kind ? " on" : ""}`}
-                            onClick={() => switchKind(kind)}
+                            className={`studio-tab${doc.orgId === id ? " on" : ""}`}
+                            onClick={() => switchOrg(id)}
                         >
-                            {PAPER_KIND_LABEL[kind]}
+                            {PAPER_ORGS[id].name}
                         </button>
                     ))}
                 </div>
@@ -196,27 +281,41 @@ export function PaperStudio() {
                 {/* 左：内容 */}
                 <div className="studio-col left">
                     <div className="studio-group">
+                        <h4>文书种类 · {org.name}</h4>
+                        <div className="studio-kinds">
+                            {kindsHere.map((kind) => (
+                                <button
+                                    key={kind}
+                                    type="button"
+                                    className={`studio-tab${doc.kind === kind ? " on" : ""}`}
+                                    onClick={() => switchKind(kind)}
+                                >
+                                    {PAPER_KIND_LABEL[kind]}
+                                </button>
+                            ))}
+                        </div>
+                        {plannedHere.length ? (
+                            <p className="studio-hint">还没做的：{plannedHere.join("、")}（要做哪种跟我说）</p>
+                        ) : null}
+                    </div>
+
+                    <div className="studio-group">
                         <h4>抬头</h4>
                         <label className="studio-field">
-                            <span>机构</span>
-                            <select
-                                className="studio-select"
-                                value={doc.orgId}
-                                onChange={(event) => patch({ orgId: event.target.value as OrgId })}
-                            >
-                                {ORG_IDS.map((id) => (
-                                    <option key={id} value={id}>
-                                        {PAPER_ORGS[id].name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <label className="studio-field">
-                            <span>标题</span>
+                            <span>标题（中文）</span>
                             <input
                                 className="studio-input"
                                 value={doc.title}
                                 onChange={(event) => patch({ title: event.target.value })}
+                            />
+                        </label>
+                        <label className="studio-field">
+                            <span>标题辅助（韩文小字）</span>
+                            <input
+                                className="studio-input"
+                                value={doc.titleSub ?? ""}
+                                onChange={(event) => patch({ titleSub: event.target.value })}
+                                placeholder="판결문"
                             />
                         </label>
                         <label className="studio-field">
@@ -242,12 +341,18 @@ export function PaperStudio() {
                     <div className="studio-group">
                         <h4>骨架字段</h4>
                         {doc.meta.map((line, index) => (
-                            <div className="studio-line" key={`meta-${index}`}>
+                            <div className="studio-line quad" key={`meta-${index}`}>
                                 <input
                                     className="studio-input"
                                     value={line.k}
                                     onChange={(event) => setLineAt("meta", index, { k: event.target.value })}
-                                    placeholder="栏名"
+                                    placeholder="栏名（中）"
+                                />
+                                <input
+                                    className="studio-input"
+                                    value={line.kSub ?? ""}
+                                    onChange={(event) => setLineAt("meta", index, { kSub: event.target.value })}
+                                    placeholder="小字（韩）"
                                 />
                                 <input
                                     className="studio-input"
@@ -329,13 +434,19 @@ export function PaperStudio() {
                     <div className="studio-group">
                         <h4>自定义行（{doc.extras.length}/{MAX_EXTRA_LINES}）</h4>
                         {doc.extras.map((line, index) => (
-                            <div className="studio-line" key={`extra-${index}`}>
+                            <div className="studio-line quad" key={`extra-${index}`}>
                                 <input
                                     className="studio-input"
                                     value={line.k}
                                     maxLength={MAX_EXTRA_LINE_LEN}
                                     onChange={(event) => setLineAt("extras", index, { k: event.target.value })}
-                                    placeholder="栏名"
+                                    placeholder="栏名（中）"
+                                />
+                                <input
+                                    className="studio-input"
+                                    value={line.kSub ?? ""}
+                                    onChange={(event) => setLineAt("extras", index, { kSub: event.target.value })}
+                                    placeholder="小字（韩）"
                                 />
                                 <input
                                     className="studio-input"
@@ -361,33 +472,77 @@ export function PaperStudio() {
 
                     <div className="studio-group">
                         <h4>签名栏</h4>
-                        {doc.signs.map((line, index) => (
-                            <div className="studio-line" key={`sign-${index}`}>
-                                <input
-                                    className="studio-input"
-                                    value={line.k}
-                                    onChange={(event) => setLineAt("signs", index, { k: event.target.value })}
-                                    placeholder="栏名"
-                                />
-                                <input
-                                    className="studio-input"
-                                    value={line.v}
-                                    onChange={(event) => setLineAt("signs", index, { v: event.target.value })}
-                                    placeholder="署名"
-                                />
-                                <button
-                                    type="button"
-                                    className="studio-x"
-                                    onClick={() => removeLineAt("signs", index)}
-                                    title="删除"
-                                >
-                                    ×
-                                </button>
+                        {doc.signs.map((sign, index) => (
+                            <div className="studio-sign-line" key={`sign-${index}`}>
+                                <div className="studio-line quad">
+                                    <input
+                                        className="studio-input"
+                                        value={sign.k}
+                                        onChange={(event) => setSignAt(index, { k: event.target.value })}
+                                        placeholder="栏名（中）"
+                                    />
+                                    <input
+                                        className="studio-input"
+                                        value={sign.kSub ?? ""}
+                                        onChange={(event) => setSignAt(index, { kSub: event.target.value })}
+                                        placeholder="小字（韩）"
+                                    />
+                                    <input
+                                        className="studio-input"
+                                        value={sign.v}
+                                        onChange={(event) => setSignAt(index, { v: event.target.value })}
+                                        placeholder="署名"
+                                    />
+                                    <button
+                                        type="button"
+                                        className="studio-x"
+                                        onClick={() => removeSignAt(index)}
+                                        title="删除"
+                                    >
+                                        ×
+                                    </button>
+                                </div>
+                                <div className="studio-sign-tools">
+                                    {sign.img ? (
+                                        <>
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img className="studio-sign-thumb" src={sign.img} alt="" />
+                                            <button
+                                                type="button"
+                                                className="studio-mini"
+                                                onClick={() => setSignAt(index, { img: undefined })}
+                                                title="移除签名图"
+                                            >
+                                                移除
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            className="studio-mini wide"
+                                            onClick={() => pickSignImage(index)}
+                                            title="上传手写签名（白底黑字最好）"
+                                        >
+                                            传签名图
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                         ))}
-                        <button type="button" className="studio-add" onClick={() => addLine("signs")}>
+                        <button type="button" className="studio-add" onClick={addSign}>
                             + 加一格签名
                         </button>
+                        <input
+                            ref={signFileRef}
+                            type="file"
+                            accept="image/*"
+                            style={{ display: "none" }}
+                            onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                if (file) void onSignFile(file);
+                                event.target.value = "";
+                            }}
+                        />
                     </div>
 
                     <div className="studio-group">
@@ -433,7 +588,7 @@ export function PaperStudio() {
                         ))}
                     </div>
                     <div className="studio-group">
-                        <h4>版式</h4>
+                        <h4>版式（差别大，按内容挑）</h4>
                         {LAYOUTS.map((layout) => (
                             <button
                                 key={layout}
@@ -445,6 +600,10 @@ export function PaperStudio() {
                                 {PAPER_LAYOUT_LABEL[layout]}
                             </button>
                         ))}
+                        <p className="studio-hint">
+                            公文居中＝正式文书；打字机＝笔录、供词；表格＝登记表、报告；
+                            便笺＝手写便条、留言；传真＝发来的外部文件。
+                        </p>
                     </div>
                     <div className="studio-group">
                         <h4>说明</h4>
@@ -452,6 +611,8 @@ export function PaperStudio() {
                             预览就是实机那张纸，同一套组件，不会走样。
                             <br />
                             空字段会渲染成灰线，不崩版。
+                            <br />
+                            签名图：白底黑字，最长边压到 240px。
                             <br />
                             JSON 约 {jsonSize} 字节。
                         </p>

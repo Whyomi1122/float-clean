@@ -1,10 +1,11 @@
 import { PAPER_ORGS } from "@/lib/paper-studio/presets";
-import type { PaperBlock, PaperDoc, PaperLine } from "@/lib/paper-studio/types";
+import type { PaperBlock, PaperDoc, PaperLine, PaperSign } from "@/lib/paper-studio/types";
 
 /**
  * 纸张渲染器 —— 唯一真源。
  * 制版台预览与实机阅读（投递 / 材料盒 / 证据板）必须都用这一个组件。
  * 空字段不崩版：留虚线 / 留白。
+ * 文字口径：中文主导、韩文辅助小字。
  */
 
 function Value(props: { text: string }) {
@@ -20,7 +21,10 @@ function MetaGrid(props: { lines: PaperLine[]; className?: string }) {
         <dl className={`ps-meta${props.className ? ` ${props.className}` : ""}`}>
             {lines.map((line, index) => (
                 <div className="ps-meta-row" key={`${line.k}-${index}`}>
-                    <dt>{line.k || "—"}</dt>
+                    <dt>
+                        <span className="ps-k">{line.k || "—"}</span>
+                        {line.kSub ? <span className="ps-k-sub">{line.kSub}</span> : null}
+                    </dt>
                     <dd>
                         <Value text={line.v} />
                     </dd>
@@ -81,7 +85,10 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                         <p className="ps-photo-caption">{doc.title}</p>
                     </div>
                 ) : (
-                    <h1 className="ps-title">{doc.title}</h1>
+                    <>
+                        <h1 className="ps-title">{doc.title}</h1>
+                        {doc.titleSub ? <p className="ps-title-sub">{doc.titleSub}</p> : null}
+                    </>
                 )}
 
                 <MetaGrid lines={doc.meta} />
@@ -99,9 +106,19 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                         {doc.signs.map((sign, index) => (
                             <div className="ps-sign" key={`${sign.k}-${index}`}>
                                 <span className="ps-sign-value">
-                                    {sign.v ? sign.v : <span className="ps-blank" aria-hidden="true" />}
+                                    {sign.img ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img className="ps-sign-img" src={sign.img} alt="" />
+                                    ) : sign.v ? (
+                                        sign.v
+                                    ) : (
+                                        <span className="ps-blank" aria-hidden="true" />
+                                    )}
                                 </span>
-                                <span className="ps-sign-label">{sign.k}</span>
+                                <span className="ps-sign-label">
+                                    <span className="ps-k">{sign.k}</span>
+                                    {sign.kSub ? <span className="ps-k-sub">{sign.kSub}</span> : null}
+                                </span>
                             </div>
                         ))}
                     </div>

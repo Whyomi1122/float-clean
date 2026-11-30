@@ -6,6 +6,7 @@
  *  - 骨架（有哪些坑位）与样式（底纹/字体/行距）分开
  *  - 渲染器只有一套：制版台预览与实机阅读必须共用 <PaperSheet />
  *  - 空字段不崩版：渲染成灰线 / 留白
+ *  - 文字口径：中文主导、韩文辅助（kSub / titleSub），AI 解析时负责补翻译
  */
 
 /** 纸张种类（骨架） */
@@ -16,8 +17,8 @@ export type OrgId = "court" | "prosecution" | "police" | "hospital";
 
 export type PaperTone = "white" | "cream" | "dark";
 
-/** 版式：公文居中 / 卷宗打字机 / 表格 */
-export type PaperLayout = "official" | "typewriter" | "table";
+/** 版式：公文居中 / 卷宗打字机 / 表格 / 便笺 / 传真件 */
+export type PaperLayout = "official" | "typewriter" | "table" | "note" | "fax";
 
 /** 正文块 */
 export type PaperBlockType = "p" | "hl" | "q" | "gap" | "time";
@@ -27,18 +28,29 @@ export interface PaperBlock {
     text: string;
 }
 
-/** 键值行（骨架固定项 / 自定义行共用） */
+/** 键值行：k 主显示（中文），kSub 韩文辅助小字 */
 export interface PaperLine {
     k: string;
+    kSub?: string;
     v: string;
+}
+
+/** 签名栏一格：可带手写签名图（dataURL，压缩后 ≤240px 宽） */
+export interface PaperSign {
+    k: string;
+    kSub?: string;
+    v: string;
+    img?: string;
 }
 
 export interface PaperDoc {
     version: 1;
     kind: PaperKind;
     orgId: OrgId;
-    /** 大标题，如「判 決 書」「피의자신문조서」 */
+    /** 大标题（主显示） */
     title: string;
+    /** 标题辅助小字（韩文） */
+    titleSub?: string;
     /** 文号，如 2027고합147 */
     no: string;
     /** 页次，如 p.2 / 5 */
@@ -50,7 +62,7 @@ export interface PaperDoc {
     /** 自定义行（≤12 行，单行 ≤40 字） */
     extras: PaperLine[];
     /** 签名栏（两格三格都行） */
-    signs: PaperLine[];
+    signs: PaperSign[];
     /** 落款日期 */
     date: string;
     /** 页脚一行 */
@@ -60,11 +72,11 @@ export interface PaperDoc {
 }
 
 export const PAPER_KIND_LABEL: Record<PaperKind, string> = {
-    court: "法院 · 判决书",
-    police: "警署 · 讯问笔录",
-    prosec: "检署 · 侦查报告",
-    medical: "医院 · 诊断书",
-    photo: "现场 · 照片",
+    court: "判决书",
+    police: "讯问笔录",
+    prosec: "侦查报告",
+    medical: "诊断书",
+    photo: "现场照片",
 };
 
 export const PAPER_TONE_LABEL: Record<PaperTone, string> = {
@@ -76,7 +88,25 @@ export const PAPER_TONE_LABEL: Record<PaperTone, string> = {
 export const PAPER_LAYOUT_LABEL: Record<PaperLayout, string> = {
     official: "公文居中",
     typewriter: "卷宗打字机",
-    table: "表格",
+    table: "表格文书",
+    note: "便笺",
+    fax: "传真件",
+};
+
+/** 每个机构名下已做的文书种类 */
+export const ORG_KINDS: Record<OrgId, PaperKind[]> = {
+    court: ["court"],
+    prosecution: ["prosec"],
+    police: ["police", "photo"],
+    hospital: ["medical"],
+};
+
+/** 规划中、还没做的文书种类（灰掉，点击提示） */
+export const PLANNED_KINDS: Record<OrgId, string[]> = {
+    court: ["通知书", "决定书", "审判记录"],
+    prosecution: ["起诉书", "不起诉决定书", "提请批准逮捕书"],
+    police: ["搜查记录", "扣押清单", "报案受理回执"],
+    hospital: ["住院单", "处方笺", "手术记录"],
 };
 
 /** 自定义行上限 */
@@ -86,6 +116,7 @@ export const MAX_EXTRA_LINE_LEN = 40;
 export function clampExtraLines(lines: PaperLine[]): PaperLine[] {
     return lines.slice(0, MAX_EXTRA_LINES).map((line) => ({
         k: line.k.slice(0, MAX_EXTRA_LINE_LEN),
+        kSub: line.kSub,
         v: line.v.slice(0, MAX_EXTRA_LINE_LEN),
     }));
 }

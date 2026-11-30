@@ -1,4 +1,4 @@
-const CACHE_VERSION = "ai-phone-pwa-v16";
+const CACHE_VERSION = "ai-phone-pwa-v17";
 
 // 导航文档最多等网络几毫秒：超时就直接拿缓存里的壳先渲染、后台继续把新文档写回缓存。
 // 原因：手机在国内连 Vercel，文档请求经常十几秒才回第一个字节，干等就是白屏 15 秒
