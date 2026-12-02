@@ -1016,3 +1016,29 @@
 .ps-sheet.ps-tone-dark .ps-table tbody tr:nth-child(even) td {
     background: rgba(231, 227, 218, 0.03);
 }
+
+/* 通用纸（2026-12-02）：便条体、双栏剪报、空标题不占位 */
+.ps-sheet.ps-kind-general_note .ps-blocks {
+    font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+    letter-spacing: 0.06em;
+}
+
+.ps-sheet.ps-kind-general_sticky .ps-title:empty,
+.ps-sheet.ps-kind-general_note .ps-title:empty {
+    display: none;
+}
+
+.ps-sheet.ps-kind-general_clipping .ps-blocks {
+    column-count: 2;
+    column-gap: 16px;
+}
+
+.ps-sheet.ps-kind-general_clipping .ps-blocks > * {
+    break-inside: avoid;
+}
+
+@media (max-width: 520px) {
+    .ps-sheet.ps-kind-general_clipping .ps-blocks {
+        column-count: 1;
+    }
+}

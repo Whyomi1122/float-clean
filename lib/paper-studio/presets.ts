@@ -46,6 +46,14 @@ export const PAPER_ORGS: Record<OrgId, PaperOrg> = {
         noPrefix: "2027-",
         layout: "official",
     },
+    general: {
+        id: "general",
+        // 通用纸没有抬头（名字留空，纸面不画抬头栏）
+        name: "",
+        ko: "",
+        noPrefix: "",
+        layout: "note",
+    },
 };
 
 /**
@@ -61,6 +69,7 @@ export const PAPER_SEALS: Record<OrgId, PaperSealSpec> = {
     prosecution: { arc: "서울중앙지방검찰청", text: "印", shape: "oval", color: "#a6403a" },
     police: { text: "경찰서인", shape: "square", color: "#a6403a" },
     hospital: GENERAL_SEAL,
+    general: GENERAL_SEAL,
 };
 
 /** 给 AI / 通用纸用的空白章，想自由发挥时基于它改 */
@@ -101,6 +110,16 @@ export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
     prosec_arrest: "prosecution",
     prosec_visit: "prosecution",
     medical: "hospital",
+    hospital_er: "hospital",
+    hospital_prescription: "hospital",
+    hospital_receipt: "hospital",
+    general_cover: "general",
+    general_fax: "general",
+    general_receipt: "general",
+    general_sticky: "general",
+    general_note: "general",
+    general_clipping: "general",
+    general_id: "general",
     photo: "police",
 };
 
@@ -918,6 +937,307 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
             footer: FICTION_NOTE,
             tone: "white",
             layout: "table",
+        };
+    }
+
+    if (kind === "hospital_er") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "急诊记录",
+            titleSub: "응급기록",
+            no: `${org.noPrefix}ER-0312`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "患者姓名", kSub: "환자 성명", v: "车东勋" },
+                { k: "出生日期", kSub: "생년월일", v: "1988. 07. 02." },
+                { k: "性别", kSub: "성별", v: "男" },
+                { k: "到院时间", kSub: "내원시간", v: "2027. 03. 12. 00:22" },
+                { k: "分诊等级", kSub: "중증도", v: "3 级（非紧急）" },
+                { k: "来院方式", kSub: "내원경로", v: "119 救护车" },
+                { k: "接诊医师", kSub: "담당의", v: "○○○" },
+            ],
+            blocks: [
+                { type: "hl", text: "主诉", sub: "주소" },
+                { type: "p", text: "左手腕疼痛、活动受限 1 小时。" },
+                { type: "hl", text: "现病史", sub: "현병력" },
+                { type: "p", text: "患者自述当晚 23 时 40 分左右与他人发生争执后被人推倒，左手着地。" },
+                { type: "hl", text: "检查与处置", sub: "검사 및 처치" },
+                { type: "p", text: "X 光：左桡骨远端骨裂。已固定，嘱一周后复诊。患者神志清楚，无头部外伤。" },
+            ],
+            extras: [],
+            signs: [
+                { k: "接诊医师", kSub: "담당의", v: "（签名）" },
+                { k: "记录护士", kSub: "간호사", v: "（签名）" },
+            ],
+            date: "2027. 03. 12.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
+        };
+    }
+
+    if (kind === "hospital_prescription") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "处　方　笺",
+            titleSub: "처방전",
+            no: `${org.noPrefix}1123`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "患者姓名", kSub: "환자 성명", v: "车东勋" },
+                { k: "出生日期", kSub: "생년월일", v: "1988. 07. 02." },
+                { k: "诊断", kSub: "진단", v: "左桡骨远端骨裂" },
+                { k: "处方日", kSub: "처방일", v: "2027. 03. 12." },
+                { k: "医师", kSub: "의사", v: "○○○" },
+            ],
+            blocks: [
+                {
+                    type: "table",
+                    text: "药名|用法|用量|天数\n아세트아미노펜 500mg|口服|1 片 / 次，3 次 / 日|7 天\n오메프라졸 20mg|口服|1 粒 / 日|7 天",
+                },
+                { type: "p", text: "嘱：患部固定，避免提重物；一周后骨科复诊。" },
+            ],
+            extras: [],
+            signs: [
+                { k: "医师", kSub: "의사", v: "（签名）" },
+                { k: "调剂", kSub: "조제", v: "（签名）" },
+            ],
+            date: "2027. 03. 12.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "official",
+        };
+    }
+
+    if (kind === "hospital_receipt") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "医疗费收据",
+            titleSub: "진료비영수증",
+            no: `${org.noPrefix}0312-07`,
+            pageLabel: "",
+            meta: [
+                { k: "患者姓名", kSub: "환자 성명", v: "车东勋" },
+                { k: "就诊日", kSub: "진료일", v: "2027. 03. 12." },
+                { k: "收款人", kSub: "수납자", v: "○○○" },
+            ],
+            blocks: [
+                {
+                    type: "table",
+                    text: "项目|金额\n急诊挂号|○,○○○\nX 光检查|○,○○○\n定额处置|○,○○○\n药品|○,○○○\n合计|○,○○○韩元",
+                },
+                { type: "p", text: "支付方式：银行卡。" },
+            ],
+            extras: [],
+            signs: [{ k: "收款人", kSub: "수납자", v: "（盖章）" }],
+            date: "2027. 03. 12.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "note",
+        };
+    }
+
+    if (kind === "general_cover") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "束　卷　封　皮",
+            titleSub: "철표지",
+            no: "",
+            pageLabel: "",
+            meta: [
+                { k: "交来人", kSub: "전달자", v: "崔永进" },
+                { k: "内容", kSub: "내용", v: "（未写）" },
+                { k: "时间", kSub: "시간", v: "2027. 04. 01. 21:03" },
+                { k: "共几页", kSub: "면수", v: "3 页" },
+            ],
+            blocks: [
+                { type: "p", text: "内容见原件。" },
+                { type: "gap", text: "拆封前不得阅看" },
+            ],
+            extras: [],
+            signs: [
+                { k: "交来人", kSub: "전달자", v: "崔永进", font: "other" },
+                { k: "收取人", kSub: "수령인", v: "", style: "ink" },
+            ],
+            date: "2027. 04. 01.",
+            footer: "",
+            tone: "cream",
+            layout: "note",
+        };
+    }
+
+    if (kind === "general_fax") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "传　真　件",
+            titleSub: "팩스",
+            no: "",
+            pageLabel: "p.1 / 2",
+            meta: [
+                { k: "发信人", kSub: "발신인", v: "（未写）" },
+                { k: "发信机关", kSub: "발신처", v: "○○鉴定所" },
+                { k: "受信人", kSub: "수신인", v: "皮韩宇 检察官" },
+                { k: "发送时间", kSub: "송신일시", v: "2027. 03. 20. 09:14" },
+                { k: "页数", kSub: "면수", v: "2 页" },
+            ],
+            blocks: [
+                { type: "p", text: "贵厅委托之鉴定事项，结果如下：" },
+                { type: "p", text: "送检写字板表面未检出可识别指纹；笔槽内提取微量皮屑，已入库备查。" },
+                { type: "gap", text: "p.2 未提供（传真中断）" },
+            ],
+            extras: [],
+            signs: [{ k: "发信机关", kSub: "발신처", v: "○○鉴定所（章）", style: "ink" }],
+            date: "2027. 03. 20.",
+            footer: "",
+            tone: "white",
+            layout: "fax",
+        };
+    }
+
+    if (kind === "general_receipt") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "收　据",
+            titleSub: "영수증",
+            no: "",
+            pageLabel: "",
+            meta: [
+                { k: "日期", kSub: "일자", v: "2027. 03. 11." },
+                { k: "经手人", kSub: "취급자", v: "（签名）" },
+            ],
+            blocks: [
+                {
+                    type: "table",
+                    text: "项目|金额\n咖啡（美式）2|○,○○○\n三明治 1|○,○○○",
+                },
+                { type: "p", text: "合计 ○,○○○ 韩元。" },
+                { type: "time", text: "21:47" },
+            ],
+            extras: [],
+            signs: [],
+            date: "2027. 03. 11.",
+            footer: "",
+            tone: "white",
+            layout: "note",
+        };
+    }
+
+    if (kind === "general_sticky") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "",
+            titleSub: "",
+            no: "",
+            pageLabel: "",
+            meta: [],
+            blocks: [
+                { type: "p", text: "9 号出口的监控，去问一下大厦管理处。" },
+                { type: "p", text: "——别忘了，帧号要拍照。" },
+            ],
+            extras: [],
+            signs: [],
+            date: "",
+            footer: "",
+            tone: "cream",
+            layout: "note",
+        };
+    }
+
+    if (kind === "general_note") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "",
+            titleSub: "",
+            no: "",
+            pageLabel: "",
+            meta: [{ k: "日期", kSub: "일자", v: "2027. 03. 18." }],
+            blocks: [
+                { type: "p", text: "你说的那个“听到了”和“知道了”，我会在庭上说清楚。" },
+                { type: "p", text: "别怕。" },
+            ],
+            extras: [],
+            signs: [{ k: "写的人", kSub: "작성자", v: "岳霖玉", font: "yerin" }],
+            date: "2027. 03. 18.",
+            footer: "",
+            tone: "cream",
+            layout: "note",
+        };
+    }
+
+    if (kind === "general_clipping") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "新闻剪报",
+            titleSub: "신문 스크랩",
+            no: "",
+            pageLabel: "",
+            meta: [
+                { k: "报纸", kSub: "신문", v: "○○日报" },
+                { k: "日期", kSub: "일자", v: "2027. 03. 13." },
+                { k: "版面", kSub: "면", v: "社会面 3" },
+            ],
+            blocks: [
+                { type: "hl", text: "鹰岩站口冲突 一人受伤", sub: "" },
+                {
+                    type: "p",
+                    text: "12 日凌晨，首尔西大门区鹰岩站 9 号出口附近发生一起冲突，一名男子左手腕受伤送医。据悉，另一方为现场附近商铺的听障人士。警方表示“正在确认监控”拒绝透露细节。",
+                },
+                {
+                    type: "p",
+                    text: "附近居民称，该出口夜间照明不足，此前已多次发生争执。“希望装个灯”，一位住户说。",
+                },
+                { type: "p", text: "（本报记者 ○○○）" },
+            ],
+            extras: [],
+            signs: [],
+            date: "2027. 03. 13.",
+            footer: "",
+            tone: "white",
+            layout: "note",
+        };
+    }
+
+    if (kind === "general_id") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "职员证",
+            titleSub: "사원증",
+            no: "",
+            pageLabel: "",
+            meta: [
+                { k: "姓名", kSub: "성명", v: "岳霖玉" },
+                { k: "所属", kSub: "소속", v: "首尔听障人手语通译中心" },
+                { k: "职务", kSub: "직위", v: "手语通译人" },
+                { k: "编号", kSub: "번호", v: "SL-2024-117" },
+                { k: "有效期", kSub: "유효기간", v: "2027. 12. 31." },
+            ],
+            blocks: [{ type: "p", text: "本证仅限本人使用。" }],
+            extras: [],
+            signs: [],
+            date: "",
+            footer: "",
+            tone: "white",
+            layout: "note",
         };
     }
 

@@ -2,7 +2,7 @@ import { PaperSeal } from "@/components/paper-studio/paper-seal";
 import { PAPER_ORGS, resolvePaperSeal } from "@/lib/paper-studio/presets";
 import { handFontClass } from "@/lib/paper-studio/hand-fonts";
 import { formatCaseNo, formatDate, formatLabel, formatPage, formatSign, formatTitle } from "@/lib/paper-studio/format";
-import { formatHeading } from "@/lib/paper-studio/types";
+import { formatHeading, NO_SEAL_KINDS } from "@/lib/paper-studio/types";
 import type { PaperBlock, PaperDoc, PaperLine, PaperSign } from "@/lib/paper-studio/types";
 
 /**
@@ -99,10 +99,13 @@ export function PaperSheet(props: { doc: PaperDoc }) {
     const doc = props.doc;
     const org = PAPER_ORGS[doc.orgId];
     const isPhoto = doc.kind === "photo";
+    const showHead = org.name.trim().length > 0 || doc.no.trim().length > 0;
+    const showSeal = !NO_SEAL_KINDS.includes(doc.kind);
 
     return (
         <article className={`ps-sheet ps-tone-${doc.tone} ps-layout-${doc.layout} ps-kind-${doc.kind}`}>
             <div className="ps-frame">
+                {showHead ? (
                 <header className="ps-head">
                     <div className="ps-org">
                         <span className="ps-org-name">{org.name}</span>
@@ -117,6 +120,7 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                         {doc.pageLabel ? <span className="ps-page">{formatPage(doc.pageLabel)}</span> : null}
                     </div>
                 </header>
+                ) : null}
 
                 {isPhoto ? (
                     <div className="ps-photo">
@@ -172,9 +176,7 @@ export function PaperSheet(props: { doc: PaperDoc }) {
 
                 <div className="ps-foot">
                     <span className="ps-foot-date">{formatDate(doc.date)}</span>
-                    {doc.kind !== "photo" ? (
-                        <PaperSeal seal={resolvePaperSeal(doc.orgId, doc.seal)} />
-                    ) : null}
+                    {showSeal ? <PaperSeal seal={resolvePaperSeal(doc.orgId, doc.seal)} /> : null}
                 </div>
                 {doc.footer ? <p className="ps-note">{doc.footer}</p> : null}
             </div>

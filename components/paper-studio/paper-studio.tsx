@@ -10,6 +10,7 @@ import { formatDate, formatTitle } from "@/lib/paper-studio/format";
 import {
     MAX_EXTRA_LINES,
     MAX_EXTRA_LINE_LEN,
+    NO_SEAL_KINDS,
     ORG_KINDS,
     PLANNED_KINDS,
     PAPER_KIND_LABEL,
@@ -275,7 +276,7 @@ export function PaperStudio() {
                             className={`studio-tab${doc.orgId === id ? " on" : ""}`}
                             onClick={() => switchOrg(id)}
                         >
-                            {PAPER_ORGS[id].name}
+                            {PAPER_ORGS[id].name || "通用"}
                         </button>
                     ))}
                 </div>
@@ -304,11 +305,34 @@ export function PaperStudio() {
                                 value={doc.kind}
                                 onChange={(event) => switchKind(event.target.value as PaperKind)}
                             >
-                                {kindsHere.map((kind) => (
-                                    <option key={kind} value={kind}>
-                                        {PAPER_KIND_LABEL[kind]}
-                                    </option>
-                                ))}
+                                {doc.orgId === "general" ? (
+                                    <>
+                                        <optgroup label="正式（盖章）">
+                                            {kindsHere
+                                                .filter((kind) => !NO_SEAL_KINDS.includes(kind))
+                                                .map((kind) => (
+                                                    <option key={kind} value={kind}>
+                                                        {PAPER_KIND_LABEL[kind]}
+                                                    </option>
+                                                ))}
+                                        </optgroup>
+                                        <optgroup label="便条（不盖章）">
+                                            {kindsHere
+                                                .filter((kind) => NO_SEAL_KINDS.includes(kind))
+                                                .map((kind) => (
+                                                    <option key={kind} value={kind}>
+                                                        {PAPER_KIND_LABEL[kind]}
+                                                    </option>
+                                                ))}
+                                        </optgroup>
+                                    </>
+                                ) : (
+                                    kindsHere.map((kind) => (
+                                        <option key={kind} value={kind}>
+                                            {PAPER_KIND_LABEL[kind]}
+                                        </option>
+                                    ))
+                                )}
                             </select>
                         </label>
                         {plannedHere.length ? (
@@ -603,10 +627,18 @@ export function PaperStudio() {
                             纸一出来自动盖，不用选形状、颜色、字；医院这类不属于三家的走通用章。
                         </p>
                         <div className="studio-sign-tools">
-                            <PaperSeal seal={seal} size={52} />
-                            <span className="studio-hint" style={{ flex: 1, margin: 0 }}>
-                                这张纸用：{org.name}
-                            </span>
+                            {NO_SEAL_KINDS.includes(doc.kind) ? (
+                                <span className="studio-hint" style={{ margin: 0 }}>
+                                    这张纸不盖章（便条 / 封皮 / 收据类）。
+                                </span>
+                            ) : (
+                                <>
+                                    <PaperSeal seal={seal} size={52} />
+                                    <span className="studio-hint" style={{ flex: 1, margin: 0 }}>
+                                        这张纸用：{org.name}
+                                    </span>
+                                </>
+                            )}
                         </div>
                     </div>
                 </div>

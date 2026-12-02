@@ -37,10 +37,20 @@ export type PaperKind =
     | "police_report"
     | "police_duty"
     | "medical"
+    | "hospital_er"
+    | "hospital_prescription"
+    | "hospital_receipt"
+    | "general_cover"
+    | "general_fax"
+    | "general_receipt"
+    | "general_sticky"
+    | "general_note"
+    | "general_clipping"
+    | "general_id"
     | "photo";
 
 /** 发文机构（样式 + 抬头 + 文号规则） */
-export type OrgId = "court" | "prosecution" | "police" | "hospital";
+export type OrgId = "court" | "prosecution" | "police" | "hospital" | "general";
 
 export type PaperTone = "white" | "cream" | "dark";
 
@@ -141,6 +151,16 @@ export const PAPER_KIND_LABEL: Record<PaperKind, string> = {
     police_report: "报案回执",
     police_duty: "值班表",
     medical: "诊断书",
+    hospital_er: "急诊记录",
+    hospital_prescription: "处方笺",
+    hospital_receipt: "医疗费收据",
+    general_cover: "束卷封皮",
+    general_fax: "传真件",
+    general_receipt: "收据条",
+    general_sticky: "便利贴",
+    general_note: "手写字条",
+    general_clipping: "新闻剪报",
+    general_id: "证件",
     photo: "现场照片",
 };
 
@@ -190,7 +210,16 @@ export const ORG_KINDS: Record<OrgId, PaperKind[]> = {
         "police_duty",
         "photo",
     ],
-    hospital: ["medical"],
+    hospital: ["medical", "hospital_er", "hospital_prescription", "hospital_receipt"],
+    general: [
+        "general_cover",
+        "general_fax",
+        "general_receipt",
+        "general_sticky",
+        "general_note",
+        "general_clipping",
+        "general_id",
+    ],
 };
 
 /** 规划中、还没做的文书种类（灰掉，点击提示） */
@@ -198,8 +227,23 @@ export const PLANNED_KINDS: Record<OrgId, string[]> = {
     court: ["通知书", "证据目录", "执行令"],
     prosecution: ["起诉状（简式）", "抗诉书", "补充侦查提纲"],
     police: ["解剖鉴定书", "指认笔录", "扣押物返还清单"],
-    hospital: ["住院单", "处方笺", "手术记录"],
+    hospital: ["住院记录", "手术记录", "影像报告"],
+    general: [],
 };
+
+/**
+ * 不盖章的纸（2026-12-02 定）：便条类一律不盖，只有正式文书才盖章。
+ * 通用组里只有「传真件」盖（盖的是对方机构章）。
+ */
+export const NO_SEAL_KINDS: PaperKind[] = [
+    "general_cover",
+    "general_receipt",
+    "general_sticky",
+    "general_note",
+    "general_clipping",
+    "general_id",
+    "photo",
+];
 
 /** 自定义行上限 */
 export const MAX_EXTRA_LINES = 12;
