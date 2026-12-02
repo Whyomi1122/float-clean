@@ -4,7 +4,7 @@
 // 其余（谁怎么递、庭上怎么争、说什么话）由剧情 AI 现场写 —— AI 不许新增证据、不许改正文。
 
 import type { CasePackage } from "../types";
-import { createPaperDoc } from "@/lib/paper-studio/presets";
+import { createPaperDoc } from "../../paper-studio/presets";
 
 /**
  * E-02 的真纸：直接拿制版台的「讯问笔录」套版，再把这张案子的值填进去。

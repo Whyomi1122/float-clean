@@ -1,0 +1,30 @@
+{
+    "compilerOptions": {
+        "target": "es2020",
+        "module": "commonjs",
+        "moduleResolution": "node",
+        "baseUrl": "..",
+        "paths": {
+            "@/*": ["./*"]
+        },
+        "rootDir": "../lib",
+        "outDir": "../.tmp-case-test",
+        "skipLibCheck": true,
+        "strict": true,
+        "jsx": "react-jsx",
+        "esModuleInterop": true,
+        "allowSyntheticDefaultImports": true,
+        "lib": ["dom", "dom.iterable", "es2020"],
+        "declaration": false,
+        "sourceMap": false
+    },
+    "include": [
+        "../lib/case-engine/engine.ts",
+        "../lib/case-engine/link.ts",
+        "../lib/case-engine/types.ts",
+        "../lib/case-engine/cases/exit9_invalid_nods.ts",
+        "../lib/paper-studio/presets.ts",
+        "../lib/paper-studio/types.ts",
+        "../lib/paper-studio/hand-fonts.ts"
+    ]
+}

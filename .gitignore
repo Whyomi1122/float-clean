@@ -28,3 +28,6 @@ tools/weixin-local-assistant/config.txt
 *.ts.net.crt
 *.ts.net.key
 /public/models/world-builder/
+
+# 案件引擎自测的临时编译产物（scripts/case-engine-selftest.cjs 用）
+.tmp-case-test/

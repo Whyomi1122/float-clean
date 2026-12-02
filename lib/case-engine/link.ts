@@ -7,7 +7,7 @@
 //    带否定词（不能 / 不行 / 暂时 …）的一律当没给。
 // 3. 纯函数，不碰存储、不调 AI。落盘与刷新由调用方负责。
 
-import { accessOf, canRead, receiveEvidence } from "./engine";
+import { offerMaterial } from "./engine";
 import type { CaseEvidence, CasePackage, CaseSession } from "./types";
 
 /** 材料名之外的叫法；剧情里更常用这些短词 */
@@ -72,13 +72,16 @@ export function syncStoryDeliveries(
     for (const draft of asked) {
         const ev = pkg.evidence.find((e) => e.id === draft.evidenceId);
         if (!ev) continue;
-        if (canRead(accessOf(next, ev.id))) continue;
+        // 五态：已在手上的（未拆封 / 已读 / 归档）不再递；只有已打回的才走「第二次递出」
+        const m = next.materials[ev.id];
+        if (m && m.state !== "declined") continue;
 
         const aliases = aliasesOf(ev);
         if (aliases.length === 0) continue;
 
-        // 只看草稿发出之后的回合
-        const later = turns.filter((t) => toMs(t.timestamp) > draft.at);
+        // 只认「打回之后」或「求发出之后」的回合
+        const since = m?.declinedAt ?? draft.at;
+        const later = turns.filter((t) => toMs(t.timestamp) > since);
         let line = "";
 
         for (const turn of later) {
@@ -103,7 +106,7 @@ export function syncStoryDeliveries(
 
         if (!line) continue;
 
-        const granted = receiveEvidence(next, ev.id, now);
+        const granted = offerMaterial(next, ev.id, now);
         next = {
             ...granted.session,
             comms: [

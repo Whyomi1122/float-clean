@@ -1,9 +1,9 @@
 // 案件引擎纯函数自测（不碰 kv / React）。跑法：
-//   npx tsc lib/case-engine/engine.ts lib/case-engine/link.ts lib/case-engine/cases/exit9_invalid_nods.ts --outDir .tmp-case-test --module commonjs --target es2020 --moduleResolution node --skipLibCheck
+//   npx tsc -p scripts/tsconfig.selftest.json
 //   node scripts/case-engine-selftest.cjs
 // 结束后可删 .tmp-case-test。
-const { EXIT9_INVALID_NODS: pkg } = require("../.tmp-case-test/cases/exit9_invalid_nods.js");
-const E = require("../.tmp-case-test/engine.js");
+const { EXIT9_INVALID_NODS: pkg } = require("../.tmp-case-test/case-engine/cases/exit9_invalid_nods.js");
+const E = require("../.tmp-case-test/case-engine/engine.js");
 
 let pass = 0;
 let fail = 0;
@@ -77,7 +77,7 @@ const blob = JSON.stringify([todos, sub.value]);
 ok("材料正文里没有真相原文", !JSON.stringify(pkg.evidence).includes("保安先动手") && !blob.includes("保安先动手"), "truth 泄漏");
 
 // ---------------------------------------------------------------- 剧情 → App
-const L = require("../.tmp-case-test/link.js");
+const L = require("../.tmp-case-test/case-engine/link.js");
 
 let linkBase = E.createSession(pkg, "script-x", "wolinyu", 20000);
 linkBase = E.requestEvidence(pkg, linkBase, "E-03", 20100).session;
@@ -94,9 +94,19 @@ const noMention = L.syncStoryDeliveries(pkg, linkBase, [{ content: "崔永进：
 ok("不提材料不解锁", noMention.deliveries.length === 0 && noMention.session.access["E-03"] === "pending");
 
 const gave = L.syncStoryDeliveries(pkg, linkBase, [{ content: "崔永进：这份讯问录像我调出来了，你拿去看。", timestamp: new Date(22000).toISOString() }], 24000);
-ok("剧情递到才解锁", gave.deliveries.length === 1 && gave.session.access["E-03"] === "granted");
+ok("剧情递到 → 递到面前", gave.deliveries.length === 1 && gave.session.materials["E-03"].state === "offered", gave.session.materials["E-03"]);
 ok("递到留一条通讯", gave.session.comms.some((c) => c.source === "story" && c.text.includes("录像")));
-ok("解锁后可核", E.checkEvidence(pkg, gave.session, "E-03", 25000).ok === true);
+ok("递到还没收下，不能核", E.checkEvidence(pkg, gave.session, "E-03", 24500).ok === false);
+const accd = E.acceptMaterial(gave.session, "E-03", undefined, 24600).session;
+ok("收下后才到手", accd.access["E-03"] === "granted");
+const opd = E.openMaterial(accd, "E-03", 24700).session;
+ok("打开后才可核", E.checkEvidence(pkg, opd, "E-03", 25000).ok === true);
+
+// 打回后剧情再递：第二次递出（offerCount +1）
+let reOffer = E.declineMaterial(gave.session, "E-03", undefined, 26000).session;
+const second = L.syncStoryDeliveries(pkg, reOffer, [{ content: "崔永进：这份讯问录像你拿着吧。", timestamp: new Date(27000).toISOString() }], 28000);
+ok("打回后能再递", second.deliveries.length === 1 && second.session.materials["E-03"].state === "offered");
+ok("再递次数 +1", second.session.materials["E-03"].offerCount === 2, second.session.materials["E-03"].offerCount);
 
 const unasked = L.syncStoryDeliveries(pkg, E.createSession(pkg, "script-x", "wolinyu", 26000), [{ content: "崔永进：值班表我调出来了，你看看。", timestamp: new Date(27000).toISOString() }], 28000);
 ok("没求过不递", unasked.deliveries.length === 0 && unasked.session.access["E-06"] === "pending");
