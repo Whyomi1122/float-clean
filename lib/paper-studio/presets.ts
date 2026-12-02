@@ -87,6 +87,11 @@ export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
     court_service: "court",
     police: "police",
     prosec: "prosecution",
+    prosec_indict: "prosecution",
+    prosec_noncharge: "prosecution",
+    prosec_transfer: "prosecution",
+    prosec_arrest: "prosecution",
+    prosec_visit: "prosecution",
     medical: "hospital",
     photo: "police",
 };
@@ -436,6 +441,187 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
             footer: FICTION_NOTE,
             tone: "white",
             layout: org.layout,
+        };
+    }
+
+    // ── 检察第二批：起诉 / 不起诉 / 移送目录 / 报批捕 / 接见 ─────────
+
+    if (kind === "prosec_indict") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "起　诉　书",
+            titleSub: "공소장",
+            no: `${org.noPrefix}0147`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "被告人", kSub: "피고인", v: "吴世理" },
+                { k: "住民编号", kSub: "주민등록번호", v: "□□□□□□-□□□□□□□" },
+                { k: "职业", kSub: "직업", v: "自营（小商店）" },
+                { k: "住址", kSub: "주거", v: "首尔西大门区○○洞" },
+                { k: "罪名", kSub: "죄명", v: "伤害" },
+                { k: "拘留与否", kSub: "구속여부", v: "未拘留（不拘留起诉）" },
+            ],
+            blocks: [
+                { type: "hl", text: "公诉事实", sub: "공소사실" },
+                {
+                    type: "p",
+                    text: "被告人于 2027 年 3 月 11 日 23 时 40 分许，在首尔西大门区鹰岩站 9 号出口附近，与被害人发生争执，推倒被害人致其受伤（左手腕骨裂）。",
+                },
+                { type: "hl", text: "证据材料", sub: "증거자료" },
+                { type: "p", text: "现场监控影像、现场勘验笔录、被害人诊断书、被告人讯问笔录（节选）。" },
+                { type: "hl", text: "适用法条", sub: "적용법조" },
+                { type: "p", text: "《刑法》第 257 条第 1 项（伤害）。" },
+            ],
+            extras: [],
+            signs: [{ k: "检察官", kSub: "검사", v: "皮韩宇", font: "hanwoo" }],
+            date: "2027. 03. 25.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "official",
+        };
+    }
+
+    if (kind === "prosec_noncharge") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "不起诉理由通知书",
+            titleSub: "불기소이유통지서",
+            no: `${org.noPrefix}0147 불기소`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "① 案件编号", v: `${org.noPrefix}0147` },
+                { k: "② 告诉（告发）人", v: "车东勋（保安）" },
+                { k: "③ 嫌疑人姓名", kSub: "피의자", v: "吴世理" },
+                { k: "④ 住民编号", v: "□□□□□□-□□□□□□□" },
+                { k: "⑤ 罪名", kSub: "죄명", v: "伤害" },
+                { k: "⑥ 处分检察官", v: "皮韩宇" },
+                { k: "⑦ 处分日期", v: "2027. 04. 20." },
+                { k: "⑧ 处分要旨", v: "不起诉（嫌疑不足）" },
+            ],
+            blocks: [
+                { type: "hl", text: "不起诉理由", sub: "불기소 이유" },
+                {
+                    type: "p",
+                    text: "现场监控帧号存在缺失，无法确认先行动手一方；嫌疑人在讯问中的点头不具备承认意义，其陈述与写字板异议一致。认定犯罪事实的证据不足。",
+                },
+            ],
+            extras: [],
+            signs: [{ k: "检察厅长", kSub: "공소청장", v: "（印章）" }],
+            date: "2027. 04. 20.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
+        };
+    }
+
+    if (kind === "prosec_transfer") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "案卷移送目录",
+            titleSub: "기록목록",
+            no: `${org.noPrefix}0147 기록`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "移送机关", kSub: "송치기관", v: "首尔铜雀警察署" },
+                { k: "受移送机关", kSub: "수송기관", v: org.name },
+                { k: "移送日", kSub: "송치일", v: "2027. 03. 25." },
+                { k: "页数合计", kSub: "총면수", v: "共 ○ 页" },
+            ],
+            blocks: [
+                {
+                    type: "table",
+                    text: "顺序|文书名|页数|备注\n1|事件移送书|1|\n2|现场勘验笔录|4|\n3|嫌疑人讯问笔录|5|p.3·p.4 缺失\n4|被害人陈述笔录|2|\n5|诊断书|1|\n6|现场监控调取确认书|2|帧号跳号\n7|监控影像副本|—|另附光碟",
+                },
+            ],
+            extras: [],
+            signs: [{ k: "制作人", kSub: "작성자", v: "警査 金成帝", font: "seongje" }],
+            date: "2027. 03. 25.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
+        };
+    }
+
+    if (kind === "prosec_arrest") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "拘捕令状申请书",
+            titleSub: "구속영장청구서",
+            no: `${org.noPrefix}0147 영장`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "受信", kSub: "수신", v: "首尔中央地方法院院长" },
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "嫌疑人", kSub: "피의자", v: "吴世理" },
+                { k: "住民编号", kSub: "주민등록번호", v: "□□□□□□-□□□□□□□" },
+                { k: "职业", kSub: "직업", v: "自营（小商店）" },
+                { k: "住址", kSub: "주거", v: "首尔西大门区○○洞" },
+                { k: "罪名", kSub: "죄명", v: "伤害" },
+                { k: "辩护人", kSub: "변호인", v: "无" },
+            ],
+            blocks: [
+                { type: "hl", text: "犯罪事实及拘捕必要理由", sub: "범죄사실 및 구속 필요 이유" },
+                {
+                    type: "p",
+                    text: "嫌疑人于 2027 年 3 月 11 日推倒被害人致左手腕骨裂，有再犯及影响证人之虑，需予拘捕。",
+                },
+                { type: "hl", text: "必要考虑事项", sub: "필요적 고려사항" },
+                { type: "p", text: "☐ 犯罪重大性　☐ 再犯危险　☑ 对被害人与重要参考人的威胁之虑" },
+                { type: "hl", text: "请求有效期超过 7 日的理由", sub: "유효기간" },
+                { type: "p", text: "无特别事由，请求 7 日。" },
+            ],
+            extras: [],
+            signs: [{ k: "检察官", kSub: "검사", v: "皮韩宇", font: "hanwoo" }],
+            date: "2027. 03. 12.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
+        };
+    }
+
+    if (kind === "prosec_visit") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "接见记录",
+            titleSub: "접견기록",
+            no: `${org.noPrefix}0147 접견`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "被接见人", kSub: "피접견자", v: "吴世理" },
+                { k: "接见人", kSub: "접견인", v: "岳霖玉" },
+                { k: "关系", kSub: "관계", v: "手语通译人" },
+                { k: "接见日时", kSub: "접견일시", v: "2027. 03. 18. 14:00 ~ 14:20" },
+                { k: "场所", kSub: "장소", v: "西大门警察署接见室 2" },
+                { k: "在场人", kSub: "입회인", v: "警査 金成帝" },
+            ],
+            blocks: [
+                {
+                    type: "table",
+                    text: "时间|接见内容\n14:00|确认写字板异议一行系本人所写\n14:07|说明庭审时点头与承认的区别\n14:15|确认无受到威胁或劝诱\n14:20|接见结束",
+                },
+            ],
+            extras: [],
+            signs: [
+                { k: "接见人", kSub: "접견인", v: "岳霖玉", font: "yerin" },
+                { k: "在场人", kSub: "입회인", v: "警査 金成帝", font: "seongje" },
+            ],
+            date: "2027. 03. 18.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
         };
     }
 

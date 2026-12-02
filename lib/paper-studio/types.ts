@@ -21,8 +21,13 @@ export type PaperKind =
     | "court_record"
     | "court_schedule"
     | "court_service"
-    | "police"
     | "prosec"
+    | "prosec_indict"
+    | "prosec_noncharge"
+    | "prosec_transfer"
+    | "prosec_arrest"
+    | "prosec_visit"
+    | "police"
     | "medical"
     | "photo";
 
@@ -112,8 +117,13 @@ export const PAPER_KIND_LABEL: Record<PaperKind, string> = {
     court_record: "审判笔录",
     court_schedule: "审判期日",
     court_service: "送达证书",
-    police: "讯问笔录",
     prosec: "侦查报告",
+    prosec_indict: "起诉书",
+    prosec_noncharge: "不起诉通知",
+    prosec_transfer: "案卷移送目录",
+    prosec_arrest: "提请批捕书",
+    prosec_visit: "接见记录",
+    police: "讯问笔录",
     medical: "诊断书",
     photo: "现场照片",
 };
@@ -144,7 +154,14 @@ export const ORG_KINDS: Record<OrgId, PaperKind[]> = {
         "court_schedule",
         "court_service",
     ],
-    prosecution: ["prosec"],
+    prosecution: [
+        "prosec_indict",
+        "prosec",
+        "prosec_noncharge",
+        "prosec_transfer",
+        "prosec_arrest",
+        "prosec_visit",
+    ],
     police: ["police", "photo"],
     hospital: ["medical"],
 };
@@ -152,7 +169,7 @@ export const ORG_KINDS: Record<OrgId, PaperKind[]> = {
 /** 规划中、还没做的文书种类（灰掉，点击提示） */
 export const PLANNED_KINDS: Record<OrgId, string[]> = {
     court: ["通知书", "证据目录", "执行令"],
-    prosecution: ["起诉书", "不起诉决定书", "提请批准逮捕书"],
+    prosecution: ["起诉状（简式）", "抗诉书", "补充侦查提纲"],
     police: ["搜查记录", "扣押清单", "报案受理回执"],
     hospital: ["住院单", "处方笺", "手术记录"],
 };
