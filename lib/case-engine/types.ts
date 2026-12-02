@@ -236,6 +236,30 @@ export interface CaseTrace {
     risk: number;
 }
 
+/**
+ * 材料五态（2026-12-02 用户定）：
+ *   offered   递到面前，只见封皮
+ *   declined  打回（对方可再递）
+ *   held      收下＝未拆封（不能再打回）
+ *   opened    打开＝已读（不可逆）
+ *   archived  归进材料盒深处
+ * 只能往前，不能回头；递来是剧情的事，收不收、看不看是玩家的事。
+ */
+export type MaterialState = "offered" | "declined" | "held" | "opened" | "archived";
+
+export interface CaseMaterial {
+    evidenceId: string;
+    state: MaterialState;
+    /** 第几次递到面前（1＝第一次；打回后对方再递会 +1） */
+    offerCount: number;
+    /** 最近一次状态变化的时间（现实时间） */
+    at: number;
+    /** 打回 / 收下时塞进输入框的那句（玩家改过的也记在这儿） */
+    draft?: string;
+    /** 打回的时间（给输入框上方那张小条用） */
+    declinedAt?: number;
+}
+
 export type CaseSessionStatus = "active" | "filed" | "noted" | "void";
 
 export interface CaseSession {
@@ -248,6 +272,8 @@ export interface CaseSession {
     /** evidenceId → 权限 */
     access: Record<string, CaseAccess>;
     checkedIds: string[];
+    /** evidenceId → 材料走到哪一步（没有＝还没递到她手上） */
+    materials: Record<string, CaseMaterial>;
     /** 剩余庭间分钟；null＝本幕不计时 */
     minutesLeft: number | null;
     observations: CaseObservation[];

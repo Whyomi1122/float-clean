@@ -6,7 +6,7 @@
 // 孤儿 key 由这边读取时判定为「剧本已删除」并提供手动清空。
 
 import { kvGet, kvKeysWithPrefix, kvRemove, kvSet } from "../kv-db";
-import type { CaseBoundScript, CaseIdentity, CaseSession } from "./types";
+import type { CaseBoundScript, CaseIdentity, CaseMaterial, CaseSession } from "./types";
 
 const BOUND_KEY = "case-app:bound-script";
 const SESSION_PREFIX = "caseSession:";
@@ -47,6 +47,38 @@ export function isCaseEnabledFor(ensembleScriptId: string | null | undefined): b
     return !!bound && bound.id === ensembleScriptId;
 }
 
+/**
+ * 材料五态的兼容：2026-12-02 之前的老存档没有 materials 字段。
+ * 按用户口径：老存档里已经到手的材料一律当「已读」，不逼玩家重新拆一遍。
+ */
+function normalizeMaterials(s: Partial<CaseSession>): Record<string, CaseMaterial> {
+    const out: Record<string, CaseMaterial> = {};
+    const raw = s.materials;
+    if (raw && typeof raw === "object") {
+        for (const [id, m] of Object.entries(raw)) {
+            if (!m || typeof m !== "object") continue;
+            const item = m as Partial<CaseMaterial>;
+            out[id] = {
+                evidenceId: id,
+                state: item.state ?? "opened",
+                offerCount: typeof item.offerCount === "number" ? item.offerCount : 1,
+                at: typeof item.at === "number" ? item.at : 0,
+                draft: typeof item.draft === "string" ? item.draft : undefined,
+                declinedAt: typeof item.declinedAt === "number" ? item.declinedAt : undefined,
+            };
+        }
+        return out;
+    }
+    const access = (s.access ?? {}) as Record<string, string>;
+    const at = typeof s.updatedAt === "number" ? s.updatedAt : 0;
+    for (const [id, a] of Object.entries(access)) {
+        if (a === "granted" || a === "obtained") {
+            out[id] = { evidenceId: id, state: "opened", offerCount: 1, at };
+        }
+    }
+    return out;
+}
+
 // ── 案件局（一人一台手机＝三人各一份账本） ──
 function normalize(raw: unknown): CaseSession | null {
     if (!raw || typeof raw !== "object") return null;
@@ -61,6 +93,7 @@ function normalize(raw: unknown): CaseSession | null {
         status: s.status ?? "active",
         access: s.access && typeof s.access === "object" ? s.access : {},
         checkedIds: Array.isArray(s.checkedIds) ? s.checkedIds : [],
+        materials: normalizeMaterials(s),
         minutesLeft: typeof s.minutesLeft === "number" ? s.minutesLeft : null,
         observations: Array.isArray(s.observations) ? s.observations : [],
         comms: Array.isArray(s.comms) ? s.comms : [],

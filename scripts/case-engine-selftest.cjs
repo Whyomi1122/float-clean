@@ -101,5 +101,45 @@ ok("解锁后可核", E.checkEvidence(pkg, gave.session, "E-03", 25000).ok === t
 const unasked = L.syncStoryDeliveries(pkg, E.createSession(pkg, "script-x", "wolinyu", 26000), [{ content: "崔永进：值班表我调出来了，你看看。", timestamp: new Date(27000).toISOString() }], 28000);
 ok("没求过不递", unasked.deliveries.length === 0 && unasked.session.access["E-06"] === "pending");
 
+// 汇总与退出放到文件最后（五态用例之后）
+// ---------------------------------------------------------------- 材料五态（2026-12-02）
+let five = E.createSession(pkg, "script-x", "wolinyu", 20000);
+ok("开局在手上的算「未拆封」", five.materials["E-01"]?.state === "held", five.materials["E-01"]);
+ok("没到手的不算材料", five.materials["E-06"] === undefined);
+ok("未拆封看不到正文", E.canViewMaterial(five, "E-01") === false);
+ok("没到手不能打开", E.openMaterial(five, "E-06", 20100).ok === false);
+
+let opened = E.openMaterial(five, "E-01", 20200).session;
+ok("打开后为已读", opened.materials["E-01"].state === "opened");
+ok("已读能看正文", E.canViewMaterial(opened, "E-01") === true);
+ok("已读不能再递", E.offerMaterial(opened, "E-01", 20300).ok === false);
+ok("未读不能归档", E.archiveMaterial(opened, "E-05", 20400).ok === false);
+const archived = E.archiveMaterial(opened, "E-01", 20500).session;
+ok("已读可以归档", archived.materials["E-01"].state === "archived");
+ok("归档后仍能看", E.canViewMaterial(archived, "E-01") === true);
+
+// 递来 → 打回 → 再递 → 收下 → 打开（E-06 开局不在手上）
+const offer = E.offerMaterial(archived, "E-06", 21000);
+ok("递来成功", offer.ok === true && offer.session.materials["E-06"].state === "offered");
+ok("递来未收下不能打开", E.openMaterial(offer.session, "E-06", 21100).ok === false);
+ok("递来的会进待决定清单", E.pendingOffers(offer.session).some((m) => m.evidenceId === "E-06"));
+
+const dec = E.declineMaterial(offer.session, "E-06", undefined, 21200);
+ok("打回成功并带草稿", dec.ok === true && (dec.value ?? "").length > 0);
+ok("打回后为 declined", dec.session.materials["E-06"].state === "declined");
+ok("打回后不能收下", E.acceptMaterial(dec.session, "E-06", undefined, 21300).ok === false);
+ok("打回后不能打开", E.openMaterial(dec.session, "E-06", 21400).ok === false);
+
+const re = E.offerMaterial(dec.session, "E-06", 21500);
+ok("打回后可以再递", re.ok === true && re.session.materials["E-06"].state === "offered");
+ok("再递次数 +1", re.session.materials["E-06"].offerCount === 2, re.session.materials["E-06"].offerCount);
+
+const acc = E.acceptMaterial(re.session, "E-06", "我先收下，等下我细看。", 21700);
+ok("收下后为 held", acc.session.materials["E-06"].state === "held");
+ok("收下顺带给权限", acc.session.access["E-06"] === "granted", acc.session.access["E-06"]);
+ok("收下后不能打回", E.declineMaterial(acc.session, "E-06", undefined, 21800).ok === false);
+ok("收下后可以打开", E.openMaterial(acc.session, "E-06", 21900).ok === true);
+ok("未拆封清单里有东西", E.unopenedMaterials(five).length > 0);
+
 console.log(`\n结果：${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

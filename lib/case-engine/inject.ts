@@ -41,6 +41,9 @@ export function buildCasePromptBlock(ensembleScriptId: string | null | undefined
     const checked = pkg.evidence.filter((e) => session.checkedIds.includes(e.id));
     const names = (list: typeof pkg.evidence) => list.map((e) => `${e.id} ${e.name}`).join("、");
     const pending = pkg.evidence.filter((e) => e.ask && !canRead(accessOf(session, e.id)));
+    // 五态：只有「已读」才能当看过；未拆封 / 打回的只报名字，不报内容
+    const unopened = pkg.evidence.filter((e) => session.materials[e.id]?.state === "held");
+    const declined = pkg.evidence.filter((e) => session.materials[e.id]?.state === "declined");
     const recent = session.observations.slice(-3);
     const act = pkg.acts.find((a) => a.id === session.actId);
 
@@ -54,12 +57,14 @@ export function buildCasePromptBlock(ensembleScriptId: string | null | undefined
     if (recent.length) {
         lines.push(`她记下的：${recent.map((o) => o.text).join(" ／ ")}`);
     }
+    if (unopened.length) lines.push(`收下但还没拆：${names(unopened)}（她没看过，不得引用其中内容）`);
+    if (declined.length) lines.push(`被她打回的：${names(declined)}（不得当她看过；要不要再递看剧情）`);
     if (pending.length) lines.push(`还没到手：${names(pending)}`);
     lines.push(
         "约束：① 岳霖玉是玩家，她的台词、动作、决定与心理一律不得由你书写，她的话只来自玩家输入；" +
             "② 吴世理听障，只用手语和写字板表达，不给他写引号对白；" +
             "③ 不得新增证据、不得改写材料内容、不得提前说破真相；" +
-            "④ 玩家没拿到的材料，不得假设她已经看过。",
+            "④ 只有「已读」的材料才能当你和她都已经知道；未拆封、被打回的一律不得假设她看过，也不得替她念出内容。",
     );
 
     let block = lines.join("\n");
