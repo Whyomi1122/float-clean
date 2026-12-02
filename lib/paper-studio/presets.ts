@@ -86,6 +86,14 @@ export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
     court_schedule: "court",
     court_service: "court",
     police: "police",
+    police_statement: "police",
+    police_inspection: "police",
+    police_search: "police",
+    police_seizure: "police",
+    police_cctv: "police",
+    police_call: "police",
+    police_report: "police",
+    police_duty: "police",
     prosec: "prosecution",
     prosec_indict: "prosecution",
     prosec_noncharge: "prosecution",
@@ -404,6 +412,294 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
             footer: FICTION_NOTE,
             tone: "white",
             layout: org.layout,
+        };
+    }
+
+    // ── 警署第二批：陈述 / 勘验 / 搜查 / 扣押 / 监控 / 通话 / 报案 / 值班 ──
+
+    if (kind === "police_statement") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "陈述笔录",
+            titleSub: "진술조서",
+            no: `${org.noPrefix}0147`,
+            pageLabel: "p.1 / 2",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "陈述人姓名", kSub: "진술인 성명", v: "车东勋" },
+                { k: "出生日期", kSub: "생년월일", v: "1988. 07. 02." },
+                { k: "职业", kSub: "직업", v: "保安（○○大厦）" },
+                { k: "住址", kSub: "주소", v: "首尔西大门区○○洞" },
+                { k: "与案件关系", kSub: "관계", v: "报案人（被害人）" },
+                { k: "陈述日时", kSub: "진술일시", v: "2027. 03. 12. 01:40 ~ 02:15" },
+                { k: "陈述地点", kSub: "진술장소", v: "铜雀警察署调查科 3 号室" },
+                { k: "在场人", kSub: "입회인", v: "无" },
+            ],
+            blocks: [
+                { type: "hl", text: "陈述内容", sub: "진술 내용" },
+                { type: "time", text: "01:42" },
+                { type: "q", text: "问：当时对方先动手吗？" },
+                { type: "p", text: "答：是他先推的我。我只是抓住他的手腕，怕他再打。" },
+                { type: "q", text: "问：你有受伤吗？" },
+                { type: "p", text: "答：左手腕有点疼，去医院看了，骨裂。" },
+                { type: "hl", text: "备注", sub: "비고" },
+                { type: "p", text: "陈述人拒绝在笔录上签名，称「要等律师看过再说」。" },
+            ],
+            extras: [],
+            signs: [
+                { k: "陈述人", kSub: "진술인", v: "（拒绝签名）", style: "ink" },
+                { k: "记录人", kSub: "작성자", v: "警査 金成帝", font: "seongje" },
+            ],
+            date: "2027. 03. 12.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "typewriter",
+        };
+    }
+
+    if (kind === "police_inspection") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "现场勘验笔录",
+            titleSub: "검증조서",
+            no: `${org.noPrefix}0147 검증`,
+            pageLabel: "p.1 / 4",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "勘验日时", kSub: "검증일시", v: "2027. 03. 12. 00:10 ~ 01:05" },
+                { k: "场所", kSub: "장소", v: "鹰岩站 9 号出口外 8 米人行道" },
+                { k: "天气", kSub: "날씨", v: "阴，无降水，地面干燥" },
+                { k: "勘验人", kSub: "검증자", v: "警査 金成帝" },
+                { k: "在场人", kSub: "입회인", v: "报案人 车东勋" },
+            ],
+            blocks: [
+                { type: "hl", text: "勘验情况", sub: "검증 경과" },
+                {
+                    type: "p",
+                    text: "到场时被害人已送医；现场地面可见摩擦痕一处，长约 40cm，位于 9 号出口右劐 3 米。未发现血迹。",
+                },
+                { type: "hl", text: "提取物", sub: "채취물" },
+                { type: "p", text: "一、地面摩擦痕照片 6 张。二、附近店铺监控探头位置记录 1 份。" },
+                { type: "gap", text: "p.2 · p.3 未提供" },
+            ],
+            extras: [],
+            signs: [
+                { k: "勘验人", kSub: "검증자", v: "警査 金成帝", font: "seongje" },
+                { k: "在场人", kSub: "입회인", v: "车东勋", font: "other" },
+            ],
+            date: "2027. 03. 12.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "typewriter",
+        };
+    }
+
+    if (kind === "police_search") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "搜查记录",
+            titleSub: "수색조서",
+            no: `${org.noPrefix}0147 수색`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "搜查票编号", kSub: "영장번호", v: "2027-수색-○号" },
+                { k: "搜查日时", kSub: "수색일시", v: "2027. 03. 13. 10:00 ~ 10:40" },
+                { k: "场所", kSub: "장소", v: "嫌疑人住所（西大门区○○洞）" },
+                { k: "执行人", kSub: "집행자", v: "警査 金成帝" },
+                { k: "在场人", kSub: "참여자", v: "嫌疑人 吴世理・手语通译人 岳霖玉" },
+                { k: "见证人", kSub: "입회인", v: "房东 ○○○" },
+            ],
+            blocks: [
+                { type: "hl", text: "搜查经过", sub: "수색 경과" },
+                {
+                    type: "p",
+                    text: "出示搜查票后开始搜查，嫌疑人全程在场，手语通译人同步传译。未发现与本案相关凶器或药物。",
+                },
+                { type: "hl", text: "结果", sub: "결과" },
+                { type: "p", text: "扣押写字板 1 块（已拍照后返还）。其余无可扣押物。" },
+            ],
+            extras: [],
+            signs: [
+                { k: "执行人", kSub: "집행자", v: "警査 金成帝", font: "seongje" },
+                { k: "见证人", kSub: "입회인", v: "○○○", font: "other" },
+            ],
+            date: "2027. 03. 13.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "typewriter",
+        };
+    }
+
+    if (kind === "police_seizure") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "扣押清单",
+            titleSub: "압수목록",
+            no: `${org.noPrefix}0147 압수`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "扣押日时", kSub: "압수일시", v: "2027. 03. 12. 00:40" },
+                { k: "场所", kSub: "장소", v: "鹰岩站 9 号出口" },
+                { k: "执行人", kSub: "집행자", v: "警査 金成帝" },
+                { k: "持有人", kSub: "보유자", v: "吴世理" },
+                { k: "保管编号", kSub: "보관번호", v: "2027-압-○号" },
+            ],
+            blocks: [
+                {
+                    type: "table",
+                    text: "编号|品名|数量|特征|备注\n1|写字板|1|A4 大小，带笔槽|已拍照，当日返还\n2|手机|1|黑色，屏幕破一角|未解锁\n3|外套|1|深灰色|袖口有拉扯痕",
+                },
+            ],
+            extras: [],
+            signs: [
+                { k: "执行人", kSub: "집행자", v: "警査 金成帝", font: "seongje" },
+                { k: "持有人", kSub: "보유자", v: "吴世理", font: "other" },
+            ],
+            date: "2027. 03. 12.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
+        };
+    }
+
+    if (kind === "police_cctv") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "监控图像资料调取确认书",
+            titleSub: "영상자료 확인서",
+            no: `${org.noPrefix}0147 영상`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "提供机关", kSub: "제공기관", v: "○○大厦管理处" },
+                { k: "影像编号", kSub: "영상번호", v: "CAM 07" },
+                { k: "摄像位置", kSub: "설치위치", v: "大厦西侧外墙，朝 9 号出口" },
+                { k: "摄录时段", kSub: "촬영기간", v: "2027. 03. 11. 22:00 ~ 03. 12. 01:00" },
+                { k: "调取日时", kSub: "확인일시", v: "2027. 03. 12. 03:20" },
+                { k: "调取人", kSub: "확인자", v: "警査 金成帝" },
+            ],
+            blocks: [
+                {
+                    type: "table",
+                    text: "文件|时段|状态|备注\nCAM07_2258|22:58 ~ 23:39|缺失|设备重启，无存档\nCAM07_2340|23:39 ~ 23:41|完整|\nCAM07_2341|23:41:12|关键帧|已有截帧\nCAM07_2342|23:41 ~ 00:20|完整|",
+                },
+            ],
+            extras: [],
+            signs: [
+                { k: "提供人", kSub: "제공자", v: "管理处 ○○○", font: "other" },
+                { k: "调取人", kSub: "확인자", v: "警査 金成帝", font: "seongje" },
+            ],
+            date: "2027. 03. 12.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
+        };
+    }
+
+    if (kind === "police_call") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "通话详单",
+            titleSub: "통화내역",
+            no: `${org.noPrefix}0147 통화`,
+            pageLabel: "p.1 / 2",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "号码", kSub: "번호", v: "010-○○○○-○○○○" },
+                { k: "机主", kSub: "명의자", v: "吴世理" },
+                { k: "期间", kSub: "기간", v: "2027. 03. 11. 00:00 ~ 23:59" },
+                { k: "出具机关", kSub: "발급기관", v: "○○通信（依法提交）" },
+            ],
+            blocks: [
+                {
+                    type: "table",
+                    text: "时间|对方号码|时长|备注\n09:12|02-○○○-○○○○|1分20秒|商店座机\n14:05|010-○○○○-○○○○|0分45秒|\n21:30|112|2分10秒|报警\n21:33|112|0分30秒|回拨",
+                },
+                { type: "p", text: "注：23:40 至 23:52 间无通话记录。" },
+            ],
+            extras: [],
+            signs: [{ k: "制作人", kSub: "작성자", v: "警査 金成帝", font: "seongje" }],
+            date: "2027. 03. 14.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
+        };
+    }
+
+    if (kind === "police_report") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "报案受理回执",
+            titleSub: "신고접수증",
+            no: `${org.noPrefix}0147 접수`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "受理编号", kSub: "접수번호", v: "2027-신고-○号" },
+                { k: "报案日时", kSub: "신고일시", v: "2027. 03. 11. 23:41" },
+                { k: "报案人", kSub: "신고인", v: "车东勋（保安）" },
+                { k: "联络方式", kSub: "연락처", v: "010-○○○○-○○○○" },
+                { k: "内容要旨", kSub: "내용요지", v: "在鹰岩站 9 号出口被人推倒" },
+                { k: "接收警员", kSub: "접수자", v: "警査 金成帝" },
+                { k: "处理结果", kSub: "처리결과", v: "到场处置，立伤害案" },
+            ],
+            blocks: [
+                { type: "hl", text: "受理内容", sub: "접수 내용" },
+                {
+                    type: "p",
+                    text: "报案人称被一名聋哑男子推倒，左手腕疼痛；已叫救护车送医。报案人强调「是他先动手」。",
+                },
+            ],
+            extras: [],
+            signs: [{ k: "接收警员", kSub: "접수자", v: "警査 金成帝", font: "seongje" }],
+            date: "2027. 03. 11.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
+        };
+    }
+
+    if (kind === "police_duty") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "值班表",
+            titleSub: "근무표",
+            no: `${org.noPrefix}○월`,
+            pageLabel: "",
+            meta: [
+                { k: "所属", kSub: "소속", v: "刑事科 巡查 3 组" },
+                { k: "日期", kSub: "일자", v: "2027. 03. 11." },
+                { k: "编制人", kSub: "작성자", v: "警査 金成帝" },
+            ],
+            blocks: [
+                {
+                    type: "table",
+                    text: "时段|警员|区域|备注\n09:00 ~ 18:00|巡查 ○○○|站内及周边|\n18:00 ~ 02:00|警査 金成帝|鹰岩站一带|主导\n18:00 ~ 02:00|巡查 ○○○|大兴站一带|\n02:00 ~ 09:00|巡查 ○○○|全区域|夜勤",
+                },
+            ],
+            extras: [],
+            signs: [{ k: "编制人", kSub: "작성자", v: "警査 金成帝", font: "seongje" }],
+            date: "2027. 03. 01.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
         };
     }
 

@@ -28,6 +28,14 @@ export type PaperKind =
     | "prosec_arrest"
     | "prosec_visit"
     | "police"
+    | "police_statement"
+    | "police_inspection"
+    | "police_search"
+    | "police_seizure"
+    | "police_cctv"
+    | "police_call"
+    | "police_report"
+    | "police_duty"
     | "medical"
     | "photo";
 
@@ -124,6 +132,14 @@ export const PAPER_KIND_LABEL: Record<PaperKind, string> = {
     prosec_arrest: "提请批捕书",
     prosec_visit: "接见记录",
     police: "讯问笔录",
+    police_statement: "陈述笔录",
+    police_inspection: "现场勘验笔录",
+    police_search: "搜查记录",
+    police_seizure: "扣押清单",
+    police_cctv: "监控调取确认书",
+    police_call: "通话详单",
+    police_report: "报案回执",
+    police_duty: "值班表",
     medical: "诊断书",
     photo: "现场照片",
 };
@@ -162,7 +178,18 @@ export const ORG_KINDS: Record<OrgId, PaperKind[]> = {
         "prosec_arrest",
         "prosec_visit",
     ],
-    police: ["police", "photo"],
+    police: [
+        "police",
+        "police_statement",
+        "police_inspection",
+        "police_search",
+        "police_seizure",
+        "police_cctv",
+        "police_call",
+        "police_report",
+        "police_duty",
+        "photo",
+    ],
     hospital: ["medical"],
 };
 
@@ -170,7 +197,7 @@ export const ORG_KINDS: Record<OrgId, PaperKind[]> = {
 export const PLANNED_KINDS: Record<OrgId, string[]> = {
     court: ["通知书", "证据目录", "执行令"],
     prosecution: ["起诉状（简式）", "抗诉书", "补充侦查提纲"],
-    police: ["搜查记录", "扣押清单", "报案受理回执"],
+    police: ["解剖鉴定书", "指认笔录", "扣押物返还清单"],
     hospital: ["住院单", "处方笺", "手术记录"],
 };
 
