@@ -2,24 +2,21 @@
 
 import { useId } from "react";
 
+import type { PaperSealSpec } from "@/lib/paper-studio/types";
+
 /**
- * 印章生成器（不用素材、不用传图）
- * 形状：圆（机构）/ 椭圆（部门）/ 方（私章）
- * 观感：朱红、双圈、上弧机构名、中心「印」、轻微不齐
+ * 印章 — 四种写死的样式（法院 / 检察 / 警署 / 通用），由机构自动选。
+ *
+ * 口径（2026-12-02 用户定）：
+ *  - 不用素材、不用传图、不用调形状颜色字；纸一出来就按机构盖好。
+ *  - 法院 = 圆章 · 检察 = 椭圆章 · 警署 = 方章 · 通用 = 简章（只有「印」）。
+ *  - 「通用」允许 AI 自由安排（往 seal 里传自定义 text / shape / color 即可）。
  */
-
-export type SealShape = "round" | "oval" | "square";
-
-export interface SealSpec {
-    text: string;
-    shape: SealShape;
-    color: string;
-}
-
-export function PaperSeal(props: { seal: SealSpec; size?: number }) {
+export function PaperSeal(props: { seal: PaperSealSpec; size?: number }) {
     const { seal, size = 54 } = props;
-    const text = (seal.text || "印").slice(0, 12);
     const color = seal.color || "#a6403a";
+    const arc = (seal.arc || "").slice(0, 22);
+    const text = (seal.text || "印").slice(0, 8);
     const uid = useId().replace(/:/g, "");
     const arcId = `seal-arc-${uid}`;
 
@@ -68,13 +65,22 @@ export function PaperSeal(props: { seal: SealSpec; size?: number }) {
             </defs>
             <circle cx="26" cy="26" r="24" fill="none" stroke={color} strokeWidth="1.7" />
             <circle cx="26" cy="26" r="21.2" fill="none" stroke={color} strokeWidth="0.7" />
-            <text fill={color} fontSize="6.2" letterSpacing="0.6">
-                <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
-                    {text}
-                </textPath>
-            </text>
-            <text x="26" y="30.5" textAnchor="middle" fontSize="9.5" fill={color} letterSpacing="0.5">
-                印
+            {arc ? (
+                <text fill={color} fontSize="5.6" letterSpacing="0.2">
+                    <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
+                        {arc}
+                    </textPath>
+                </text>
+            ) : null}
+            <text
+                x="26"
+                y="30.5"
+                textAnchor="middle"
+                fontSize={arc ? 9.5 : 13}
+                fill={color}
+                letterSpacing="0.5"
+            >
+                {text}
             </text>
         </svg>
     );

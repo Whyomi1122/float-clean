@@ -1,5 +1,5 @@
 import { PaperSeal } from "@/components/paper-studio/paper-seal";
-import { PAPER_ORGS } from "@/lib/paper-studio/presets";
+import { PAPER_ORGS, PAPER_SEALS } from "@/lib/paper-studio/presets";
 import { handFontClass } from "@/lib/paper-studio/hand-fonts";
 import { formatCaseNo, formatDate, formatLabel, formatPage, formatSign, formatTitle } from "@/lib/paper-studio/format";
 import { formatHeading } from "@/lib/paper-studio/types";
@@ -147,10 +147,7 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                         {doc.signs.map((sign, index) => (
                             <div className="ps-sign" key={`${sign.k}-${index}`}>
                                 <span className="ps-sign-value">
-                                    {sign.img ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img className="ps-sign-img" src={sign.img} alt="" />
-                                    ) : sign.v ? (
+                                    {sign.v ? (
                                         <span
                                             className={
                                                 sign.style === "ink"
@@ -176,13 +173,7 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                 <div className="ps-foot">
                     <span className="ps-foot-date">{formatDate(doc.date)}</span>
                     {doc.kind !== "photo" ? (
-                        <PaperSeal
-                            seal={
-                                doc.seal && doc.seal.text.trim()
-                                    ? doc.seal
-                                    : { text: org.seal, shape: "round" as const, color: "#a6403a" }
-                            }
-                        />
+                        <PaperSeal seal={doc.seal && doc.seal.text.trim() ? doc.seal : PAPER_SEALS[doc.orgId]} />
                     ) : null}
                 </div>
                 {doc.footer ? <p className="ps-note">{doc.footer}</p> : null}

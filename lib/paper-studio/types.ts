@@ -60,12 +60,14 @@ export interface PaperSign {
     style?: "hand" | "ink";
     /** 谁的笔迹，见 hand-fonts.ts；纯展示，不进提示词 */
     font?: HandFontId;
-    img?: string;
 }
 
 export type SealShape = "round" | "oval" | "square";
 
 export interface PaperSealSpec {
+    /** 上弧机构名（韩文）；不给＝章面不带弧字（通用章） */
+    arc?: string;
+    /** 章面文字 */
     text: string;
     shape: SealShape;
     color: string;

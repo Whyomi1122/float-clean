@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PaperSeal } from "@/components/paper-studio/paper-seal";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import { hasAuxApi, splitByGlossary, translateWithAi } from "@/lib/paper-studio/korean-ai";
 import { HAND_FONTS, type HandFontId } from "@/lib/paper-studio/hand-fonts";
-import { PAPER_ORGS, createPaperDoc } from "@/lib/paper-studio/presets";
+import { PAPER_ORGS, PAPER_SEALS, createPaperDoc } from "@/lib/paper-studio/presets";
 import { formatDate, formatTitle } from "@/lib/paper-studio/format";
 import {
     MAX_EXTRA_LINES,
@@ -31,7 +31,6 @@ const DRAFT_KEY = "paper-studio:draft:v1";
 
 const TONES: PaperTone[] = ["white", "cream", "dark"];
 const LAYOUTS: PaperLayout[] = ["official", "typewriter", "table", "note", "fax"];
-const SEAL_SHAPES = ["round", "oval", "square"] as const;
 
 const BLOCK_LABEL: Record<PaperBlockType, string> = {
     p: "段落",
@@ -42,33 +41,6 @@ const BLOCK_LABEL: Record<PaperBlockType, string> = {
     table: "表格",
 };
 
-/** 压缩签名图：最长边 240px，转 dataURL */
-function shrinkImage(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-            const img = new Image();
-            img.onload = () => {
-                const scale = Math.min(1, 240 / Math.max(img.width, img.height));
-                const canvas = document.createElement("canvas");
-                canvas.width = Math.round(img.width * scale);
-                canvas.height = Math.round(img.height * scale);
-                const ctx = canvas.getContext("2d");
-                if (!ctx) {
-                    reject(new Error("no ctx"));
-                    return;
-                }
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                resolve(canvas.toDataURL("image/png"));
-            };
-            img.onerror = () => reject(new Error("bad image"));
-            img.src = reader.result as string;
-        };
-        reader.onerror = () => reject(new Error("read fail"));
-        reader.readAsDataURL(file);
-    });
-}
-
 function clone<T>(value: T): T {
     return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -76,8 +48,6 @@ function clone<T>(value: T): T {
 export function PaperStudio() {
     const [doc, setDoc] = useState<PaperDoc>(() => createPaperDoc("court"));
     const [toast, setToast] = useState("");
-    const signFileRef = useRef<HTMLInputElement | null>(null);
-    const signTargetRef = useRef<number | null>(null);
 
     useEffect(() => {
         try {
@@ -156,14 +126,6 @@ export function PaperStudio() {
         setDoc((prev) => ({ ...prev, signs: [...prev.signs, { k: "", v: "" }] }));
     }, []);
 
-    const pickSignImage = useCallback(
-        (index: number) => {
-            signTargetRef.current = index;
-            signFileRef.current?.click();
-        },
-        [],
-    );
-
     /** 把所有空缺的韩文位置收集成词表 */
     const collectTerms = useCallback((target: PaperDoc): string[] => {
         const terms = new Set<string>();
@@ -224,21 +186,6 @@ export function PaperStudio() {
         const total = Object.keys(hits).length + Object.keys(translated).length;
         flash(total ? `一共补了 ${total} 处` : "AI 也没译出来，先留空");
     }, [applyKorean, collectTerms, doc, flash]);
-
-    const onSignFile = useCallback(
-        async (file: File) => {
-            const index = signTargetRef.current;
-            if (index === null) return;
-            try {
-                const dataUrl = await shrinkImage(file);
-                setSignAt(index, { img: dataUrl });
-                flash("签名已加盖");
-            } catch {
-                flash("这张图读不出来");
-            }
-        },
-        [flash, setSignAt],
-    );
 
     const setBlockAt = useCallback((index: number, next: Partial<PaperBlock>) => {
         setDoc((prev) => ({
@@ -306,7 +253,7 @@ export function PaperStudio() {
     }, [flash]);
 
     const org = PAPER_ORGS[doc.orgId];
-    const seal = doc.seal ?? { text: org.seal, shape: "round" as const, color: "#a6403a" };
+    const seal = doc.seal && doc.seal.text.trim() ? doc.seal : PAPER_SEALS[doc.orgId];
     const extraFull = doc.extras.length >= MAX_EXTRA_LINES;
     const kindsHere = ORG_KINDS[doc.orgId];
     const plannedHere = PLANNED_KINDS[doc.orgId];
@@ -619,46 +566,12 @@ export function PaperStudio() {
                                     >
                                         {sign.style === "ink" ? "印刷体" : "手写体"}
                                     </button>
-                                    {sign.img ? (
-                                        <>
-                                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                                            <img className="studio-sign-thumb" src={sign.img} alt="" />
-                                            <button
-                                                type="button"
-                                                className="studio-mini"
-                                                onClick={() => setSignAt(index, { img: undefined })}
-                                                title="移除签名图"
-                                            >
-                                                移除
-                                            </button>
-                                        </>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            className="studio-mini wide"
-                                            onClick={() => pickSignImage(index)}
-                                            title="也可以上传手写签名图（白底黑字最好）"
-                                        >
-                                            或传图
-                                        </button>
-                                    )}
                                 </div>
                             </div>
                         ))}
                         <button type="button" className="studio-add" onClick={addSign}>
                             + 加一格签名
                         </button>
-                        <input
-                            ref={signFileRef}
-                            type="file"
-                            accept="image/*"
-                            style={{ display: "none" }}
-                            onChange={(event) => {
-                                const file = event.target.files?.[0];
-                                if (file) void onSignFile(file);
-                                event.target.value = "";
-                            }}
-                        />
                     </div>
 
                     <div className="studio-group">
@@ -683,40 +596,17 @@ export function PaperStudio() {
                     </div>
 
                     <div className="studio-group">
-                        <h4>印章（默认跟机构走，不用自己刻）</h4>
-                        <p className="studio-hint">留空就自动盖机构章（法院印 / 检察印 / 警署印 / 医院印）。想搞特殊再改。 </p>
-                        <label className="studio-field">
-                            <span>刻什么字</span>
-                            <input
-                                className="studio-input"
-                                value={seal.text}
-                                maxLength={12}
-                                onChange={(event) => patch({ seal: { ...seal, text: event.target.value } })}
-                            />
-                        </label>
-                        <div className="studio-kinds" style={{ marginBottom: 8 }}>
-                            {SEAL_SHAPES.map((shape) => (
-                                <button
-                                    key={shape}
-                                    type="button"
-                                    className={`studio-tab${seal.shape === shape ? " on" : ""}`}
-                                    onClick={() => patch({ seal: { ...seal, shape } })}
-                                >
-                                    {shape === "round" ? "圆章" : shape === "oval" ? "椭圆章" : "方章"}
-                                </button>
-                            ))}
-                        </div>
+                        <h4>印章（跟机构走，不用调）</h4>
+                        <p className="studio-hint">
+                            四种写死的章：法院＝圆章（서울중앙지방법원）、检察＝椭圆章（서울중앙지방검찰청）、
+                            警署＝方章（경찰서인）、通用＝简章（只一个「印」）。
+                            纸一出来自动盖，不用选形状、颜色、字；医院这类不属于三家的走通用章。
+                        </p>
                         <div className="studio-sign-tools">
                             <PaperSeal seal={seal} size={52} />
-                            <label className="studio-field" style={{ flex: 1, marginBottom: 0 }}>
-                                <span>颜色</span>
-                                <input
-                                    className="studio-input"
-                                    type="color"
-                                    value={seal.color}
-                                    onChange={(event) => patch({ seal: { ...seal, color: event.target.value } })}
-                                />
-                            </label>
+                            <span className="studio-hint" style={{ flex: 1, margin: 0 }}>
+                                这张纸用：{org.name}
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -766,8 +656,6 @@ export function PaperStudio() {
                             预览就是实机那张纸，同一套组件，不会走样。
                             <br />
                             空字段会渲染成灰线，不崩版。
-                            <br />
-                            签名图：白底黑字，最长边压到 240px。
                             <br />
                             表格块：一行一条，单元格用 | 分隔，第一行当表头。
                             <br />

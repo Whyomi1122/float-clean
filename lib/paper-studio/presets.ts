@@ -1,4 +1,4 @@
-import type { OrgId, PaperDoc, PaperKind, PaperLayout } from "./types";
+import type { OrgId, PaperDoc, PaperKind, PaperLayout, PaperSealSpec } from "./types";
 
 /**
  * 机构（样式 + 抬头 + 文号规则）
@@ -11,8 +11,6 @@ export interface PaperOrg {
     name: string;
     /** 抬头韩文小字 */
     ko: string;
-    /** 印章文字 */
-    seal: string;
     /** 文号前缀示例 */
     noPrefix: string;
     /** 默认版式 */
@@ -24,7 +22,6 @@ export const PAPER_ORGS: Record<OrgId, PaperOrg> = {
         id: "court",
         name: "首尔中央地方法院",
         ko: "서울중앙지방법원",
-        seal: "法院印",
         noPrefix: "2027고합",
         layout: "official",
     },
@@ -32,7 +29,6 @@ export const PAPER_ORGS: Record<OrgId, PaperOrg> = {
         id: "prosecution",
         name: "首尔中央地方检察厅",
         ko: "서울중앙지방검찰청",
-        seal: "检察印",
         noPrefix: "2027형제",
         layout: "table",
     },
@@ -40,7 +36,6 @@ export const PAPER_ORGS: Record<OrgId, PaperOrg> = {
         id: "police",
         name: "首尔铜雀警察署",
         ko: "서울동작경찰서",
-        seal: "警署印",
         noPrefix: "2027-형제-",
         layout: "typewriter",
     },
@@ -48,11 +43,28 @@ export const PAPER_ORGS: Record<OrgId, PaperOrg> = {
         id: "hospital",
         name: "首尔圣母医院",
         ko: "서울성모병원",
-        seal: "医院印",
         noPrefix: "2027-",
         layout: "official",
     },
 };
+
+/**
+ * 四种印章，写死（2026-12-02 用户定）：
+ *   法院 = 圆章 · 检察 = 椭圆章 · 警署 = 方章 · 通用 = 简章（只有「印」）
+ * 纸一出来就按机构盖好，不需要人也不需 AI 指定形状颜色；
+ * 「通用」留给 AI 自由安排（医院这种不属于三家的走通用）。
+ */
+const GENERAL_SEAL: PaperSealSpec = { text: "印", shape: "round", color: "#a6403a" };
+
+export const PAPER_SEALS: Record<OrgId, PaperSealSpec> = {
+    court: { arc: "서울중앙지방법원", text: "印", shape: "round", color: "#a6403a" },
+    prosecution: { arc: "서울중앙지방검찰청", text: "印", shape: "oval", color: "#a6403a" },
+    police: { text: "경찰서인", shape: "square", color: "#a6403a" },
+    hospital: GENERAL_SEAL,
+};
+
+/** 给 AI / 通用纸用的空白章，想自由发挥时基于它改 */
+export const GENERAL_PAPER_SEAL = GENERAL_SEAL;
 
 export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
     court: "court",
@@ -477,20 +489,12 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
     };
 }
 
-const ORG_SEAL_SHAPE: Record<OrgId, "round" | "oval"> = {
-    court: "round",
-    prosecution: "round",
-    police: "oval",
-    hospital: "oval",
-};
-
 /** 对外出口：补上机构默认印章、签名默认手写体 */
 export function createPaperDoc(kind: PaperKind): PaperDoc {
     const doc = buildPaperDoc(kind);
-    const org = PAPER_ORGS[doc.orgId];
     return {
         ...doc,
         signs: doc.signs.map((sign) => ({ ...sign, style: sign.style ?? "hand" })),
-        seal: doc.seal ?? { text: org.seal, shape: ORG_SEAL_SHAPE[doc.orgId], color: "#a6403a" },
+        seal: doc.seal ?? PAPER_SEALS[doc.orgId],
     };
 }
