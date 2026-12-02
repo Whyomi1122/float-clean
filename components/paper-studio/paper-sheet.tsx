@@ -1,6 +1,7 @@
 import { PaperSeal } from "@/components/paper-studio/paper-seal";
 import { PAPER_ORGS } from "@/lib/paper-studio/presets";
 import { handFontClass } from "@/lib/paper-studio/hand-fonts";
+import { formatCaseNo, formatDate, formatLabel, formatPage, formatSign, formatTitle } from "@/lib/paper-studio/format";
 import { formatHeading } from "@/lib/paper-studio/types";
 import type { PaperBlock, PaperDoc, PaperLine, PaperSign } from "@/lib/paper-studio/types";
 
@@ -25,7 +26,7 @@ function MetaGrid(props: { lines: PaperLine[]; className?: string }) {
             {lines.map((line, index) => (
                 <div className="ps-meta-row" key={`${line.k}-${index}`}>
                     <dt>
-                        <span className="ps-k">{line.k || "—"}</span>
+                        <span className="ps-k">{formatLabel(line.k) || "—"}</span>
                         {line.kSub ? <span className="ps-k-sub">{line.kSub}</span> : null}
                     </dt>
                     <dd>
@@ -108,8 +109,12 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                         <span className="ps-org-ko">{org.ko}</span>
                     </div>
                     <div className="ps-doc-no">
-                        {doc.no ? <span>{doc.no}</span> : <span className="ps-blank" aria-hidden="true" />}
-                        {doc.pageLabel ? <span className="ps-page">{doc.pageLabel}</span> : null}
+                        {doc.no ? (
+                            <span>{formatCaseNo(doc.no)}</span>
+                        ) : (
+                            <span className="ps-blank" aria-hidden="true" />
+                        )}
+                        {doc.pageLabel ? <span className="ps-page">{formatPage(doc.pageLabel)}</span> : null}
                     </div>
                 </header>
 
@@ -122,7 +127,7 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                     </div>
                 ) : (
                     <>
-                        <h1 className="ps-title">{doc.title}</h1>
+                        <h1 className="ps-title">{formatTitle(doc.title)}</h1>
                         {doc.titleSub ? <p className="ps-title-sub">{doc.titleSub}</p> : null}
                     </>
                 )}
@@ -153,14 +158,14 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                                                     : `ps-sign-hand ${handFontClass(sign.font)}`
                                             }
                                         >
-                                            {sign.v}
+                                            {formatSign(sign.v)}
                                         </span>
                                     ) : (
                                         <span className="ps-blank" aria-hidden="true" />
                                     )}
                                 </span>
                                 <span className="ps-sign-label">
-                                    <span className="ps-k">{sign.k}</span>
+                                    <span className="ps-k">{formatLabel(sign.k)}</span>
                                     {sign.kSub ? <span className="ps-k-sub">{sign.kSub}</span> : null}
                                 </span>
                             </div>
@@ -169,9 +174,15 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                 ) : null}
 
                 <div className="ps-foot">
-                    <span className="ps-foot-date">{doc.date}</span>
+                    <span className="ps-foot-date">{formatDate(doc.date)}</span>
                     {doc.kind !== "photo" ? (
-                        <PaperSeal seal={doc.seal ?? { text: org.seal, shape: "round", color: "#a6403a" }} />
+                        <PaperSeal
+                            seal={
+                                doc.seal && doc.seal.text.trim()
+                                    ? doc.seal
+                                    : { text: org.seal, shape: "round" as const, color: "#a6403a" }
+                            }
+                        />
                     ) : null}
                 </div>
                 {doc.footer ? <p className="ps-note">{doc.footer}</p> : null}

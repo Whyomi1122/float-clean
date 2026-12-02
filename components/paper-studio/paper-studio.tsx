@@ -6,6 +6,7 @@ import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import { hasAuxApi, splitByGlossary, translateWithAi } from "@/lib/paper-studio/korean-ai";
 import { HAND_FONTS, type HandFontId } from "@/lib/paper-studio/hand-fonts";
 import { PAPER_ORGS, createPaperDoc } from "@/lib/paper-studio/presets";
+import { formatDate, formatTitle } from "@/lib/paper-studio/format";
 import {
     MAX_EXTRA_LINES,
     MAX_EXTRA_LINE_LEN,
@@ -376,6 +377,7 @@ export function PaperStudio() {
                                 className="studio-input"
                                 value={doc.title}
                                 onChange={(event) => patch({ title: event.target.value })}
+                                onBlur={() => patch({ title: formatTitle(doc.title) })}
                             />
                         </label>
                         <label className="studio-field">
@@ -667,6 +669,7 @@ export function PaperStudio() {
                                 className="studio-input"
                                 value={doc.date}
                                 onChange={(event) => patch({ date: event.target.value })}
+                                onBlur={() => patch({ date: formatDate(doc.date) })}
                             />
                         </label>
                         <label className="studio-field">
@@ -680,7 +683,8 @@ export function PaperStudio() {
                     </div>
 
                     <div className="studio-group">
-                        <h4>印章（自己设计的，不用找素材）</h4>
+                        <h4>印章（默认跟机构走，不用自己刻）</h4>
+                        <p className="studio-hint">留空就自动盖机构章（法院印 / 检察印 / 警署印 / 医院印）。想搞特殊再改。 </p>
                         <label className="studio-field">
                             <span>刻什么字</span>
                             <input
@@ -766,6 +770,11 @@ export function PaperStudio() {
                             签名图：白底黑字，最长边压到 240px。
                             <br />
                             表格块：一行一条，单元格用 | 分隔，第一行当表头。
+                            <br />
+                            写死的格式自己会对齐：标题自动断字（判决书→判　决　书）、日期统一成 2027. 04. 02.、
+                            页次收成 p.1 / 5、文号全角转半角、栏名多余空格压掉。你或 AI 都不用打空格。
+                            <br />
+                            印章默认跟机构走；不填字就是机构章，填了才算这张纸的特例。
                             <br />
                             JSON 约 {jsonSize} 字节。
                         </p>
