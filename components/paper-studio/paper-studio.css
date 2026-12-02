@@ -1042,3 +1042,42 @@
         column-count: 1;
     }
 }
+
+/* 证件照占位（2026-12-02）：灰色人像剪影，位置留着，以后想绑真图再换 */
+.ps-sheet.ps-kind-general_id .ps-frame {
+    position: relative;
+}
+
+.ps-id-photo {
+    position: absolute;
+    top: 26px;
+    right: 24px;
+    width: 84px;
+    height: 104px;
+    border: 1px dashed var(--ps-rule);
+    border-radius: 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    padding-bottom: 6px;
+    color: var(--ps-ink-3);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+}
+
+.ps-id-photo svg {
+    width: 52px;
+    height: 62px;
+    fill: rgba(31, 36, 41, 0.16);
+}
+
+.ps-sheet.ps-tone-dark .ps-id-photo svg {
+    fill: rgba(231, 227, 218, 0.16);
+}
+
+.ps-sheet.ps-kind-general_id .ps-title,
+.ps-sheet.ps-kind-general_id .ps-meta {
+    padding-right: 104px;
+}

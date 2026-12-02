@@ -136,6 +136,16 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                     </>
                 )}
 
+                {doc.kind === "general_id" ? (
+                    <div className="ps-id-photo" aria-hidden="true">
+                        <svg viewBox="0 0 40 48">
+                            <circle cx="20" cy="15" r="8" />
+                            <path d="M3 48c0-9.4 7.6-15 17-15s17 5.6 17 15z" />
+                        </svg>
+                        <span>照片</span>
+                    </div>
+                ) : null}
+
                 <MetaGrid lines={doc.meta} />
 
                 <div className="ps-blocks">

@@ -94,6 +94,8 @@ export interface PaperSealSpec {
     text: string;
     shape: SealShape;
     color: string;
+    /** 内圈：double＝双圈（法院/检察），single＝单圈（医院/通用） */
+    ring?: "double" | "single";
 }
 
 export interface PaperDoc {

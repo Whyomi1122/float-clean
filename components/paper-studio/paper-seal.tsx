@@ -64,7 +64,9 @@ export function PaperSeal(props: { seal: PaperSealSpec; size?: number }) {
                 <path id={arcId} d="M 26,44 A 18,18 0 1,1 26,8 A 18,18 0 1,1 26,44" fill="none" />
             </defs>
             <circle cx="26" cy="26" r="24" fill="none" stroke={color} strokeWidth="1.7" />
-            <circle cx="26" cy="26" r="21.2" fill="none" stroke={color} strokeWidth="0.7" />
+            {seal.ring === "single" ? null : (
+                <circle cx="26" cy="26" r="21.2" fill="none" stroke={color} strokeWidth="0.7" />
+            )}
             {arc ? (
                 <text fill={color} fontSize="5.6" letterSpacing="0.2">
                     <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">

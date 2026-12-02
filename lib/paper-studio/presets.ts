@@ -57,18 +57,18 @@ export const PAPER_ORGS: Record<OrgId, PaperOrg> = {
 };
 
 /**
- * 四种印章，写死（2026-12-02 用户定）：
- *   法院 = 圆章 · 检察 = 椭圆章 · 警署 = 方章 · 通用 = 简章（只有「印」）
- * 纸一出来就按机构盖好，不需要人也不需 AI 指定形状颜色；
- * 「通用」留给 AI 自由安排（医院这种不属于三家的走通用）。
+ * 五个印章，写死（2026-12-02 用户定，第三版）：一抬头一章
+ *   法院 = 圆章双圈 · 检察 = 椭圆双圈 · 警署 = 方章
+ *   医院 = 圆章单圈（弧 서울성모병원） · 通用 = 圆章单圈无弧字（只一个「印」）
+ * 纸一出来就按机构盖好，人机都不用选；只有「通用」允许 override。
  */
-const GENERAL_SEAL: PaperSealSpec = { text: "印", shape: "round", color: "#a6403a" };
+const GENERAL_SEAL: PaperSealSpec = { text: "印", shape: "round", color: "#a6403a", ring: "single" };
 
 export const PAPER_SEALS: Record<OrgId, PaperSealSpec> = {
-    court: { arc: "서울중앙지방법원", text: "印", shape: "round", color: "#a6403a" },
-    prosecution: { arc: "서울중앙지방검찰청", text: "印", shape: "oval", color: "#a6403a" },
+    court: { arc: "서울중앙지방법원", text: "印", shape: "round", color: "#a6403a", ring: "double" },
+    prosecution: { arc: "서울중앙지방검찰청", text: "印", shape: "oval", color: "#a6403a", ring: "double" },
     police: { text: "경찰서인", shape: "square", color: "#a6403a" },
-    hospital: GENERAL_SEAL,
+    hospital: { arc: "서울성모병원", text: "印", shape: "round", color: "#a6403a", ring: "single" },
     general: GENERAL_SEAL,
 };
 
