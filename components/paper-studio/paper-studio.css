@@ -502,13 +502,6 @@
     min-width: 120px;
 }
 
-.ps-sign-img {
-    max-height: 40px;
-    max-width: 160px;
-    object-fit: contain;
-    mix-blend-mode: multiply;
-}
-
 .ps-sign-hand {
     display: inline-block;
     font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Songti SC", serif;
@@ -862,12 +855,6 @@
 
 .studio-sign-tools .studio-sign-font:disabled {
     opacity: 0.45;
-}
-
-.studio-sign-thumb {
-    max-height: 26px;
-    max-width: 110px;
-    object-fit: contain;
 }
 
 .studio-mini.wide {
