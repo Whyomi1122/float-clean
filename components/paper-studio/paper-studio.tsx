@@ -38,6 +38,7 @@ const BLOCK_LABEL: Record<PaperBlockType, string> = {
     q: "引语",
     time: "时间戳",
     gap: "缺页线",
+    table: "表格",
 };
 
 /** 压缩签名图：最长边 240px，转 dataURL */
@@ -348,18 +349,20 @@ export function PaperStudio() {
                 <div className="studio-col left">
                     <div className="studio-group">
                         <h4>文书种类 · {org.name}</h4>
-                        <div className="studio-kinds">
-                            {kindsHere.map((kind) => (
-                                <button
-                                    key={kind}
-                                    type="button"
-                                    className={`studio-tab${doc.kind === kind ? " on" : ""}`}
-                                    onClick={() => switchKind(kind)}
-                                >
-                                    {PAPER_KIND_LABEL[kind]}
-                                </button>
-                            ))}
-                        </div>
+                        <label className="studio-field">
+                            <span>换一张</span>
+                            <select
+                                className="studio-select"
+                                value={doc.kind}
+                                onChange={(event) => switchKind(event.target.value as PaperKind)}
+                            >
+                                {kindsHere.map((kind) => (
+                                    <option key={kind} value={kind}>
+                                        {PAPER_KIND_LABEL[kind]}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
                         {plannedHere.length ? (
                             <p className="studio-hint">还没做的：{plannedHere.join("、")}（要做哪种跟我说）</p>
                         ) : null}
@@ -761,6 +764,8 @@ export function PaperStudio() {
                             空字段会渲染成灰线，不崩版。
                             <br />
                             签名图：白底黑字，最长边压到 240px。
+                            <br />
+                            表格块：一行一条，单元格用 | 分隔，第一行当表头。
                             <br />
                             JSON 约 {jsonSize} 字节。
                         </p>

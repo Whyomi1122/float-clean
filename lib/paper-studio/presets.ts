@@ -56,6 +56,13 @@ export const PAPER_ORGS: Record<OrgId, PaperOrg> = {
 
 export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
     court: "court",
+    court_assign: "court",
+    court_summons: "court",
+    court_decision: "court",
+    court_warrant: "court",
+    court_record: "court",
+    court_schedule: "court",
+    court_service: "court",
     police: "police",
     prosec: "prosecution",
     medical: "hospital",
@@ -106,6 +113,229 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
             footer: FICTION_NOTE,
             tone: "cream",
             layout: org.layout,
+        };
+    }
+
+    // ── 法院第二批：8 张中的其余 7 张 ─────────────────────────────
+
+    if (kind === "court_assign") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "通译人指定决定",
+            titleSub: "통역인 지정결정",
+            no: `${org.noPrefix}0147 결정`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "案件名", kSub: "사건명", v: "伤害" },
+                { k: "被告人", kSub: "피고인", v: "吴世理" },
+                { k: "指定人", kSub: "지정인", v: "岳霖玉（手语通译）" },
+                { k: "申请", kSub: "신청", v: "检察官 皮韩宇" },
+                { k: "指定日", kSub: "지정일", v: "2027. 04. 01." },
+            ],
+            blocks: [
+                { type: "hl", text: "主　文", sub: "주 문" },
+                { type: "p", text: "本案指定岳霖玉为被告人吴世理的手语通译人。" },
+                { type: "hl", text: "理　由", sub: "이 유" },
+                {
+                    type: "p",
+                    text: "被告人系语后失聪者，不能以口语陈述；依《刑事诉讼法》第 180 条第 2 款，作出如上决定。",
+                },
+            ],
+            extras: [],
+            signs: [{ k: "审判长 法官", kSub: "재판장 판사", v: "（签名）" }],
+            date: "2027. 04. 01.",
+            footer: FICTION_NOTE,
+            tone: "cream",
+            layout: "official",
+        };
+    }
+
+    if (kind === "court_summons") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "被告人传票",
+            titleSub: "피고인 소환장",
+            no: `${org.noPrefix}0147`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "罪名", kSub: "죄명", v: "伤害" },
+                { k: "被告人", kSub: "피고인", v: "吴世理" },
+                { k: "住址", kSub: "주거", v: "首尔西大门区○○洞" },
+                { k: "出席日时", kSub: "출석일시", v: "2027. 04. 02. 10:00" },
+                { k: "法庭", kSub: "법정", v: "第 3 号法庭" },
+            ],
+            blocks: [
+                { type: "p", text: "请于上述日时到上述法庭出席。" },
+                { type: "p", text: "被告人有权委托辩护人；因听障需要手语通译的，法庭已指定通译人在场。" },
+                { type: "p", text: "无正当理由不出席时，可认定有逃亡之虞，签发拘捕令状。" },
+            ],
+            extras: [],
+            signs: [{ k: "审判长 法官", kSub: "재판장 판사", v: "（签名）" }],
+            date: "2027. 03. 30.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "official",
+        };
+    }
+
+    if (kind === "court_decision") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "决　定　书",
+            titleSub: "결정서",
+            no: `${org.noPrefix}0147 결정`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "申请事项", kSub: "신청사항", v: "证据采纳（第一次讯问录像）" },
+                { k: "申请人", kSub: "신청인", v: "检察官 皮韩宇" },
+                { k: "决定日", kSub: "결정일", v: "2027. 04. 02." },
+            ],
+            blocks: [
+                { type: "hl", text: "主　文", sub: "주 문" },
+                { type: "p", text: "准予采纳第一次讯问录像为证据。" },
+                { type: "hl", text: "理　由", sub: "이 유" },
+                { type: "p", text: "该录像与笔录记载存在时间差，有核实必要，异议不成立。" },
+            ],
+            extras: [],
+            signs: [{ k: "审判长 法官", kSub: "재판장 판사", v: "（签名）" }],
+            date: "2027. 04. 02.",
+            footer: FICTION_NOTE,
+            tone: "cream",
+            layout: "official",
+        };
+    }
+
+    if (kind === "court_warrant") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "拘　捕　令　状",
+            titleSub: "체포영장",
+            no: `${org.noPrefix}0147 영장`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "罪名", kSub: "죄명", v: "伤害" },
+                { k: "嫌疑人", kSub: "피의자", v: "吴世理" },
+                { k: "有效期限", kSub: "유효기간", v: "签发日起 7 日" },
+                { k: "执行机关", kSub: "집행기관", v: "首尔铜雀警察署" },
+                { k: "签发日", kSub: "발부일", v: "2027. 03. 12." },
+            ],
+            blocks: [
+                { type: "p", text: "依《刑事诉讼法》签发本令状，准予拘捕上记嫌疑人并押送至首尔铜雀警察署。" },
+                { type: "p", text: "执行时应出示本令状。" },
+            ],
+            extras: [],
+            signs: [{ k: "法官", kSub: "판사", v: "（签名）" }],
+            date: "2027. 03. 12.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "official",
+        };
+    }
+
+    if (kind === "court_record") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "审　判　笔　录",
+            titleSub: "공판조서",
+            no: `${org.noPrefix}0147`,
+            pageLabel: "p.1 / 3",
+            meta: [
+                { k: "开庭日时", kSub: "공판일시", v: "2027. 04. 02. 10:00" },
+                { k: "法院", kSub: "법원", v: org.name },
+                { k: "法庭", kSub: "법정", v: "第 3 号法庭" },
+                { k: "出庭人", kSub: "출석자", v: "审判长・检察官 皮韩宇・辩护人・被告人 吴世理・通译人 岳霖玉" },
+                { k: "公开", kSub: "공개", v: "公开" },
+            ],
+            blocks: [
+                { type: "hl", text: "权利告知", sub: "권리 고지" },
+                { type: "p", text: "已告知被告人有权拒绝陈述、并可就有利事实陈述，被告人表示理解。" },
+                { type: "time", text: "10:07" },
+                { type: "q", text: "问：被告人在警署讯问时，是否有点头？" },
+                { type: "p", text: "答：（通译）被告人称，点头只表示听到了问题。" },
+                { type: "hl", text: "异　议", sub: "이 의" },
+                { type: "p", text: "通译人提出异议：笔录将「听到了」记为「承认」，请求更正。审判长命书记官记载该异议。" },
+                { type: "gap", text: "p.2 · p.3 未提供" },
+            ],
+            extras: [],
+            signs: [
+                { k: "审判长", kSub: "재판장", v: "（签名）" },
+                { k: "书记官", kSub: "서기관", v: "（签名）" },
+                { k: "通译人", kSub: "통역인", v: "岳霖玉", font: "yerin" },
+            ],
+            date: "2027. 04. 02.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "typewriter",
+        };
+    }
+
+    if (kind === "court_schedule") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "审　判　期　日",
+            titleSub: "재판기일",
+            no: `${org.noPrefix}0147`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "案件名", kSub: "사건명", v: "伤害" },
+                { k: "被告人", kSub: "피고인", v: "吴世理" },
+                { k: "审判部", kSub: "재판부", v: "刑事第 ○ 部" },
+            ],
+            blocks: [
+                {
+                    type: "table",
+                    text: "期日|时间|法庭|进行事项\n2027.04.02|10:00|第 3 号|第一次公审（证据调查）\n2027.04.09|10:00|第 3 号|证人询问\n2027.04.16|14:00|第 3 号|辩论・指定宣判期日",
+                },
+            ],
+            extras: [],
+            signs: [{ k: "书记官", kSub: "서기관", v: "（签名）" }],
+            date: "2027. 03. 30.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
+        };
+    }
+
+    if (kind === "court_service") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "送　达　证　书",
+            titleSub: "송달증서",
+            no: `${org.noPrefix}0147 송달`,
+            pageLabel: "p.1",
+            meta: [
+                { k: "送达文书", kSub: "송달문서", v: "被告人传票" },
+                { k: "受送达人", kSub: "수령인", v: "吴世理" },
+                { k: "送达地址", kSub: "송달장소", v: "首尔西大门区○○洞" },
+                { k: "送达日时", kSub: "송달일시", v: "2027. 03. 31. 15:20" },
+                { k: "送达方法", kSub: "송달방법", v: "邮寄（登记）" },
+            ],
+            blocks: [{ type: "p", text: "上记文书已于上述日时送达受送达人，特此证明。" }],
+            extras: [],
+            signs: [{ k: "送达人", kSub: "송달인", v: "（签名）" }],
+            date: "2027. 03. 31.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "official",
         };
     }
 

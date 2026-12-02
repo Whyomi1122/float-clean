@@ -993,3 +993,39 @@
         padding: 16px;
     }
 }
+
+/* 表格块（一行一条、单元格用 | 分隔，第一行当表头） */
+.ps-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 4px;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.ps-table th,
+.ps-table td {
+    border: 1px solid var(--ps-rule);
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: top;
+    word-break: break-word;
+}
+
+.ps-table th {
+    font-weight: 700;
+    background: rgba(31, 36, 41, 0.04);
+    letter-spacing: 0.02em;
+}
+
+.ps-sheet.ps-tone-dark .ps-table th {
+    background: rgba(231, 227, 218, 0.06);
+}
+
+.ps-table tbody tr:nth-child(even) td {
+    background: rgba(31, 36, 41, 0.02);
+}
+
+.ps-sheet.ps-tone-dark .ps-table tbody tr:nth-child(even) td {
+    background: rgba(231, 227, 218, 0.03);
+}

@@ -51,6 +51,34 @@ function Block(props: { block: PaperBlock }) {
     if (type === "time") {
         return <p className="ps-time">{text}</p>;
     }
+    if (type === "table") {
+        const rows = text
+            .split("\n")
+            .map((line) => line.split("|").map((cell) => cell.trim()))
+            .filter((cells) => cells.some((cell) => cell));
+        if (!rows.length) return <p className="ps-p ps-p-blank" aria-hidden="true" />;
+        const [head, ...body] = rows;
+        return (
+            <table className="ps-table">
+                <thead>
+                    <tr>
+                        {head.map((cell, i) => (
+                            <th key={`h-${i}`}>{cell}</th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {body.map((cells, r) => (
+                        <tr key={`r-${r}`}>
+                            {cells.map((cell, c) => (
+                                <td key={`c-${c}`}>{cell}</td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        );
+    }
     if (type === "hl") {
         return (
             <h3 className="ps-hl">

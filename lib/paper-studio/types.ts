@@ -12,7 +12,19 @@
 import type { HandFontId } from "./hand-fonts";
 
 /** 纸张种类（骨架） */
-export type PaperKind = "court" | "police" | "prosec" | "medical" | "photo";
+export type PaperKind =
+    | "court"
+    | "court_assign"
+    | "court_summons"
+    | "court_decision"
+    | "court_warrant"
+    | "court_record"
+    | "court_schedule"
+    | "court_service"
+    | "police"
+    | "prosec"
+    | "medical"
+    | "photo";
 
 /** 发文机构（样式 + 抬头 + 文号规则） */
 export type OrgId = "court" | "prosecution" | "police" | "hospital";
@@ -22,8 +34,8 @@ export type PaperTone = "white" | "cream" | "dark";
 /** 版式：公文居中 / 卷宗打字机 / 表格 / 便笺 / 传真件 */
 export type PaperLayout = "official" | "typewriter" | "table" | "note" | "fax";
 
-/** 正文块 */
-export type PaperBlockType = "p" | "hl" | "q" | "gap" | "time";
+/** 正文块：正文 / 小标题 / 引语 / 缺页线 / 时间戳 / 表格 */
+export type PaperBlockType = "p" | "hl" | "q" | "gap" | "time" | "table";
 
 export interface PaperBlock {
     type: PaperBlockType;
@@ -91,6 +103,13 @@ export interface PaperDoc {
 
 export const PAPER_KIND_LABEL: Record<PaperKind, string> = {
     court: "判决书",
+    court_assign: "通译指定决定",
+    court_summons: "被告人传票",
+    court_decision: "决定书",
+    court_warrant: "拘捕令状",
+    court_record: "审判笔录",
+    court_schedule: "审判期日",
+    court_service: "送达证书",
     police: "讯问笔录",
     prosec: "侦查报告",
     medical: "诊断书",
@@ -113,7 +132,16 @@ export const PAPER_LAYOUT_LABEL: Record<PaperLayout, string> = {
 
 /** 每个机构名下已做的文书种类 */
 export const ORG_KINDS: Record<OrgId, PaperKind[]> = {
-    court: ["court"],
+    court: [
+        "court",
+        "court_assign",
+        "court_summons",
+        "court_decision",
+        "court_warrant",
+        "court_record",
+        "court_schedule",
+        "court_service",
+    ],
     prosecution: ["prosec"],
     police: ["police", "photo"],
     hospital: ["medical"],
@@ -121,7 +149,7 @@ export const ORG_KINDS: Record<OrgId, PaperKind[]> = {
 
 /** 规划中、还没做的文书种类（灰掉，点击提示） */
 export const PLANNED_KINDS: Record<OrgId, string[]> = {
-    court: ["通知书", "决定书", "审判记录"],
+    court: ["通知书", "证据目录", "执行令"],
     prosecution: ["起诉书", "不起诉决定书", "提请批准逮捕书"],
     police: ["搜查记录", "扣押清单", "报案受理回执"],
     hospital: ["住院单", "处方笺", "手术记录"],
