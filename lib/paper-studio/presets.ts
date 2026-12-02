@@ -66,6 +66,16 @@ export const PAPER_SEALS: Record<OrgId, PaperSealSpec> = {
 /** 给 AI / 通用纸用的空白章，想自由发挥时基于它改 */
 export const GENERAL_PAPER_SEAL = GENERAL_SEAL;
 
+/**
+ * 盖章规则：法院 / 检察 / 警署 写死，任何旧草稿里的 seal 都不认；
+ * 只有通用章（没有弧字那款）允许 override（留给 AI 自由安排）。
+ */
+export function resolvePaperSeal(orgId: OrgId, override?: PaperSealSpec | null): PaperSealSpec {
+    const fixed = PAPER_SEALS[orgId];
+    if (!fixed.arc && override && override.text.trim()) return override;
+    return fixed;
+}
+
 export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
     court: "court",
     court_assign: "court",

@@ -5,7 +5,7 @@ import { PaperSeal } from "@/components/paper-studio/paper-seal";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import { hasAuxApi, splitByGlossary, translateWithAi } from "@/lib/paper-studio/korean-ai";
 import { HAND_FONTS, type HandFontId } from "@/lib/paper-studio/hand-fonts";
-import { PAPER_ORGS, PAPER_SEALS, createPaperDoc } from "@/lib/paper-studio/presets";
+import { PAPER_ORGS, createPaperDoc, resolvePaperSeal } from "@/lib/paper-studio/presets";
 import { formatDate, formatTitle } from "@/lib/paper-studio/format";
 import {
     MAX_EXTRA_LINES,
@@ -253,7 +253,7 @@ export function PaperStudio() {
     }, [flash]);
 
     const org = PAPER_ORGS[doc.orgId];
-    const seal = doc.seal && doc.seal.text.trim() ? doc.seal : PAPER_SEALS[doc.orgId];
+    const seal = resolvePaperSeal(doc.orgId, doc.seal);
     const extraFull = doc.extras.length >= MAX_EXTRA_LINES;
     const kindsHere = ORG_KINDS[doc.orgId];
     const plannedHere = PLANNED_KINDS[doc.orgId];
