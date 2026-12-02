@@ -13,21 +13,38 @@ export interface HandFontSpec {
     label: string;
     /** 原字体名，方便以后换字库时对照 */
     owner: string;
+    /** 对应的 CSS 类（每类在 paper-studio.css 里绑一个 hand-*.woff2） */
+    className: string;
 }
 
+/**
+ * 2026-12-02 按用户口径重排（只影响制版台署名，跟剧情无关）：
+ *   皮韩宇 = SimKyungha / 金成帝 = ANDONG 264 /
+ *   岳霖玉（反80） = gangwoneduhyeonokt / 通用 = Cafe24Shiningstar
+ * 字库文件本身没换，只是“谁用哪一款”换回来了。
+ */
 export const HAND_FONTS: HandFontSpec[] = [
-    { id: "other", label: "其他人（默认）", owner: "ANDONG 264" },
-    { id: "yerin", label: "岳霖玉", owner: "강원교육현옥샘" },
-    { id: "seongje", label: "金成帝", owner: "카페24 빛나는별" },
-    { id: "hanwoo", label: "皮韩宇", owner: "심경하" },
+    { id: "other", label: "通用（其他人）", owner: "Cafe24Shiningstar", className: "ps-hand-seongje" },
+    {
+        id: "yerin",
+        label: "岳霖玉（反80）",
+        owner: "gangwoneduhyeonokt（강원교육현옥샘）",
+        className: "ps-hand-yerin",
+    },
+    { id: "seongje", label: "金成帝", owner: "ANDONG 264", className: "ps-hand-other" },
+    { id: "hanwoo", label: "皮韩宇", owner: "SimKyungha（심경하）", className: "ps-hand-hanwoo" },
 ];
 
-/** 没填或者填了个不认识的，一律回到默认那款 */
+/** 取完整规格（制版台下拉、渲染都用它） */
+export function resolveHandFontSpec(font?: string): HandFontSpec {
+    return HAND_FONTS.find((item) => item.id === font) ?? HAND_FONTS[0];
+}
+
+/** 只要 id 时用这个 */
 export function resolveHandFont(font?: string): HandFontId {
-    const hit = HAND_FONTS.find((item) => item.id === font);
-    return hit ? hit.id : "other";
+    return resolveHandFontSpec(font).id;
 }
 
 export function handFontClass(font?: string): string {
-    return `ps-hand-${resolveHandFont(font)}`;
+    return resolveHandFontSpec(font).className;
 }

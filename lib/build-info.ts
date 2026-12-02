@@ -18,9 +18,18 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.01-120",
+    version: "2026.12.02-121",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.02-121",
+            title: "制版台：署名的四款手写体接回人",
+            items: [
+                "署名栏的「谁的笔迹」重排：皮韩宇=SimKyungha、金成帝=ANDONG 264、岳霖玉=gangwoneduhyeonokt、通用=Cafe24Shiningstar",
+                "字库文件没动，只是把四款字体各自该属于谁对齐了（上一版是错位的）",
+                "只影响制版台署名好不好看，跟剧情里角色用什么字体无关",
+            ],
+        },
         {
             version: "2026.12.01-120",
             title: "制版台：法院整批 8 张纸 + 表格块 + 文书种类改下拉",
