@@ -2,6 +2,8 @@
 // 案件 App 的数据契约（方案见《09 · 现行方案》§八）。
 // 只放类型，不放实现；加案子只加一个 cases/<id>.ts，不改这里。
 
+import type { PaperDoc } from "@/lib/paper-studio/types";
+
 /** 三个自机身份（一人一台手机＝三人各一份账本） */
 export type CaseIdentity = "wolinyu" | "pi" | "kim";
 
@@ -51,6 +53,8 @@ export interface CaseNote {
 export interface CaseEvidence {
     id: string;
     name: string;
+    /** 有就用制版台那张真纸渲染（2026-12-02：纸与材料同一份数据），没有才退回 excerpt/desc */
+    paper?: PaperDoc;
     /** 剧情里更常出现的叫法（用于「剧情把材料递到手」的识别）；不给＝只认 name */
     aliases?: string[];
     /** 页眉上的节选标记，如「节选 · 2027고합0147 · 3/7 页起」 */

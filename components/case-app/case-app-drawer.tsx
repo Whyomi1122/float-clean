@@ -6,15 +6,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import "./case-app.css";
+import "@/components/paper-studio/paper-studio.css";
 
 import { Toggle } from "@/components/ui/form";
 import { CASES } from "@/lib/case-engine/cases";
+import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import {
     accessOf,
+    acceptMaterial,
+    offerMaterial,
     addTrace,
+    archiveMaterial,
     canRead,
+    canViewMaterial,
     checkEvidence,
     createSession,
+    declineMaterial,
+    openMaterial,
     receiveEvidence,
     recordObservation,
     requestEvidence,
@@ -85,6 +93,8 @@ export function CaseAppDrawer(props: {
     const [noteOpen, setNoteOpen] = useState(false);
     const [noteText, setNoteText] = useState("");
     const [draftText, setDraftText] = useState("");
+    // 中视图：第一次打开材料默认留白的纸，按键才放大
+    const [viewer, setViewer] = useState<{ evId: string; zoom: boolean } | null>(null);
     const [ending, setEnding] = useState<{ title: string; text: string } | null>(null);
 
     const pkg: CasePackage | null = useMemo(
@@ -220,6 +230,65 @@ export function CaseAppDrawer(props: {
         setDraftText(r.value ?? "");
         setEvidenceId(id);
         setScreen("request");
+    };
+
+    // ---------------- 材料五态 ----------------
+    const doAccept = (id: string) => {
+        if (!session) return;
+        const r = acceptMaterial(session, id);
+        if (!r.ok) {
+            setNotice(r.reason ?? "现在收不下");
+            return;
+        }
+        commit(r.session);
+        onPrefillInput?.(r.value ?? "我先收下，等下我细看。");
+        setNotice("收下了 · 回剧情里说一句");
+    };
+
+    const doDecline = (id: string) => {
+        if (!session) return;
+        const r = declineMaterial(session, id);
+        if (!r.ok) {
+            setNotice(r.reason ?? "现在不能打回");
+            return;
+        }
+        commit(r.session);
+        onPrefillInput?.(r.value ?? "这卷我不接。");
+        setNotice("已打回 · 话给你放进输入框了");
+    };
+
+    // 测试期：剧情还没接 AI 出材料，先给个手动入口（以后换成剧情触发）
+    const doReoffer = (id: string) => {
+        if (!session) return;
+        const r = offerMaterial(session, id);
+        if (!r.ok) {
+            setNotice(r.reason ?? "现在递不了");
+            return;
+        }
+        commit(r.session);
+        setNotice(`又递过来了（第 ${r.value?.offerCount ?? 2} 次）`);
+    };
+
+    const doOpen = (id: string) => {
+        if (!session) return;
+        const r = openMaterial(session, id);
+        if (!r.ok) {
+            setNotice(r.reason ?? "现在打不开");
+            return;
+        }
+        commit(r.session);
+        setViewer({ evId: id, zoom: false });
+    };
+
+    const doArchive = (id: string) => {
+        if (!session) return;
+        const r = archiveMaterial(session, id);
+        if (!r.ok) {
+            setNotice(r.reason ?? "现在不能归档");
+            return;
+        }
+        commit(r.session);
+        setNotice("归进材料盒了");
     };
 
     const doNote = (id: string) => {
@@ -405,6 +474,11 @@ export function CaseAppDrawer(props: {
                                     onSaveNote={() => doNote(ev.id)}
                                     onCheck={() => doCheck(ev.id)}
                                     onRequest={() => doRequest(ev.id)}
+                                    onOpen={doOpen}
+                                    onAccept={doAccept}
+                                    onDecline={doDecline}
+                                    onReoffer={doReoffer}
+                                    onArchive={doArchive}
                                 />
                             )}
                             {screen === "result" && ev && result && (
@@ -486,7 +560,21 @@ export function CaseAppDrawer(props: {
                                             </span>
                                         )}
                                     </div>
-                                    {!canRead(accessOf(session, ev.id)) && ev.ask ? (
+                                    {!canViewMaterial(session, ev.id) && session.materials[ev.id] ? (
+                                        session.materials[ev.id].state === "held" ? (
+                                            <button type="button" className="btn" onClick={() => doOpen(ev.id)}>
+                                                打开
+                                            </button>
+                                        ) : session.materials[ev.id].state === "offered" ? (
+                                            <button type="button" className="btn" onClick={() => doAccept(ev.id)}>
+                                                收下
+                                            </button>
+                                        ) : (
+                                            <span className="stat">
+                                                <span>已打回</span>
+                                            </span>
+                                        )
+                                    ) : !canRead(accessOf(session, ev.id)) && ev.ask ? (
                                         <button type="button" className="btn" onClick={() => doRequest(ev.id)}>
                                             求这份
                                         </button>
@@ -549,6 +637,44 @@ export function CaseAppDrawer(props: {
                         </div>
                     </>
                 )}
+
+                {viewer && (() => {
+                    const vev = pkg?.evidence.find((e) => e.id === viewer.evId);
+                    if (!vev) return null;
+                    return (
+                        <div className={`paper-veil${viewer.zoom ? " zoom" : ""}`} onClick={() => setViewer(null)}>
+                            <div className="paper-stage" onClick={(e) => e.stopPropagation()}>
+                                <div className="paper-tools">
+                                    <button
+                                        type="button"
+                                        className="btn ghost"
+                                        onClick={() => setViewer((v) => (v ? { ...v, zoom: !v.zoom } : v))}
+                                    >
+                                        {viewer.zoom ? "收起" : "放大"}
+                                    </button>
+                                    <button type="button" className="btn ghost" onClick={() => setViewer(null)}>
+                                        关闭
+                                    </button>
+                                </div>
+                                {vev.paper ? (
+                                    <PaperSheet doc={vev.paper} />
+                                ) : vev.excerpt ? (
+                                    <ExcerptCard ev={vev} />
+                                ) : (
+                                    <div className="card">
+                                        <div style={{ fontSize: 10, letterSpacing: ".18em", color: "var(--ink-3)" }}>
+                                            {vev.id} · 节选
+                                        </div>
+                                        <p style={{ margin: "6px 0 0", fontSize: 12.5, lineHeight: 1.9 }}>{vev.desc}</p>
+                                    </div>
+                                )}
+                                <div className="hint" style={{ textAlign: "center" }}>
+                                    已读 · 不可逆
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })()}
 
                 {notice && <div className="toast">{notice}</div>}
             </div>
@@ -703,10 +829,64 @@ function EvidenceBody(props: {
     onSaveNote: () => void;
     onCheck: () => void;
     onRequest: () => void;
+    onOpen: (id: string) => void;
+    onAccept: (id: string) => void;
+    onDecline: (id: string) => void;
+    onReoffer: (id: string) => void;
+    onArchive: (id: string) => void;
 }) {
     const { pkg, session, ev } = props;
     const access = accessOf(session, ev.id);
     const readable = canRead(access);
+    const material = session.materials[ev.id];
+    const viewable = canViewMaterial(session, ev.id);
+
+    // 到手了但没拆：只见封皮（2026-12-02 材料五态）
+    if (readable && !viewable) {
+        const state = material?.state ?? "held";
+        return (
+            <div>
+                <div className="ev">
+                    <span className="sticker">{ev.id}</span>
+                    <h4>{ev.name}</h4>
+                    <p>
+                        {state === "held"
+                            ? "收下了，还没拆。"
+                            : state === "offered"
+                            ? "刚递到你面前，还没决定收不收。"
+                            : state === "declined"
+                            ? "你已经把它推回去了。"
+                            : ""}
+                    </p>
+                    <div className="tail">
+                        <span>{ev.sectionMark}</span>
+                        <span>{state === "held" ? "未拆封" : state === "offered" ? "待你决定" : "已打回"}</span>
+                    </div>
+                </div>
+                <div className="vi">
+                    {state === "offered" && (
+                        <>
+                            <b onClick={() => props.onAccept(ev.id)}>收下</b>
+                            <b className="mut" onClick={() => props.onDecline(ev.id)}>
+                                打回
+                            </b>
+                        </>
+                    )}
+                    {state === "held" && <b onClick={() => props.onOpen(ev.id)}>打开</b>}
+                    {state === "declined" && (
+                        <b onClick={() => props.onReoffer(ev.id)}>他又递来了（测试用）</b>
+                    )}
+                </div>
+                <div className="hint">
+                    {state === "offered"
+                        ? "收下就是我会看；打回会放一句话回输入框，你自己发。"
+                        : state === "held"
+                        ? "打开＝已读，回不去了。"
+                        : "打回不是判死刑，对方可以再递一次。"}
+                </div>
+            </div>
+        );
+    }
 
     if (!readable) {
         return (
@@ -752,6 +932,10 @@ function EvidenceBody(props: {
                 </div>
             )}
 
+            <div className="hint" style={{ marginTop: 6 }}>
+                已读 · 不可逆
+            </div>
+
             {(ev.notes ?? []).filter((n) => n.mine).map((n, i) => (
                 <div key={i} className="note mine">
                     <span className="who">{n.who}</span>
@@ -775,6 +959,7 @@ function EvidenceBody(props: {
                         {session.checkedIds.includes(ev.id) ? "已核过" : `核 · ${ev.check.minutes ?? 0} 分钟`}
                     </b>
                 )}
+                {viewable && material?.state === "opened" && <b onClick={() => props.onArchive(ev.id)}>归档</b>}
                 {!props.noteOpen && <b onClick={props.onOpenNote}>记一条</b>}
             </div>
 

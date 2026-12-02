@@ -4,6 +4,41 @@
 // 其余（谁怎么递、庭上怎么争、说什么话）由剧情 AI 现场写 —— AI 不许新增证据、不许改正文。
 
 import type { CasePackage } from "../types";
+import { createPaperDoc } from "@/lib/paper-studio/presets";
+
+/**
+ * E-02 的真纸：直接拿制版台的「讯问笔录」套版，再把这张案子的值填进去。
+ * 纸与材料从此是同一份数据（2026-12-02）——改纸就是改材料，不会两头对不上。
+ */
+const E02_PAPER = {
+    ...createPaperDoc("police"),
+    title: "讯问笔录",
+    titleSub: "피의자신문조서",
+    no: "2027-형제-0147",
+    pageLabel: "p.2 / 5",
+    date: "2027. 03. 12.",
+    meta: [
+        { k: "案件编号", kSub: "사건번호", v: "2027-형제-0147" },
+        { k: "嫌疑人", kSub: "피의자", v: "吴世理" },
+        { k: "讯问日时", kSub: "신문일시", v: "2027. 03. 12. 01:10 ~ 02:40" },
+        { k: "讯问人", kSub: "신문자", v: "警査 金成帝" },
+        { k: "翻译", kSub: "통역", v: "（未入镜 / 栏位空）" },
+    ],
+    blocks: [
+        { type: "p" as const, text: "23:41:07　警查金成帝到场。「움직이지 마」两次。对方未应答。" },
+        { type: "gap" as const, text: "—— p.3 · p.4 未提供 ——" },
+        { type: "q" as const, text: "问：是你先动手的吗。" },
+        { type: "p" as const, text: "嫌疑人点头。" },
+        { type: "gap" as const, text: "—— p.5 之后未提供 ——" },
+        { type: "p" as const, text: "记录：嫌疑人点头承认先动手。" },
+    ],
+    signs: [
+        { k: "嫌疑人", kSub: "피의자", v: "（指印）", style: "ink" as const },
+        { k: "讯问人", kSub: "신문자", v: "警査 金成帝", font: "seongje" as const },
+        { k: "翻译", kSub: "통역", v: "", style: "ink" as const },
+    ],
+    footer: "",
+};
 
 export const EXIT9_INVALID_NODS: CasePackage = {
     id: "exit9_invalid_nods",
@@ -55,6 +90,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
         {
             id: "E-02",
             name: "西大门署现场笔录（节选）",
+            paper: E02_PAPER,
             sectionMark: "节选 · 页码自 2/5 起",
             desc: "记录写：「问：是你先动手的吗。嫌疑人点头。记录：嫌疑人点头承认先动手。」页眉标 2/5，缺第 1、4 页。签名栏有办案警员与被告指印，翻译栏是空的。",
             excerpt: {
