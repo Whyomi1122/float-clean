@@ -251,12 +251,71 @@
 
 .bs-pin {
     position: absolute;
-    top: 7px;
-    right: 9px;
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+}
+
+/* 图钉层：盖在纸和线之上，且不挡拖拽 */
+.bs-pin-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+}
+
+.bs-paper {
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.bs-paper.dragging {
+    cursor: grabbing;
+}
+
+.bs-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.bs-save {
+    flex: 1;
+    padding: 8px 10px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: #12140f;
+    background: #d9d3c4;
+    border: 1px solid #d9d3c4;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.bs-save.dirty {
+    color: #1b1206;
+    background: #e0b05a;
+    border-color: #e0b05a;
+}
+
+.bs-reset {
+    padding: 8px 10px;
+    font-size: 11px;
+    color: rgba(232, 230, 225, 0.7);
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.bs-foot .dirty {
+    color: #e0b05a;
+}
+
+.bs-foot a {
+    color: rgba(232, 230, 225, 0.55);
+    text-decoration: none;
 }
 
 .bs-note {

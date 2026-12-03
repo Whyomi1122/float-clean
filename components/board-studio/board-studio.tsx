@@ -3,7 +3,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
     DEFAULT_DESIGN,
     PRESETS,
@@ -30,27 +30,60 @@ const SAMPLE = [
     { id: "E-06", name: "通话记录", x: 42, y: 50, w: 144, h: 188 },
 ];
 
+type Pos = { x: number; y: number };
+
 export function BoardStudio() {
     const [d, setD] = useState<BoardDesign>(DEFAULT_DESIGN);
-    const [saved, setSaved] = useState("");
+    const [dirty, setDirty] = useState(false);
+    const [savedAt, setSavedAt] = useState("");
+    const [pos, setPos] = useState<Pos[]>(() => SAMPLE.map((s) => ({ x: s.x, y: s.y })));
+    const [drag, setDrag] = useState<{ i: number; ox: number; oy: number } | null>(null);
+    const stageRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
         setD(loadDesign());
     }, []);
 
+    useEffect(() => {
+        if (!drag) return;
+        const move = (e: PointerEvent) => {
+            const rect = stageRef.current?.getBoundingClientRect();
+            if (!rect) return;
+            const nx = ((e.clientX - rect.left - drag.ox) / rect.width) * 100;
+            const ny = ((e.clientY - rect.top - drag.oy) / rect.height) * 100;
+            setPos((prev) => prev.map((p, i) => (i === drag.i ? { x: clamp(nx, -2, 90), y: clamp(ny, -2, 86) } : p)));
+        };
+        const up = () => setDrag(null);
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+        return () => {
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", up);
+        };
+    }, [drag]);
+
     const patch = (part: Partial<BoardDesign>) => {
-        setD((prev) => {
-            const next = { ...prev, ...part };
-            saveDesign(next);
-            return next;
-        });
+        setD((prev) => ({ ...prev, ...part }));
+        setDirty(true);
     };
 
+    /** 换款只换色系/钉/线/光，不动你已经拧过的六个旋钮 */
     const pickPreset = (id: BoardPresetId) => {
-        const base = PRESETS[id].base;
-        setD(base);
-        saveDesign(base);
-        setSaved(`已换成「${PRESETS[id].name}」`);
+        const b = PRESETS[id].base;
+        setD((prev) => ({ ...prev, preset: id, pin: b.pin, line: b.line, light: b.light }));
+        setDirty(true);
+    };
+
+    const doSave = () => {
+        saveDesign(d);
+        setDirty(false);
+        const now = new Date();
+        setSavedAt(`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
+    };
+
+    const resetPreset = () => {
+        setD(PRESETS[d.preset].base);
+        setDirty(true);
     };
 
     const bg = boardColor(d.preset, d.opacity);
@@ -68,16 +101,11 @@ export function BoardStudio() {
         <div className="bs-wrap">
             <div className="bs-left">
                 <h1>板面</h1>
-                <p className="bs-sub">证据板的气质在这里定。只改光、色、钉、线，不改板上有什么。</p>
+                <p className="bs-sub">证据板的气质在这里定。只改光、色、钉、线，不改板上有什么。纸可以直接拖。</p>
 
                 <div className="bs-presets">
                     {([1, 2, 3, 4] as BoardPresetId[]).map((id) => (
-                        <button
-                            key={id}
-                            type="button"
-                            className={d.preset === id ? "on" : ""}
-                            onClick={() => pickPreset(id)}
-                        >
+                        <button key={id} type="button" className={d.preset === id ? "on" : ""} onClick={() => pickPreset(id)}>
                             <b>{PRESETS[id].name}</b>
                             <span>{PRESETS[id].note}</span>
                         </button>
@@ -139,22 +167,25 @@ export function BoardStudio() {
                     </div>
                 </div>
 
+                <div className="bs-actions">
+                    <button type="button" className={`bs-save${dirty ? " dirty" : ""}`} onClick={doSave}>
+                        {dirty ? "保存款式" : "已保存"}
+                    </button>
+                    <button type="button" className="bs-reset" onClick={resetPreset}>
+                        还原这款默认
+                    </button>
+                </div>
+
                 <div className="bs-foot">
                     <a href="/paper-studio">‹ 回制版台</a>
-                    <span>已存本地 · 证据板会读它</span>
-                    {saved && <b>{saved}</b>}
+                    <span className={dirty ? "dirty" : ""}>
+                        {dirty ? "有改动未保存" : savedAt ? `已存本地 · ${savedAt}` : "已存本地"}
+                    </span>
                 </div>
             </div>
 
             <div className="bs-right">
-                <div
-                    className="bs-preview"
-                    style={{
-                        background: bg,
-                        backdropFilter: `blur(${d.blur}px)`,
-                        color: ink,
-                    }}
-                >
+                <div className="bs-preview" ref={stageRef} style={{ background: bg, backdropFilter: `blur(${d.blur}px)`, color: ink }}>
                     <div className={`bs-light ${d.light}`} />
                     <div className="bs-grain" style={{ opacity: d.grain }} />
 
@@ -166,36 +197,56 @@ export function BoardStudio() {
                     <svg className="bs-thread" viewBox="0 0 1000 640" preserveAspectRatio="none">
                         <line x1={200} y1={170} x2={520} y2={210} stroke={line} strokeWidth={2} />
                         <line x1={520} y1={210} x2={700} y2={300} stroke={line} strokeWidth={2} />
-                        <circle cx={200} cy={170} r={5} fill={line} />
-                        <circle cx={520} cy={210} r={5} fill={line} />
-                        <circle cx={700} cy={300} r={5} fill={line} />
                     </svg>
 
                     {SAMPLE.map((s, i) => (
                         <div
                             key={s.id}
-                            className="bs-paper"
+                            className={`bs-paper${drag?.i === i ? " dragging" : ""}`}
+                            onPointerDown={(e) => {
+                                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                setDrag({ i, ox: e.clientX - rect.left, oy: e.clientY - rect.top });
+                            }}
                             style={{
-                                left: `${s.x}%`,
-                                top: `${s.y}%`,
+                                left: `${pos[i].x}%`,
+                                top: `${pos[i].y}%`,
                                 width: s.w,
                                 height: s.h,
                                 background: paper,
                                 boxShadow: shadow,
                                 transform: `rotate(${(i % 2 === 0 ? 1 : -1) * d.tilt}deg)`,
+                                zIndex: drag?.i === i ? 9 : 4,
                             }}
                         >
                             <span className="bs-paper-id">{s.id}</span>
                             <b>{s.name}</b>
                             <span className="bs-paper-mark">节选 · {2027 + (i % 3)}</span>
-                            <i className="bs-pin" style={{ background: pin }} />
                         </div>
                     ))}
+
+                    {/* 图钉在最上层：盖住纸，也盖住线 */}
+                    <div className="bs-pin-layer">
+                        {SAMPLE.map((s, i) => (
+                            <i
+                                key={s.id}
+                                className="bs-pin"
+                                style={{
+                                    left: `calc(${pos[i].x}% + ${s.w - 24}px)`,
+                                    top: `calc(${pos[i].y}% + 7px)`,
+                                    background: pin,
+                                }}
+                            />
+                        ))}
+                    </div>
                 </div>
-                <div className="bs-note">预览与实际板子同比例；实际画布 1400×1000，手机上适配宽度。</div>
+                <div className="bs-note">纸可以直接拖（预览里的位置不保存）；实际画布 1400×1000，手机上适配宽度。</div>
             </div>
         </div>
     );
+}
+
+function clamp(v: number, min: number, max: number) {
+    return Math.min(max, Math.max(min, v));
 }
 
 function Row(props: { label: string; value: string; children: React.ReactNode }) {
