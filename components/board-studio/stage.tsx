@@ -5,6 +5,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PaperSheet } from "@/components/paper-studio/paper-sheet";
+import "@/components/paper-studio/paper-studio.css";
+import { CASES } from "@/lib/case-engine/cases";
 import { boardColor, boardInk, lineColor, paperColor, pinColor, type BoardDesign } from "@/lib/board-design";
 import {
     LABEL_BG,
@@ -44,15 +47,22 @@ export interface StageCard {
 }
 
 const INITIAL: Array<{ ev: string; title: string; owner: CaseIdentity; slot: Slot }> = [
-    { ev: "E-01", title: "CCTV 节选帧 23:41", owner: "wolinyu", slot: "reading" },
-    { ev: "E-01", title: "CCTV 节选帧 23:41", owner: "pi", slot: "reading" },
-    { ev: "E-01", title: "CCTV 节选帧 23:41", owner: "kim", slot: "reading" },
-    { ev: "E-03", title: "第一次讯问录像", owner: "wolinyu", slot: "intake" },
+    { ev: "E-02", title: "西大门署现场笔录（节选）", owner: "wolinyu", slot: "reading" },
+    { ev: "E-01", title: "CCTV 节选帧 23:41:12", owner: "wolinyu", slot: "reading" },
+    { ev: "E-04", title: "车东勋诊断书", owner: "wolinyu", slot: "intake" },
+    { ev: "E-06", title: "讯问在场人员记录", owner: "wolinyu", slot: "conclusion" },
+    { ev: "E-01", title: "CCTV 节选帧 23:41:12", owner: "pi", slot: "reading" },
     { ev: "E-03", title: "第一次讯问录像", owner: "pi", slot: "reading" },
-    { ev: "E-05", title: "证人陈述要点", owner: "kim", slot: "reading" },
-    { ev: "E-07", title: "值班表（节选）", owner: "wolinyu", slot: "conclusion" },
-    { ev: "E-09", title: "通话记录", owner: "pi", slot: "conclusion" },
+    { ev: "E-05", title: "吴世理写字板照片", owner: "pi", slot: "conclusion" },
+    { ev: "E-01", title: "CCTV 节选帧 23:41:12", owner: "kim", slot: "reading" },
+    { ev: "E-06", title: "讯问在场人员记录", owner: "kim", slot: "reading" },
+    { ev: "E-05", title: "吴世理写字板照片", owner: "kim", slot: "intake" },
 ];
+
+/** 真材料：名字、编号、纸都从案件包取，不再自己编 */
+const CASE = CASES[0];
+const EV_BY_ID: Record<string, (typeof CASE.evidence)[number]> = {};
+for (const ev of CASE.evidence) EV_BY_ID[ev.id] = ev;
 
 function initialCards(): StageCard[] {
     const counters: Record<string, number> = {};
@@ -74,15 +84,11 @@ function initialCards(): StageCard[] {
 
 const INITIAL_LINES: BoardLine[] = [
     { id: "auto:E-01", kind: "auto", members: ["wolinyu:E-01", "pi:E-01", "kim:E-01"], labels: [] },
-    { id: "auto:E-03", kind: "auto", members: ["wolinyu:E-03", "pi:E-03"], labels: [] },
     {
         id: "m1",
         kind: "manual",
-        members: ["kim:E-05", "wolinyu:E-07"],
-        labels: [
-            { id: "l1", text: "同一天\n出警", author: "you", at: 0 },
-            { id: "l2", text: "他说不像", author: "pi", at: 0 },
-        ],
+        members: ["pi:E-05", "kim:E-05"],
+        labels: [{ id: "l1", text: "同一张\n写字板", author: "kim", at: 0 }],
     },
 ];
 
@@ -325,9 +331,26 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 transform: `rotate(${c.slot === "reading" ? 1.2 : 0}deg)`,
                             }}
                         >
-                            <span className="bst-card-id">{c.evidenceId}</span>
-                            <b>{c.slot === "intake" ? "未拆封" : c.title}</b>
-                            <span className="bst-card-owner">{NAMES[c.owner]}</span>
+                            {c.slot === "intake" ? (
+                                <>
+                                    <span className="bst-card-id">{c.evidenceId}</span>
+                                    <b>未拆封</b>
+                                    <span className="bst-card-owner">{NAMES[c.owner]}</span>
+                                </>
+                            ) : EV_BY_ID[c.evidenceId]?.paper ? (
+                                <div className="bst-paper-wrap">
+                                    <div className="bst-paper-scale">
+                                        <PaperSheet doc={EV_BY_ID[c.evidenceId].paper!} />
+                                    </div>
+                                    <span className="bst-paper-owner">{NAMES[c.owner]}</span>
+                                </div>
+                            ) : (
+                                <>
+                                    <span className="bst-card-id">{c.evidenceId}</span>
+                                    <b>{c.title}</b>
+                                    <span className="bst-card-owner">{NAMES[c.owner]}</span>
+                                </>
+                            )}
                             {merged[c.evidenceId] && <span className="bst-ctag">→ 共识</span>}
                         </div>
                     ))}

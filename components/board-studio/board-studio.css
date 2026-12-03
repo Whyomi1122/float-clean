@@ -656,3 +656,34 @@
     opacity: 1;
     border-color: #f0ece0;
 }
+
+/* 真纸缩略：把 PaperSheet 缩小塞进卡里（不重画） */
+.bst-paper-wrap {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #fff;
+}
+
+.bst-paper-scale {
+    width: 462px;
+    transform: scale(0.26);
+    transform-origin: top left;
+}
+
+.bst-paper-scale .ps-sheet {
+    margin: 0;
+    box-shadow: none;
+    border: none;
+}
+
+.bst-paper-owner {
+    position: absolute;
+    left: 5px;
+    bottom: 4px;
+    padding: 1px 4px;
+    font-size: 8px;
+    color: #f0ece0;
+    background: rgba(24, 24, 26, 0.72);
+    border-radius: 2px;
+}
