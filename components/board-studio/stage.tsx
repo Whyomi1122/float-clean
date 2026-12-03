@@ -103,6 +103,7 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [lines, setLines] = useState<BoardLine[]>(INITIAL_LINES);
     const [merged, setMerged] = useState<Record<string, boolean>>({});
     const [selCard, setSelCard] = useState<string | null>(null);
+    const [reader, setReader] = useState<string | null>(null);
     const [menu, setMenu] = useState<Menu | null>(null);
     const [draft, setDraft] = useState("");
     const [author, setAuthor] = useState<CaseIdentity | "you">("you");
@@ -191,16 +192,14 @@ export function BoardStage(props: { design: BoardDesign }) {
     const pin = pinColor("red");
     const shadow = `0 ${Math.round(6 + design.shadow * 18)}px ${Math.round(10 + design.shadow * 26)}px rgba(0,0,0,${0.25 + design.shadow * 0.4})`;
 
-    const openCard = (key: string, e: React.MouseEvent) => {
+    const openCard = (key: string) => {
         if (lastMoved.current) {
             lastMoved.current = false;
             return;
         }
-        const rect = stageRef.current?.getBoundingClientRect();
-        const x = rect ? (e.clientX - rect.left) / scale : 0;
-        const y = rect ? (e.clientY - rect.top) / scale : 0;
         setSelCard(key);
-        setMenu({ kind: "card", key, x, y });
+        setMenu(null);
+        setReader(key);
     };
 
     const openLine = (id: string, ax: number, ay: number) => {
@@ -271,6 +270,12 @@ export function BoardStage(props: { design: BoardDesign }) {
             <div className="bst-stage" ref={stageRef}>
                 <div
                     className="bst-canvas"
+                    onPointerDown={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setSelCard(null);
+                            setMenu(null);
+                        }
+                    }}
                     style={{ width: W, height: H, transform: `scale(${scale})`, background: bg, backdropFilter: `blur(${design.blur}px)`, color: ink }}
                 >
                     <div className={`bs-light ${design.light}`} />
@@ -320,7 +325,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 dragRef.current = { key: c.key, sx: e.clientX, sy: e.clientY, ox: c.x, oy: c.y, moved: false };
                                 setDragKey(c.key);
                             }}
-                            onClick={(e) => openCard(c.key, e)}
+                            onClick={() => openCard(c.key)}
                             style={{
                                 left: c.x,
                                 top: c.y,
@@ -400,22 +405,6 @@ export function BoardStage(props: { design: BoardDesign }) {
 
                     {menu && (
                         <div className="bst-menu" style={{ left: menu.x, top: menu.y }}>
-                            {menu.kind === "card" && (
-                                <>
-                                    <b>{cardByKey[menu.key]?.title}</b>
-                                    {group.length > 1 ? (
-                                        <button type="button" onClick={() => toggleMerge(cardByKey[menu.key].evidenceId)}>
-                                            {merged[cardByKey[menu.key].evidenceId] ? "撤出共识" : "并入共识"}
-                                        </button>
-                                    ) : (
-                                        <span className="bst-menu-note">只有这一份</span>
-                                    )}
-                                    <button type="button" className="ghost" onClick={() => setMenu(null)}>
-                                        放着
-                                    </button>
-                                </>
-                            )}
-
                             {menu.kind === "line" && (
                                 <>
                                     <b>{lines.find((l) => l.id === menu.id)?.members.length} 份材料</b>
@@ -461,6 +450,51 @@ export function BoardStage(props: { design: BoardDesign }) {
                         </div>
                     )}
                 </div>
+
+                {reader && (() => {
+                    const rc = cardByKey[reader];
+                    if (!rc) return null;
+                    const rev = EV_BY_ID[rc.evidenceId];
+                    return (
+                        <div
+                            className="bst-read"
+                            onPointerDown={() => {
+                                setReader(null);
+                                setSelCard(null);
+                            }}
+                        >
+                            <div className="bst-read-sheet" onPointerDown={(e) => e.stopPropagation()}>
+                                <div className="bst-read-head">
+                                    <b>{rev?.name ?? rc.title}</b>
+                                    <span>
+                                        {rc.evidenceId} · {NAMES[rc.owner]}
+                                        {group.length > 1 ? ` · 同源 ${group.length} 份` : ""}
+                                    </span>
+                                </div>
+                                <div className="bst-read-paper">
+                                    {rev?.paper ? <PaperSheet doc={rev.paper} /> : <p className="bst-read-note">这张还没有版面（案件包里没配纸）</p>}
+                                </div>
+                                <div className="bst-read-acts">
+                                    {group.length > 1 && (
+                                        <button type="button" onClick={() => toggleMerge(rc.evidenceId)}>
+                                            {merged[rc.evidenceId] ? "撤出共识" : "并入共识"}
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        className="ghost"
+                                        onClick={() => {
+                                            setReader(null);
+                                            setSelCard(null);
+                                        }}
+                                    >
+                                        合上
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })()}
             </div>
         </div>
     );
