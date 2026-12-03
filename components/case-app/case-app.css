@@ -1251,3 +1251,290 @@
     margin-bottom: 10px;
     background: inherit;
 }
+
+/* ---------------- 证据板（2026-12-03）---------------- */
+/* 一块板=一个案子；半透明黑板；无警戒带；纸由规则摆 */
+.board-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    background: rgba(10, 12, 14, 0.72);
+    backdrop-filter: blur(6px);
+    color: #ecebe6;
+}
+
+.board-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.board-title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.board-title b {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+}
+
+.board-title span {
+    font-size: 10px;
+    color: rgba(236, 235, 230, 0.55);
+    letter-spacing: 0.12em;
+}
+
+.board-tabs {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+
+.board-tabs button {
+    padding: 5px 10px;
+    font-size: 11px;
+    color: rgba(236, 235, 230, 0.75);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.board-tabs button.on {
+    color: #111;
+    background: #e6e2d8;
+    border-color: #e6e2d8;
+}
+
+.board-tabs button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.board-ask {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px;
+    font-size: 11px;
+    color: rgba(236, 235, 230, 0.8);
+    background: rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.board-ask b {
+    color: #e6c07b;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.board-ask b.mut {
+    color: rgba(236, 235, 230, 0.5);
+}
+
+.board-body {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+}
+
+/* 横屏：整块画布等比缩放，左上角对齐 */
+.board-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0)),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 96px);
+}
+
+.board-col {
+    position: absolute;
+    width: 300px;
+}
+
+.board-colhead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.board-colhead b {
+    font-size: 17px;
+    letter-spacing: 0.08em;
+}
+
+.board-colhead span {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: rgba(236, 235, 230, 0.45);
+}
+
+.board-locked {
+    margin-top: 18px;
+    padding: 40px 0;
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: rgba(236, 235, 230, 0.28);
+    border: 1px dashed rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
+}
+
+.board-locked.row {
+    margin: 6px 0 12px;
+    padding: 16px 0;
+}
+
+/* 纸卡 */
+.board-card {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 12px;
+    text-align: left;
+    background: #f4f0e6;
+    color: #1b1c1e;
+    border: none;
+    border-radius: 2px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.board-card.sealed {
+    background: repeating-linear-gradient(135deg, #b9b6ae 0 10px, #c3c0b8 10px 20px);
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.board-card-id {
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.board-card b {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.board-card-mark {
+    margin-top: auto;
+    font-size: 9px;
+    color: rgba(0, 0, 0, 0.4);
+}
+
+.board-pin {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff8b7a, #a3271c 70%);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* 竖屏：折成三排 */
+.board-rows {
+    height: 100%;
+    overflow-y: auto;
+    padding: 10px 12px 20px;
+}
+
+.board-row {
+    margin-bottom: 14px;
+}
+
+.board-rowhead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.board-rowhead b {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+}
+
+.board-rowhead span {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: rgba(236, 235, 230, 0.45);
+}
+
+.board-strip {
+    display: flex;
+    gap: 8px;
+    padding: 8px 0;
+    overflow-x: auto;
+}
+
+.board-mini {
+    flex: 0 0 auto;
+    width: 88px;
+    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 8px;
+    text-align: left;
+    background: #f4f0e6;
+    color: #1b1c1e;
+    border: none;
+    border-radius: 2px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+}
+
+.board-mini.sealed {
+    background: repeating-linear-gradient(135deg, #b9b6ae 0 8px, #c3c0b8 8px 16px);
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.board-mini span {
+    font-size: 8px;
+    letter-spacing: 0.14em;
+    opacity: 0.6;
+}
+
+.board-mini b {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.board-empty {
+    font-size: 10px;
+    color: rgba(236, 235, 230, 0.35);
+    padding: 18px 2px;
+}
+
+.board-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 14px;
+    font-size: 9.5px;
+    color: rgba(236, 235, 230, 0.45);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.board-dbg {
+    letter-spacing: 0.1em;
+    opacity: 0.7;
+}

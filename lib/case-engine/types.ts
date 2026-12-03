@@ -264,6 +264,48 @@ export interface CaseMaterial {
     declinedAt?: number;
 }
 
+/** 板上五个槽（AI 只吐这个，永不吐坐标） */
+export type BoardSlot = "intake" | "reading" | "conclusion" | "shared" | "archive";
+
+export interface BoardCard {
+    evidenceId: string;
+    /** 这份在谁手上 */
+    owner: CaseIdentity;
+    slot: BoardSlot;
+    /** 同一槽内的叠放次序 */
+    order: number;
+    /** 手动拖过的位移（有就不被规则覆盖） */
+    dx?: number;
+    dy?: number;
+}
+
+export interface BoardLink {
+    from: string;
+    to: string;
+    kind: "same-source" | "manual" | "ai-suggested";
+}
+
+export interface BoardTheme {
+    /** 1 夜班 / 2 现场 / 3 简报 / 4 暗房 */
+    preset: 1 | 2 | 3 | 4;
+    pin: "red" | "black" | "silver" | "amber";
+    line: "crimson" | "white" | "yellow";
+}
+
+/** 一块板 = 一个案子；结案上架（shelved），以后还能抽回来接着钉 */
+export interface CaseBoard {
+    id: string;
+    caseId: string;
+    status: "active" | "shelved";
+    theme: BoardTheme;
+    cards: BoardCard[];
+    links: BoardLink[];
+    /** 已向玩家公开的人（单向遮盖：只挡玩家这一侧） */
+    revealed: CaseIdentity[];
+    createdAt: number;
+    shelvedAt?: number;
+}
+
 export type CaseSessionStatus = "active" | "filed" | "noted" | "void";
 
 export interface CaseSession {
@@ -278,6 +320,8 @@ export interface CaseSession {
     checkedIds: string[];
     /** evidenceId → 材料走到哪一步（没有＝还没递到她手上） */
     materials: Record<string, CaseMaterial>;
+    /** 证据板（没写＝还没开板，进板时自动补一块） */
+    board?: CaseBoard;
     /** 剩余庭间分钟；null＝本幕不计时 */
     minutesLeft: number | null;
     observations: CaseObservation[];

@@ -94,6 +94,7 @@ function normalize(raw: unknown): CaseSession | null {
         access: s.access && typeof s.access === "object" ? s.access : {},
         checkedIds: Array.isArray(s.checkedIds) ? s.checkedIds : [],
         materials: normalizeMaterials(s),
+        board: s.board && typeof s.board === "object" ? s.board : undefined,
         minutesLeft: typeof s.minutesLeft === "number" ? s.minutesLeft : null,
         observations: Array.isArray(s.observations) ? s.observations : [],
         comms: Array.isArray(s.comms) ? s.comms : [],

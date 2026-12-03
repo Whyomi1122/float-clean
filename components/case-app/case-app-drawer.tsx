@@ -11,6 +11,7 @@ import "@/components/paper-studio/paper-studio.css";
 import { Toggle } from "@/components/ui/form";
 import { CASES } from "@/lib/case-engine/cases";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
+import { EvidenceBoard } from "./evidence-board";
 import {
     accessOf,
     acceptMaterial,
@@ -95,6 +96,7 @@ export function CaseAppDrawer(props: {
     const [draftText, setDraftText] = useState("");
     // 中视图：第一次打开材料默认留白的纸，按键才放大
     const [viewer, setViewer] = useState<{ evId: string; zoom: boolean } | null>(null);
+    const [boardOpen, setBoardOpen] = useState(false);
     const [ending, setEnding] = useState<{ title: string; text: string } | null>(null);
 
     const pkg: CasePackage | null = useMemo(
@@ -450,6 +452,12 @@ export function CaseAppDrawer(props: {
 
                         <div className="body">
                             {screen === "home" && (
+                                <button type="button" className="row" onClick={() => setBoardOpen(true)}>
+                                    <span>证据板</span>
+                                    <b>三个人的桌面 ›</b>
+                                </button>
+                            )}
+                            {screen === "home" && (
                                 <HomeBody
                                     pkg={pkg}
                                     session={session}
@@ -636,6 +644,20 @@ export function CaseAppDrawer(props: {
                             )}
                         </div>
                     </>
+                )}
+
+                {boardOpen && pkg && session && (
+                    <EvidenceBoard
+                        pkg={pkg}
+                        session={session}
+                        identity="wolinyu"
+                        labels={{ wolinyu: "岳霖玉", pi: "皮韩宇", kim: "金成帝" }}
+                        onOpenCard={(id) => {
+                            setBoardOpen(false);
+                            openEvidence(id);
+                        }}
+                        onClose={() => setBoardOpen(false)}
+                    />
                 )}
 
                 {viewer && (() => {
