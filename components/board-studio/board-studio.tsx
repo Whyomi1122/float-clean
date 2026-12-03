@@ -39,7 +39,7 @@ export function BoardStudio() {
     const stageRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
-        setD(loadDesign());
+        setD({ ...loadDesign(), pin: "red", line: "crimson", light: "tl" });
     }, []);
 
     useEffect(() => {
@@ -87,8 +87,8 @@ export function BoardStudio() {
     const bg = boardColor(d.preset, d.opacity);
     const ink = boardInk(d.preset);
     const paper = paperColor(d.tint);
-    const line = lineColor(d.line);
-    const pin = pinColor(d.pin);
+    const line = lineColor("crimson");
+    const pin = pinColor("red");
 
     const shadow = useMemo(
         () => `0 ${Math.round(6 + d.shadow * 18)}px ${Math.round(10 + d.shadow * 26)}px rgba(0,0,0,${0.25 + d.shadow * 0.4})`,
