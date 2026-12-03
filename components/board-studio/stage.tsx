@@ -30,8 +30,7 @@ const CARD_H = 150;
 const COL_X: Record<CaseIdentity, number> = { wolinyu: 16, pi: 264, kim: 512 };
 const SHARED_X = 762;
 const SLOT_Y: Record<string, number> = { intake: 56, reading: 236, conclusion: 416 };
-const NAMES: Record<CaseIdentity | "you", string> = { you: "我", wolinyu: "岳霖玉", pi: "皮韩宇", kim: "金成帝" };
-const AUTHORS: Array<CaseIdentity | "you"> = ["you", "wolinyu", "pi", "kim"];
+const NAMES: Record<CaseIdentity | "you", string> = { you: "我", wolinyu: "我", pi: "皮韩宇", kim: "金成帝" };
 
 type Slot = "intake" | "reading" | "conclusion";
 
@@ -106,7 +105,6 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [reader, setReader] = useState<string | null>(null);
     const [menu, setMenu] = useState<Menu | null>(null);
     const [draft, setDraft] = useState("");
-    const [author, setAuthor] = useState<CaseIdentity | "you">("you");
     const [scale, setScale] = useState(0.8);
     const [dragKey, setDragKey] = useState<string | null>(null);
 
@@ -213,7 +211,6 @@ export function BoardStage(props: { design: BoardDesign }) {
         const label = line?.labels.find((l) => l.id === labelId);
         if (!line || !label) return;
         setDraft(label.text.replace("\n", ""));
-        setAuthor(label.author);
         setMenu({ kind: "label", id: labelId, lineId, x: ax + 12, y: ay + 12 });
     };
 
@@ -221,7 +218,7 @@ export function BoardStage(props: { design: BoardDesign }) {
         if (menu?.kind !== "line") return;
         const { text } = normalizeLabel(draft);
         if (!text) return;
-        setLines((prev) => prev.map((l) => (l.id === menu.id ? addLabel(l, draft, author) : l)));
+        setLines((prev) => prev.map((l) => (l.id === menu.id ? addLabel(l, draft, "you") : l)));
         setDraft("");
         setMenu(null);
     };
@@ -233,7 +230,7 @@ export function BoardStage(props: { design: BoardDesign }) {
         setLines((prev) =>
             prev.map((l) =>
                 l.id === menu.lineId
-                    ? { ...l, labels: l.labels.map((lb) => (lb.id === menu.id ? { ...lb, text, author } : lb)) }
+                    ? { ...l, labels: l.labels.map((lb) => (lb.id === menu.id ? { ...lb, text } : lb)) }
                     : l,
             ),
         );
@@ -409,13 +406,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 <>
                                     <b>{lines.find((l) => l.id === menu.id)?.members.length} 份材料</b>
                                     <input className="bst-input" autoFocus value={draft} maxLength={20} placeholder="6 字一行" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveNewLabel()} />
-                                    <div className="bst-auths">
-                                        {AUTHORS.map((a) => (
-                                            <button key={a} type="button" className={`bst-auth${author === a ? " on" : ""}`} style={{ background: LABEL_BG[LABEL_COLOR_OF[a]] }} onClick={() => setAuthor(a)}>
-                                                {NAMES[a]}
-                                            </button>
-                                        ))}
-                                    </div>
                                     <div className="bst-menu-row">
                                         <button type="button" onClick={saveNewLabel}>
                                             贴标签
@@ -430,13 +420,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                             {menu.kind === "label" && (
                                 <>
                                     <input className="bst-input" autoFocus value={draft} maxLength={20} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveEditLabel()} />
-                                    <div className="bst-auths">
-                                        {AUTHORS.map((a) => (
-                                            <button key={a} type="button" className={`bst-auth${author === a ? " on" : ""}`} style={{ background: LABEL_BG[LABEL_COLOR_OF[a]] }} onClick={() => setAuthor(a)}>
-                                                {NAMES[a]}
-                                            </button>
-                                        ))}
-                                    </div>
                                     <div className="bst-menu-row">
                                         <button type="button" onClick={saveEditLabel}>
                                             改好
@@ -480,16 +463,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                                             {merged[rc.evidenceId] ? "撤出共识" : "并入共识"}
                                         </button>
                                     )}
-                                    <button
-                                        type="button"
-                                        className="ghost"
-                                        onClick={() => {
-                                            setReader(null);
-                                            setSelCard(null);
-                                        }}
-                                    >
-                                        合上
-                                    </button>
                                 </div>
                             </div>
                         </div>
