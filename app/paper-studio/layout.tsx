@@ -14,5 +14,12 @@ export const metadata = {
 };
 
 export default function PaperStudioLayout({ children }: { children: ReactNode }) {
-    return <>{children}</>;
+    return (
+        <>
+            {children}
+            <a className="ps-board-link" href="/board-studio">
+                板面 ›
+            </a>
+        </>
+    );
 }
