@@ -16,8 +16,6 @@ import {
     saveDesign,
     type BoardDesign,
     type BoardPresetId,
-    type LineId,
-    type PinId,
 } from "@/lib/board-design";
 import "./board-studio.css";
 
@@ -115,9 +113,6 @@ export function BoardStudio() {
                 <Row label="底不透明度" value={`${Math.round(d.opacity * 100)}%`}>
                     <input type="range" min={0.55} max={0.98} step={0.01} value={d.opacity} onChange={(e) => patch({ opacity: Number(e.target.value) })} />
                 </Row>
-                <Row label="背景模糊" value={`${d.blur}`}>
-                    <input type="range" min={0} max={14} step={1} value={d.blur} onChange={(e) => patch({ blur: Number(e.target.value) })} />
-                </Row>
                 <Row label="投影强度" value={`${Math.round(d.shadow * 100)}%`}>
                     <input type="range" min={0} max={1} step={0.05} value={d.shadow} onChange={(e) => patch({ shadow: Number(e.target.value) })} />
                 </Row>
@@ -127,45 +122,8 @@ export function BoardStudio() {
                 <Row label="纸的倾斜" value={`${d.tilt.toFixed(1)}°`}>
                     <input type="range" min={0} max={2.5} step={0.1} value={d.tilt} onChange={(e) => patch({ tilt: Number(e.target.value) })} />
                 </Row>
-                <Row label="划痕颗粒" value={`${Math.round(d.grain * 100)}%`}>
-                    <input type="range" min={0} max={1} step={0.02} value={d.grain} onChange={(e) => patch({ grain: Number(e.target.value) })} />
-                </Row>
 
-                <div className="bs-line">
-                    <span>图钉</span>
-                    <div className="bs-opts">
-                        {(["red", "black", "silver", "amber"] as PinId[]).map((p) => (
-                            <button key={p} type="button" className={d.pin === p ? "on" : ""} onClick={() => patch({ pin: p })}>
-                                <i style={{ background: pinColor(p) }} />
-                                {{ red: "红", black: "黑", silver: "银", amber: "黄" }[p]}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="bs-line">
-                    <span>线的颜色</span>
-                    <div className="bs-opts">
-                        {(["crimson", "white", "yellow"] as LineId[]).map((l) => (
-                            <button key={l} type="button" className={d.line === l ? "on" : ""} onClick={() => patch({ line: l })}>
-                                <i style={{ background: lineColor(l) }} />
-                                {{ crimson: "暗红", white: "白", yellow: "黄" }[l]}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="bs-line">
-                    <span>光源</span>
-                    <div className="bs-opts">
-                        <button type="button" className={d.light === "tl" ? "on" : ""} onClick={() => patch({ light: "tl" })}>
-                            左上
-                        </button>
-                        <button type="button" className={d.light === "tr" ? "on" : ""} onClick={() => patch({ light: "tr" })}>
-                            右上
-                        </button>
-                    </div>
-                </div>
+                <p className="bs-locked">固定：图钉暗红 · 线暗红 · 光左上 · 模糊跟款 · 划痕一档</p>
 
                 <div className="bs-actions">
                     <button type="button" className={`bs-save${dirty ? " dirty" : ""}`} onClick={doSave}>
