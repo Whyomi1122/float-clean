@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Viewport } from "next";
 
 import "@/components/paper-studio/paper-studio.css";
+import { BoardOverlay } from "@/components/board-studio/board-overlay";
 
 export const viewport: Viewport = {
     themeColor: "#eef1f4",
@@ -17,9 +18,7 @@ export default function PaperStudioLayout({ children }: { children: ReactNode })
     return (
         <>
             {children}
-            <a className="ps-board-link" href="/board-studio">
-                板面 ›
-            </a>
+            <BoardOverlay />
         </>
     );
 }

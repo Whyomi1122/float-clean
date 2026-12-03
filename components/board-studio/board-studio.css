@@ -333,3 +333,326 @@
     border: 1px dashed rgba(255, 255, 255, 0.12);
     border-radius: 4px;
 }
+
+/* ---------- 浮层：板面嵌在制版台里 ---------- */
+.board-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: #0d0e10;
+}
+
+.bs-left-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.bs-close {
+    padding: 4px 10px;
+    font-size: 11px;
+    color: rgba(232, 230, 225, 0.7);
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.bs-locked {
+    margin: 10px 0 0;
+    font-size: 10.5px;
+    line-height: 1.7;
+    color: rgba(232, 230, 225, 0.35);
+}
+
+/* ---------- 板本体（电脑端与手机端共用） ---------- */
+.bst-wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.bst-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bst-bar b {
+    font-size: 13px;
+    letter-spacing: 0.1em;
+}
+
+.bst-bar span {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: rgba(232, 230, 225, 0.45);
+}
+
+.bst-organize {
+    margin-left: auto;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: #12140f;
+    background: #d9d3c4;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.bst-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.bst-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+    overflow: hidden;
+}
+
+.bst-colhead {
+    position: absolute;
+    top: 20px;
+    z-index: 3;
+}
+
+.bst-colhead b {
+    font-size: 13px;
+    letter-spacing: 0.16em;
+    opacity: 0.6;
+}
+
+.bst-colhead.shared b {
+    opacity: 0.45;
+}
+
+.bst-thread {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.bst-hit {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.bst-card {
+    position: absolute;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 10px;
+    color: #1b1c1e;
+    border-radius: 2px;
+    overflow: hidden;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    transition: opacity 0.15s ease;
+}
+
+.bst-card.dim {
+    opacity: 0.3;
+}
+
+.bst-card.sib {
+    z-index: 6;
+    outline: 2px solid rgba(217, 195, 149, 0.9);
+    outline-offset: 2px;
+}
+
+.bst-card.gone {
+    opacity: 0.5;
+    filter: grayscale(0.4);
+}
+
+.bst-card.drag {
+    z-index: 7;
+    cursor: grabbing;
+}
+
+.bst-card.consensus {
+    z-index: 5;
+    border-left: 2px solid rgba(158, 52, 44, 0.9);
+}
+
+.bst-card-id {
+    font-size: 8.5px;
+    letter-spacing: 0.2em;
+    opacity: 0.45;
+}
+
+.bst-card b {
+    font-size: 11px;
+    line-height: 1.45;
+    font-weight: 600;
+}
+
+.bst-card-owner {
+    margin-top: auto;
+    font-size: 8.5px;
+    opacity: 0.42;
+}
+
+.bst-ctag {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    font-size: 8px;
+    padding: 1px 4px;
+    color: #f0ece0;
+    background: rgba(70, 40, 36, 0.85);
+    border-radius: 2px;
+}
+
+.bst-pins {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+}
+
+.bst-pin {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+}
+
+/* 标签：宽度随字变，沿束向下错开，永不重叠 */
+.bst-labels {
+    position: absolute;
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.bst-label {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 1px;
+    width: max-content;
+    max-width: 104px;
+    padding: 4px 7px;
+    text-align: left;
+    font-size: 10.5px;
+    line-height: 1.32;
+    letter-spacing: 0.02em;
+    border: none;
+    border-radius: 1px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    cursor: text;
+}
+
+.bst-label span {
+    display: block;
+    white-space: nowrap;
+}
+
+.bst-label.more {
+    color: rgba(240, 236, 224, 0.9);
+    background: rgba(30, 30, 32, 0.82);
+    text-align: center;
+    font-size: 9.5px;
+    width: auto;
+    cursor: pointer;
+}
+
+/* 就地菜单：在大鼠标旁边弹出来 */
+.bst-menu {
+    position: absolute;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 168px;
+    padding: 8px 9px;
+    color: #ecebe6;
+    background: rgba(18, 19, 21, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+.bst-menu b {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+.bst-menu-note {
+    font-size: 10px;
+    color: rgba(236, 235, 230, 0.45);
+}
+
+.bst-menu button {
+    padding: 4px 9px;
+    font-size: 11px;
+    color: #12140f;
+    background: #d9d3c4;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.bst-menu button.ghost {
+    color: rgba(236, 235, 230, 0.7);
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.bst-menu-row {
+    display: flex;
+    gap: 6px;
+}
+
+.bst-menu-row button {
+    flex: 1;
+}
+
+.bst-input {
+    width: 100%;
+    padding: 4px 6px;
+    font-size: 11px;
+    color: #ecebe6;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 3px;
+    outline: none;
+}
+
+.bst-auths {
+    display: flex;
+    gap: 4px;
+}
+
+.bst-auth {
+    flex: 1;
+    padding: 3px 4px;
+    font-size: 9.5px;
+    color: #20211f;
+    border: 1px solid transparent;
+    border-radius: 1px;
+    cursor: pointer;
+    opacity: 0.6;
+}
+
+.bst-auth.on {
+    opacity: 1;
+    border-color: #f0ece0;
+}
