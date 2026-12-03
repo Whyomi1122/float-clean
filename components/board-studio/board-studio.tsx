@@ -136,6 +136,7 @@ export function BoardStudio() {
 
                 <div className="bs-foot">
                     <a href="/paper-studio">‹ 回制版台</a>
+                    <a href="/board-demo">可点原型 ›</a>
                     <span className={dirty ? "dirty" : ""}>
                         {dirty ? "有改动未保存" : savedAt ? `已存本地 · ${savedAt}` : "已存本地"}
                     </span>
