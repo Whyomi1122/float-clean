@@ -817,3 +817,31 @@
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.16);
 }
+
+/* ---- 2026-12-03：纸的比例、真纸缩略自适应、斜纹封条（复刻手机上那套） ---- */
+.bst-paper-scale {
+    width: 100%;
+    transform: none;
+    transform-origin: top left;
+}
+
+.bst-paper-scale .ps-sheet {
+    width: 100%;
+}
+
+.bst-card.sealed {
+    background: repeating-linear-gradient(135deg, #b9b6ae 0 10px, #c3c0b8 10px 20px);
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.bst-card.sealed .bst-card-id,
+.bst-card.sealed .bst-card-owner {
+    color: rgba(0, 0, 0, 0.4);
+}
+
+/* 并进共识的原件：压到底、不复制、去掉角标 */
+.bst-card.gone {
+    opacity: 0.34;
+    filter: grayscale(0.5);
+    z-index: 2;
+}

@@ -26,10 +26,10 @@ import type { CaseIdentity } from "@/lib/case-engine/types";
 const W = 1000;
 const H = 640;
 const CARD_W = 120;
-const CARD_H = 150;
+const CARD_H = 170;
 const COL_X: Record<CaseIdentity, number> = { wolinyu: 16, pi: 264, kim: 512 };
 const SHARED_X = 762;
-const SLOT_Y: Record<string, number> = { intake: 56, reading: 236, conclusion: 416 };
+const SLOT_Y: Record<string, number> = { intake: 56, reading: 246, conclusion: 436 };
 const NAMES: Record<CaseIdentity | "you", string> = { you: "我", wolinyu: "我", pi: "皮韩宇", kim: "金成帝" };
 
 type Slot = "intake" | "reading" | "conclusion";
@@ -176,7 +176,7 @@ export function BoardStage(props: { design: BoardDesign }) {
     const consensus = mergedEvs.map((ev, i) => ({
         ev,
         title: cards.find((c) => c.evidenceId === ev)?.title ?? "",
-        y: SLOT_Y.intake + i * 34,
+        y: SLOT_Y.intake + i * 48,
     }));
 
     const selCardObj = selCard ? cardByKey[selCard] : undefined;
@@ -317,7 +317,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                     {cards.map((c) => (
                         <div
                             key={c.key}
-                            className={["bst-card", selCard ? (groupKeys.has(c.key) ? "sib" : "dim") : "", merged[c.evidenceId] ? "gone" : "", dragKey === c.key ? "drag" : ""].join(" ")}
+                            className={["bst-card", c.slot === "intake" ? "sealed" : "", selCard ? (groupKeys.has(c.key) ? "sib" : "dim") : "", merged[c.evidenceId] ? "gone" : "", dragKey === c.key ? "drag" : ""].join(" ")}
                             onPointerDown={(e) => {
                                 dragRef.current = { key: c.key, sx: e.clientX, sy: e.clientY, ox: c.x, oy: c.y, moved: false };
                                 setDragKey(c.key);
@@ -328,9 +328,9 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 top: c.y,
                                 width: CARD_W,
                                 height: CARD_H,
-                                background: paper,
+                                background: c.slot === "intake" ? undefined : paper,
                                 boxShadow: shadow,
-                                transform: `rotate(${c.slot === "reading" ? 1.2 : 0}deg)`,
+                                transform: `rotate(${c.slot === "reading" ? design.tilt : 0}deg)`,
                             }}
                         >
                             {c.slot === "intake" ? (
@@ -353,15 +353,25 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     <span className="bst-card-owner">{NAMES[c.owner]}</span>
                                 </>
                             )}
-                            {merged[c.evidenceId] && <span className="bst-ctag">→ 共识</span>}
                         </div>
                     ))}
 
                     {consensus.map((cs) => (
                         <div key={`cs-${cs.ev}`} className="bst-card consensus" style={{ left: SHARED_X, top: cs.y, width: CARD_W, height: CARD_H, background: paper, boxShadow: shadow }}>
-                            <span className="bst-card-id">{cs.ev}</span>
-                            <b>{cs.title}</b>
-                            <span className="bst-card-owner">共识</span>
+                            {EV_BY_ID[cs.ev]?.paper ? (
+                                <div className="bst-paper-wrap">
+                                    <div className="bst-paper-scale">
+                                        <PaperSheet doc={EV_BY_ID[cs.ev].paper!} />
+                                    </div>
+                                    <span className="bst-paper-owner">共识</span>
+                                </div>
+                            ) : (
+                                <>
+                                    <span className="bst-card-id">{cs.ev}</span>
+                                    <b>{cs.title}</b>
+                                    <span className="bst-card-owner">共识</span>
+                                </>
+                            )}
                         </div>
                     ))}
 
