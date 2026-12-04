@@ -192,17 +192,19 @@ export function BoardStage(props: { design: BoardDesign }) {
 
     const lineGeom = useMemo(
         () =>
-            lines.map((line) => {
-                const ms = line.members.map((k) => cardByKey[k]).filter(Boolean) as StageCard[];
-                const anchor = ms.length
-                    ? {
-                          x: ms.reduce((s, c) => s + c.x + cardSize(c.evidenceId).w / 2, 0) / ms.length,
-                          y: ms.reduce((s, c) => s + c.y + cardSize(c.evidenceId).h / 2, 0) / ms.length,
-                      }
-                    : { x: 0, y: 0 };
-                return { line, ms, anchor };
-            }),
-        [lines, cardByKey],
+            lines
+                .map((line) => {
+                    const ms = line.members.map((k) => cardByKey[k]).filter(Boolean) as StageCard[];
+                    const anchor = ms.length
+                        ? {
+                              x: ms.reduce((s, c) => s + c.x + cardSize(c.evidenceId).w / 2, 0) / ms.length,
+                              y: ms.reduce((s, c) => s + c.y + cardSize(c.evidenceId).h / 2, 0) / ms.length,
+                          }
+                        : { x: 0, y: 0 };
+                    return { line, ms, anchor };
+                })
+                .filter((g) => g.ms.some((c) => !merged[c.evidenceId])),
+        [lines, cardByKey, merged],
     );
 
     const hiddenEvs = Object.keys(merged).filter((k) => merged[k]);
@@ -283,6 +285,10 @@ export function BoardStage(props: { design: BoardDesign }) {
 
     const toggleMerge = (ev: string) => {
         setMerged((prev) => ({ ...prev, [ev]: !prev[ev] }));
+        // 并入共识：原来拉在这几张上的线自动删除
+        if (!merged[ev]) {
+            setLines((prev) => prev.filter((l) => !l.members.every((k) => cardByKey[k]?.evidenceId === ev)));
+        }
         setMenu(null);
     };
 
@@ -409,21 +415,43 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 );
                             }),
                         )}
-                        {/* 不再画结节；线本身可点开菜单 */}
+                        {lineGeom.map(({ line, anchor }) => (
+                            <g key={`n-${line.id}`} className="bst-junction">
+                                <circle cx={anchor.x} cy={anchor.y} r={7.5} fill="rgba(0,0,0,0.35)" />
+                                <circle cx={anchor.x} cy={anchor.y} r={5.6} fill="#2a1416" />
+                                <circle cx={anchor.x} cy={anchor.y} r={5.6} fill="none" stroke="rgba(255,255,255,0.32)" strokeWidth={0.8} />
+                                <circle cx={anchor.x - 1.6} cy={anchor.y - 1.8} r={1.7} fill="rgba(255,255,255,0.55)" />
+                                <circle cx={anchor.x} cy={anchor.y} r={15} fill="transparent" style={{ cursor: "pointer" }} onClick={() => openLine(line.id, anchor.x, anchor.y)} />
+                            </g>
+                        ))}
                     </svg>
 
                     {consensus.map((cs) => {
                         const s = cardSize(cs.ev);
+                        const srcs = cards.filter((c) => c.evidenceId === cs.ev);
                         return (
-                            <div
-                                key={`cs-${cs.ev}`}
-                                className="bst-card consensus"
-                                style={{ left: SHARED_X, top: cs.y, width: s.w, height: s.h, background: paper, boxShadow: shadow }}
-                            >
-                                <span className="bst-card-id">{cs.ev}</span>
-                                <b>{cs.title}</b>
-                                <span className="bst-card-owner">共识</span>
-                                <i className="bst-pin" style={{ left: s.w - 22, top: 5, background: pin }} />
+                            <div key={`cs-${cs.ev}`} className="bst-consensus-block" style={{ left: SHARED_X, top: cs.y }}>
+                                <div className="bst-card consensus" style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow }}>
+                                    <span className="bst-card-id">{cs.ev}</span>
+                                    <b>{cs.title}</b>
+                                    <span className="bst-card-owner">共识</span>
+                                    <i className="bst-pin" style={{ left: s.w - 22, top: 5, background: pin }} />
+                                </div>
+                                <div className="bst-branches">
+                                    {srcs.map((c) => (
+                                        <button
+                                            key={`br-${c.key}`}
+                                            type="button"
+                                            className="bst-branch"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setReader(c.key);
+                                            }}
+                                        >
+                                            {NAMES[c.owner]}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
                         );
                     })}
@@ -488,7 +516,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                     )}
                 </div>
 
-                {hiddenEvs.length > 0 && (
+                {false && hiddenEvs.length > 0 && (
                     <div className="bst-hidden">
                         <button type="button" onClick={() => setShowHidden((v) => !v)}>
                             已隐藏 {hiddenEvs.length}
