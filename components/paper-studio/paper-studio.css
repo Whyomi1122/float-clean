@@ -1102,3 +1102,236 @@
 .ps-board-link:hover {
     background: #fff;
 }
+
+/* ================= 实物（截图 / 封面 / 剪报 / 便签 / 证件） ================= */
+
+/* 监控截图：16:9 深灰画面 */
+.ps-sheet.ps-cctv {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 2px;
+    background:
+        radial-gradient(120% 90% at 50% 118%, rgba(126, 138, 150, 0.34), transparent 62%),
+        linear-gradient(162deg, #272c32 0%, #171b20 55%, #101315 100%);
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.6), 0 8px 22px rgba(0, 0, 0, 0.35);
+    font-family: var(--ps-mono);
+}
+
+.ps-sheet.ps-cctv::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.032) 0 2px, transparent 2px 7px);
+    mix-blend-mode: screen;
+}
+
+.ps-cctv-fig {
+    position: absolute;
+    left: 52%;
+    top: 26%;
+    width: 34px;
+    height: 52px;
+    border-radius: 46% 46% 34% 34%;
+    background: radial-gradient(ellipse at 50% 30%, rgba(10, 12, 14, 0.92), rgba(10, 12, 14, 0.4) 70%, transparent 78%);
+    filter: blur(1.4px);
+    transform: rotate(-6deg) scale(1.9);
+    transform-origin: center;
+}
+
+.ps-cctv-fig::before {
+    content: "";
+    position: absolute;
+    left: 9px;
+    top: -12px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, rgba(8, 10, 12, 0.95), rgba(8, 10, 12, 0.35) 72%, transparent 80%);
+}
+
+.ps-cctv-cam,
+.ps-cctv-tc,
+.ps-cctv-bar {
+    position: absolute;
+    z-index: 2;
+    font-family: var(--ps-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: rgba(234, 240, 246, 0.86);
+    text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+}
+
+.ps-cctv-cam {
+    left: 12px;
+    top: 10px;
+}
+
+.ps-cctv-tc {
+    right: 12px;
+    bottom: 10px;
+}
+
+.ps-cctv-bar {
+    left: 12px;
+    bottom: 10px;
+    font-size: 10px;
+    opacity: 0.55;
+}
+
+/* 录像封面：竖版黑底 */
+.ps-sheet.ps-video {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    padding: 14px 13px 12px;
+    border-radius: 2px;
+    background: linear-gradient(170deg, #1b1d21 0%, #101114 60%, #0b0c0e 100%);
+    color: #e8e5dd;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    font-family: var(--ps-mono);
+}
+
+.ps-video-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: rgba(232, 229, 221, 0.55);
+}
+
+.ps-video-band {
+    padding: 9px 0 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ps-video-band h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: 0.06em;
+}
+
+.ps-video-band p {
+    margin: 4px 0 0;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: rgba(232, 229, 221, 0.5);
+}
+
+.ps-video-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 10px;
+}
+
+.ps-video-meta > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px dotted rgba(255, 255, 255, 0.12);
+    padding-bottom: 3px;
+}
+
+.ps-video-meta span {
+    color: rgba(232, 229, 221, 0.45);
+}
+
+.ps-video-foot {
+    margin-top: auto;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: rgba(232, 229, 221, 0.4);
+}
+
+/* 剪报：灰底双栏 */
+.ps-sheet.ps-kind-general_clipping {
+    --ps-bg: #eceae4;
+    --ps-ink: #23262a;
+    --ps-rule: rgba(35, 38, 42, 0.2);
+    font-family: var(--ps-serif);
+}
+
+.ps-sheet.ps-kind-general_clipping .ps-blocks {
+    column-count: 2;
+    column-gap: 14px;
+    column-rule: 1px solid var(--ps-rule);
+}
+
+.ps-sheet.ps-kind-general_clipping .ps-title {
+    font-size: 20px;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-indent: 0;
+    border-bottom: 2px solid var(--ps-ink);
+    padding-bottom: 6px;
+}
+
+.ps-sheet.ps-kind-general_clipping .ps-blocks .ps-p {
+    font-size: 10.5px;
+    line-height: 1.7;
+    text-indent: 1.1em;
+}
+
+/* 便签：方纸、微黄 */
+.ps-sheet.ps-kind-general_sticky {
+    --ps-bg: #f6efb8;
+    --ps-ink: #2d2a1e;
+    --ps-ink-2: #6b6550;
+    --ps-ink-3: #8f8871;
+    --ps-rule: rgba(45, 42, 30, 0.16);
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    padding: 12px 11px;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3), 0 1px 0 rgba(255, 255, 255, 0.5) inset;
+    transform: rotate(-0.6deg);
+}
+
+.ps-sheet.ps-kind-general_sticky .ps-title {
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    text-align: left;
+    text-indent: 0;
+}
+
+.ps-sheet.ps-kind-general_sticky .ps-blocks .ps-p {
+    font-size: 10.5px;
+    line-height: 1.72;
+}
+
+.ps-sheet.ps-kind-general_sticky .ps-head,
+.ps-sheet.ps-kind-general_sticky .ps-foot,
+.ps-sheet.ps-kind-general_sticky .ps-signs {
+    display: none;
+}
+
+/* 证件 */
+.ps-sheet.ps-kind-general_id {
+    --ps-bg: #f2f0ea;
+    --ps-rule: rgba(30, 34, 38, 0.26);
+}
+
+.ps-sheet.ps-kind-general_id .ps-title {
+    font-size: 16px;
+    letter-spacing: 0.16em;
+    border-bottom: 1px solid var(--ps-rule);
+    padding-bottom: 6px;
+}
+
+.ps-sheet.ps-kind-general_id .ps-meta-row dd {
+    font-family: var(--ps-mono);
+    letter-spacing: 0.04em;
+}
