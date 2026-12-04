@@ -1,8 +1,5 @@
 // components/board-studio/stage.tsx
-// 板面里的那块真板（电脑端与手机端同一套）。
-// 线：全是实线、穿纸而过（不绕边、不加细线）。
-// 标签：你写的就一定是你的色；角色标签由剧情 AI 写。
-// 并入共识：原件收进「已隐藏」，可拿出来；共识带不复制。
+// 板面。本轮：线浮在纸上面；卡片尺寸由「纸的种类」推导；板子尺寸固定不动。
 
 "use client";
 
@@ -19,33 +16,31 @@ import {
     clamp,
     labelStack,
     normalizeLabel,
-    organize,
     removeLabel,
     type BoardLine,
 } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
 
+/** 板子尺寸：固定，不动 */
+const W = 1000;
+const H = 640;
+const COL_X: Record<CaseIdentity, number> = { wolinyu: 16, pi: 264, kim: 512 };
+const SHARED_X = 762;
+const SLOT_Y: Record<string, number> = { intake: 44, reading: 228, conclusion: 424 };
 const NAMES: Record<CaseIdentity | "you", string> = { you: "我", wolinyu: "我", pi: "皮韩宇", kim: "金成帝" };
-const SHARED = 462; // 纸的真实排版宽度（缩略只缩尺寸，不改字号）
+
+/** 不同种类的纸，尺寸不同（宽分档，高 = 宽 × 比例） */
+const SIZE_BY_KIND: Record<string, { w: number; ratio: number }> = {
+    photo: { w: 104, ratio: 0.78 },
+    general_sticky: { w: 88, ratio: 1 },
+    general_clipping: { w: 96, ratio: 1.2 },
+    general_id: { w: 96, ratio: 1.24 },
+    general_note: { w: 100, ratio: 1.32 },
+    table: { w: 108, ratio: 1.3 },
+};
+const DEFAULT_SIZE = { w: 100, ratio: 1.414 };
 
 type Slot = "intake" | "reading" | "conclusion";
-type SizeKey = "s" | "m" | "l";
-
-const SIZE: Record<SizeKey, { label: string; w: number }> = {
-    s: { label: "小", w: 104 },
-    m: { label: "中", w: 124 },
-    l: { label: "大", w: 148 },
-};
-
-function layout(size: SizeKey) {
-    const cw = SIZE[size].w;
-    const ch = Math.round(cw * 1.414);
-    const step = cw + 62;
-    const colX: Record<CaseIdentity, number> = { wolinyu: 18, pi: 18 + step, kim: 18 + step * 2 };
-    const sharedX = 18 + step * 3 + 26;
-    const slotY: Record<string, number> = { intake: 46, reading: 46 + ch + 24, conclusion: 46 + (ch + 24) * 2 };
-    return { cw, ch, colX, sharedX, slotY, W: sharedX + cw + 30, H: slotY.conclusion + ch + 44 };
-}
 
 export interface StageCard {
     key: string;
@@ -71,12 +66,20 @@ const INITIAL: Array<{ ev: string; title: string; owner: CaseIdentity; slot: Slo
     { ev: "E-05", title: "吴世理写字板照片", owner: "kim", slot: "intake" },
 ];
 
+/** 真材料：名字、编号、纸都从案件包取 */
 const CASE = CASES[0];
 const EV_BY_ID: Record<string, (typeof CASE.evidence)[number]> = {};
 for (const ev of CASE.evidence) EV_BY_ID[ev.id] = ev;
 
-function buildCards(size: SizeKey): StageCard[] {
-    const L = layout(size);
+/** 卡片尺寸：由纸的种类推导 */
+function cardSize(evidenceId: string): { w: number; h: number } {
+    const doc = EV_BY_ID[evidenceId]?.paper;
+    const key = doc ? (SIZE_BY_KIND[doc.kind] ? doc.kind : doc.layout) : undefined;
+    const s = (key && SIZE_BY_KIND[key]) || DEFAULT_SIZE;
+    return { w: s.w, h: Math.round(s.w * s.ratio) };
+}
+
+function buildCards(): StageCard[] {
     const counters: Record<string, number> = {};
     return INITIAL.map((it) => {
         const k = `${it.owner}:${it.slot}`;
@@ -88,8 +91,8 @@ function buildCards(size: SizeKey): StageCard[] {
             title: it.title,
             owner: it.owner,
             slot: it.slot,
-            x: L.colX[it.owner] + n * 10,
-            y: L.slotY[it.slot] + n * 12,
+            x: COL_X[it.owner] + n * 10,
+            y: SLOT_Y[it.slot] + n * 14,
         };
     });
 }
@@ -110,9 +113,7 @@ type Menu =
 
 export function BoardStage(props: { design: BoardDesign }) {
     const { design } = props;
-    const [size, setSize] = useState<SizeKey>("m");
-    const L = useMemo(() => layout(size), [size]);
-    const [cards, setCards] = useState<StageCard[]>(() => buildCards("m"));
+    const [cards, setCards] = useState<StageCard[]>(buildCards);
     const [lines, setLines] = useState<BoardLine[]>(INITIAL_LINES);
     const [merged, setMerged] = useState<Record<string, boolean>>({});
     const [selCard, setSelCard] = useState<string | null>(null);
@@ -131,12 +132,12 @@ export function BoardStage(props: { design: BoardDesign }) {
         const measure = () => {
             const r = stageRef.current?.getBoundingClientRect();
             if (!r) return;
-            setScale(Math.min(r.width / L.W, r.height / L.H));
+            setScale(Math.min(r.width / W, r.height / H));
         };
         measure();
         window.addEventListener("resize", measure);
         return () => window.removeEventListener("resize", measure);
-    }, [L.W, L.H]);
+    }, []);
 
     useEffect(() => {
         const move = (e: PointerEvent) => {
@@ -146,11 +147,16 @@ export function BoardStage(props: { design: BoardDesign }) {
             const dy = (e.clientY - d.sy) / scale;
             if (Math.abs(dx) > 3 || Math.abs(dy) > 3) d.moved = true;
             setCards((prev) =>
-                prev.map((c) =>
-                    c.key === d.key
-                        ? { ...c, x: clamp(d.ox + dx, -20, L.W - L.cw + 20), y: clamp(d.oy + dy, -10, L.H - L.ch + 10), pinned: true }
-                        : c,
-                ),
+                prev.map((c) => {
+                    if (c.key !== d.key) return c;
+                    const s = cardSize(c.evidenceId);
+                    return {
+                        ...c,
+                        x: clamp(d.ox + dx, -20, W - s.w + 20),
+                        y: clamp(d.oy + dy, -10, H - s.h + 10),
+                        pinned: true,
+                    };
+                }),
             );
         };
         const up = () => {
@@ -164,7 +170,7 @@ export function BoardStage(props: { design: BoardDesign }) {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", up);
         };
-    }, [scale, L.W, L.H, L.cw, L.ch]);
+    }, [scale]);
 
     const cardByKey = useMemo(() => {
         const m: Record<string, StageCard> = {};
@@ -172,30 +178,27 @@ export function BoardStage(props: { design: BoardDesign }) {
         return m;
     }, [cards]);
 
-    const visible = cards.filter((c) => !merged[c.evidenceId]);
-    const hiddenEvs = Object.keys(merged).filter((k) => merged[k]);
-
     const lineGeom = useMemo(
         () =>
             lines.map((line) => {
-                const ms = line.members
-                    .map((k) => cardByKey[k])
-                    .filter((c): c is StageCard => Boolean(c) && !merged[c.evidenceId]);
+                const ms = line.members.map((k) => cardByKey[k]).filter(Boolean) as StageCard[];
                 const anchor = ms.length
                     ? {
-                          x: ms.reduce((s, c) => s + c.x + L.cw / 2, 0) / ms.length,
-                          y: ms.reduce((s, c) => s + c.y + L.ch / 2, 0) / ms.length,
+                          x: ms.reduce((s, c) => s + c.x + cardSize(c.evidenceId).w / 2, 0) / ms.length,
+                          y: ms.reduce((s, c) => s + c.y + cardSize(c.evidenceId).h / 2, 0) / ms.length,
                       }
                     : { x: 0, y: 0 };
                 return { line, ms, anchor };
             }),
-        [lines, cardByKey, merged, L.cw, L.ch],
+        [lines, cardByKey],
     );
 
+    const hiddenEvs = Object.keys(merged).filter((k) => merged[k]);
+    const visible = cards.filter((c) => !merged[c.evidenceId]);
     const consensus = hiddenEvs.map((ev, i) => ({
         ev,
         title: cards.find((c) => c.evidenceId === ev)?.title ?? "",
-        y: L.slotY.intake + i * 48,
+        y: SLOT_Y.intake + i * 26,
     }));
 
     const selCardObj = selCard ? cardByKey[selCard] : undefined;
@@ -208,7 +211,6 @@ export function BoardStage(props: { design: BoardDesign }) {
     const stroke = lineColor("crimson");
     const pin = pinColor("red");
     const shadow = `0 ${Math.round(6 + design.shadow * 18)}px ${Math.round(10 + design.shadow * 26)}px rgba(0,0,0,${0.25 + design.shadow * 0.4})`;
-    const thumbScale = L.cw / SHARED;
 
     const openCard = (key: string) => {
         if (lastMoved.current) {
@@ -248,7 +250,9 @@ export function BoardStage(props: { design: BoardDesign }) {
         const { text } = normalizeLabel(draft);
         if (!text) return;
         setLines((prev) =>
-            prev.map((l) => (l.id === menu.lineId ? { ...l, labels: l.labels.map((lb) => (lb.id === menu.id ? { ...lb, text } : lb)) } : l)),
+            prev.map((l) =>
+                l.id === menu.lineId ? { ...l, labels: l.labels.map((lb) => (lb.id === menu.id ? { ...lb, text } : lb)) } : l,
+            ),
         );
         setMenu(null);
     };
@@ -270,26 +274,12 @@ export function BoardStage(props: { design: BoardDesign }) {
         setMenu(null);
     };
 
-    const changeSize = (k: SizeKey) => {
-        setSize(k);
-        const l2 = layout(k);
-        setCards((prev) => organize(prev, l2.colX, l2.slotY));
-    };
-
     return (
         <div className="bst-wrap">
             <div className="bst-bar">
                 <b>九号出口 · 无效点头</b>
                 <span>2027고합0147</span>
-                <div className="bst-sizes">
-                    <em>纸</em>
-                    {(Object.keys(SIZE) as SizeKey[]).map((k) => (
-                        <button key={k} type="button" className={size === k ? "on" : ""} onClick={() => changeSize(k)}>
-                            {SIZE[k].label}
-                        </button>
-                    ))}
-                </div>
-                <button type="button" className="bst-organize" onClick={() => setCards((prev) => organize(prev, L.colX, L.slotY))}>
+                <button type="button" className="bst-organize" onClick={() => setCards(buildCards())}>
                     整理
                 </button>
             </div>
@@ -303,114 +293,122 @@ export function BoardStage(props: { design: BoardDesign }) {
                             setMenu(null);
                         }
                     }}
-                    style={{ width: L.W, height: L.H, transform: `scale(${scale})`, background: bg, backdropFilter: `blur(${design.blur}px)`, color: ink }}
+                    style={{ width: W, height: H, transform: `scale(${scale})`, background: bg, backdropFilter: `blur(${design.blur}px)`, color: ink }}
                 >
                     <div className={`bs-light ${design.light}`} />
                     <div className="bs-grain" style={{ opacity: design.grain }} />
 
                     {(["wolinyu", "pi", "kim"] as CaseIdentity[]).map((who) => (
-                        <div key={who} className="bst-colhead" style={{ left: L.colX[who] }}>
+                        <div key={who} className="bst-colhead" style={{ left: COL_X[who] }}>
                             <b>{NAMES[who]}</b>
                         </div>
                     ))}
-                    <div className="bst-colhead shared" style={{ left: L.sharedX }}>
+                    <div className="bst-colhead shared" style={{ left: SHARED_X }}>
                         <b>共识带</b>
                     </div>
 
-                    <svg className="bst-thread" width={L.W} height={L.H}>
+                    {visible.map((c) => {
+                        const s = cardSize(c.evidenceId);
+                        const rev = EV_BY_ID[c.evidenceId];
+                        return (
+                            <div
+                                key={c.key}
+                                className={[
+                                    "bst-card",
+                                    c.slot === "intake" ? "sealed" : "",
+                                    selCard ? (groupKeys.has(c.key) ? "sib" : "dim") : "",
+                                    dragKey === c.key ? "drag" : "",
+                                ].join(" ")}
+                                onPointerDown={(e) => {
+                                    dragRef.current = { key: c.key, sx: e.clientX, sy: e.clientY, ox: c.x, oy: c.y, moved: false };
+                                    setDragKey(c.key);
+                                }}
+                                onClick={() => openCard(c.key)}
+                                style={{
+                                    left: c.x,
+                                    top: c.y,
+                                    width: s.w,
+                                    height: s.h,
+                                    background: paper,
+                                    boxShadow: shadow,
+                                    transform: `rotate(${c.slot === "reading" ? 1.1 : 0}deg)`,
+                                }}
+                            >
+                                {c.slot === "intake" ? (
+                                    <>
+                                        <span className="bst-card-id">{c.evidenceId}</span>
+                                        <b>未拆封</b>
+                                        <span className="bst-card-owner">{NAMES[c.owner]}</span>
+                                    </>
+                                ) : rev?.paper ? (
+                                    <div className="bst-paper-wrap">
+                                        <div className="bst-paper-scale" style={{ width: 462, transform: `scale(${s.w / 462})`, transformOrigin: "top left" }}>
+                                            <PaperSheet doc={rev.paper} />
+                                        </div>
+                                        <span className="bst-paper-owner">{NAMES[c.owner]}</span>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <span className="bst-card-id">{c.evidenceId}</span>
+                                        <b>{c.title}</b>
+                                        <span className="bst-card-owner">{NAMES[c.owner]}</span>
+                                    </>
+                                )}
+                            </div>
+                        );
+                    })}
+
+                    {visible.map((c) => {
+                        const s = cardSize(c.evidenceId);
+                        return <i key={`pin-${c.key}`} className="bst-pin" style={{ left: c.x + s.w - 22, top: c.y + 5, background: pin }} />;
+                    })}
+
+                    {/* 线：浮在纸的上面 */}
+                    <svg className="bst-thread" width={W} height={H}>
                         {lineGeom.map(({ line, ms, anchor }) =>
                             ms.map((c) => {
-                                const cx = c.x + L.cw / 2;
-                                const cy = c.y + L.ch / 2;
+                                const s = cardSize(c.evidenceId);
+                                const cx = c.x + s.w / 2;
+                                const cy = c.y + s.h / 2;
                                 const mx = (anchor.x + cx) / 2;
-                                const my = (anchor.y + cy) / 2 - 16;
+                                const my = (anchor.y + cy) / 2 - 14;
                                 return (
                                     <path
                                         key={`${line.id}-${c.key}`}
                                         d={`M ${anchor.x} ${anchor.y} Q ${mx} ${my} ${cx} ${cy}`}
                                         fill="none"
                                         stroke={stroke}
-                                        strokeWidth={2}
-                                        opacity={selCard && groupKeys.has(c.key) ? 1 : 0.78}
+                                        strokeWidth={1.9}
+                                        opacity={selCard && groupKeys.has(c.key) ? 1 : 0.85}
                                     />
                                 );
                             }),
                         )}
-                        {lineGeom.map(({ line, anchor, ms }) =>
-                            ms.length > 1 ? (
-                                <g key={`n-${line.id}`}>
-                                    <circle cx={anchor.x} cy={anchor.y} r={5} fill={stroke} />
-                                    <circle cx={anchor.x} cy={anchor.y} r={18} fill="transparent" className="bst-hit" onClick={() => openLine(line.id, anchor.x, anchor.y)} />
-                                </g>
-                            ) : null,
-                        )}
+                        {lineGeom.map(({ line, anchor }) => (
+                            <g key={`n-${line.id}`}>
+                                <circle cx={anchor.x} cy={anchor.y} r={5} fill={stroke} />
+                                <circle cx={anchor.x} cy={anchor.y} r={18} fill="transparent" className="bst-hit" onClick={() => openLine(line.id, anchor.x, anchor.y)} />
+                            </g>
+                        ))}
                     </svg>
 
-                    {visible.map((c) => (
-                        <div
-                            key={c.key}
-                            className={["bst-card", c.slot === "intake" ? "sealed" : "", selCard ? (groupKeys.has(c.key) ? "sib" : "dim") : "", dragKey === c.key ? "drag" : ""].join(" ")}
-                            onPointerDown={(e) => {
-                                dragRef.current = { key: c.key, sx: e.clientX, sy: e.clientY, ox: c.x, oy: c.y, moved: false };
-                                setDragKey(c.key);
-                            }}
-                            onClick={() => openCard(c.key)}
-                            style={{
-                                left: c.x,
-                                top: c.y,
-                                width: L.cw,
-                                height: L.ch,
-                                background: paper,
-                                boxShadow: shadow,
-                                transform: `rotate(${c.slot === "reading" ? 1.2 : 0}deg)`,
-                            }}
-                        >
-                            {c.slot === "intake" ? (
-                                <>
-                                    <span className="bst-card-id">{c.evidenceId}</span>
-                                    <b>未拆封</b>
-                                    <span className="bst-card-owner">{NAMES[c.owner]}</span>
-                                </>
-                            ) : EV_BY_ID[c.evidenceId]?.paper ? (
-                                <div className="bst-paper-wrap">
-                                    <div className="bst-paper-scale" style={{ width: SHARED, transform: `scale(${thumbScale})`, transformOrigin: "top left" }}>
-                                        <PaperSheet doc={EV_BY_ID[c.evidenceId].paper!} />
-                                    </div>
-                                    <span className="bst-paper-owner">{NAMES[c.owner]}</span>
-                                </div>
-                            ) : (
-                                <>
-                                    <span className="bst-card-id">{c.evidenceId}</span>
-                                    <b>{c.title}</b>
-                                    <span className="bst-card-owner">{NAMES[c.owner]}</span>
-                                </>
-                            )}
-                        </div>
-                    ))}
+                    {consensus.map((cs) => {
+                        const s = cardSize(cs.ev);
+                        return (
+                            <div
+                                key={`cs-${cs.ev}`}
+                                className="bst-card consensus"
+                                style={{ left: SHARED_X, top: cs.y, width: s.w, height: s.h, background: paper, boxShadow: shadow }}
+                            >
+                                <span className="bst-card-id">{cs.ev}</span>
+                                <b>{cs.title}</b>
+                                <span className="bst-card-owner">共识</span>
+                                <i className="bst-pin" style={{ left: s.w - 22, top: 5, background: pin }} />
+                            </div>
+                        );
+                    })}
 
-                    {consensus.map((cs) => (
-                        <div
-                            key={`cs-${cs.ev}`}
-                            className="bst-card consensus"
-                            style={{ left: L.sharedX, top: cs.y, width: L.cw, height: L.ch, background: paper, boxShadow: shadow }}
-                        >
-                            <span className="bst-card-id">{cs.ev}</span>
-                            <b>{cs.title}</b>
-                            <span className="bst-card-owner">共识</span>
-                        </div>
-                    ))}
-
-                    <div className="bst-pins">
-                        {visible.map((c) => (
-                            <i key={c.key} className="bst-pin" style={{ left: c.x + L.cw - 26, top: c.y + 6, background: pin }} />
-                        ))}
-                        {consensus.map((cs) => (
-                            <i key={`p-${cs.ev}`} className="bst-pin" style={{ left: L.sharedX + L.cw - 26, top: cs.y + 6, background: pin }} />
-                        ))}
-                    </div>
-
-                    {lineGeom.map(({ line, anchor, ms }) => {
-                        if (ms.length < 2) return null;
+                    {lineGeom.map(({ line, anchor }) => {
                         const { shown, hidden } = labelStack(line.labels);
                         return (
                             <div key={`lb-${line.id}`} className="bst-labels" style={{ left: anchor.x + 8, top: anchor.y - 6 }}>
@@ -422,8 +420,8 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         style={{ background: LABEL_BG[LABEL_COLOR_OF[l.author]], color: LABEL_INK }}
                                         onClick={() => openLabel(line.id, l.id, anchor.x, anchor.y)}
                                     >
-                                        {l.text.split("\n").map((t, i) => (
-                                            <span key={i}>{t}</span>
+                                        {l.text.split("\n").map((t, idx) => (
+                                            <span key={idx}>{t}</span>
                                         ))}
                                     </button>
                                 ))}
@@ -519,7 +517,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 <div className="bst-read-acts">
                                     {group.length > 1 && (
                                         <button type="button" onClick={() => toggleMerge(rc.evidenceId)}>
-                                            {merged[rc.evidenceId] ? "从共识带拿出" : "并入共识带"}
+                                            {merged[rc.evidenceId] ? "撤出共识" : "并入共识"}
                                         </button>
                                     )}
                                 </div>

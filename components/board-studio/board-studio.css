@@ -1000,3 +1000,24 @@
     line-height: 1.5;
     color: rgba(236, 235, 230, 0.4);
 }
+
+/* ---- 线浮在纸上面：纸 4 · 线 6 · 钉 8 · 标签 9 ---- */
+.bst-thread {
+    z-index: 6;
+}
+
+.bst-pins {
+    z-index: 8;
+}
+
+.bst-labels {
+    z-index: 9;
+}
+
+.bst-card {
+    z-index: 4;
+}
+
+.bst-card.consensus {
+    z-index: 5;
+}
