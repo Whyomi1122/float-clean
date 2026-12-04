@@ -73,10 +73,22 @@ for (const ev of CASE.evidence) EV_BY_ID[ev.id] = ev;
 
 /** 卡片尺寸：由纸的种类推导 */
 function cardSize(evidenceId: string): { w: number; h: number } {
-    const doc = EV_BY_ID[evidenceId]?.paper;
-    const key = doc ? (SIZE_BY_KIND[doc.kind] ? doc.kind : doc.layout) : undefined;
-    const s = (key && SIZE_BY_KIND[key]) || DEFAULT_SIZE;
-    return { w: s.w, h: Math.round(s.w * s.ratio) };
+    const ev = EV_BY_ID[evidenceId];
+    if (ev?.photo) return { w: 126, h: 72 };
+    const kind = ev?.paper?.kind;
+    if (kind === "police_cctv") return { w: 124, h: 70 };
+    if (kind === "photo") return { w: 104, h: 81 };
+    if (kind === "general_sticky") return { w: 88, h: 88 };
+    if (kind === "general_clipping") return { w: 96, h: 115 };
+    if (kind === "general_id") return { w: 96, h: 119 };
+    if (kind === "general_note") return { w: 100, h: 132 };
+    if (kind === "general_fax") return { w: 108, h: 140 };
+    return { w: 100, h: 141 };
+}
+
+/** 钉子位置（纸的右上角内侧） */
+function pinPos(c: { x: number; y: number }, s: { w: number }) {
+    return { x: c.x + s.w - 12, y: c.y + 12 };
 }
 
 function buildCards(): StageCard[] {
@@ -340,6 +352,12 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         <b>未拆封</b>
                                         <span className="bst-card-owner">{NAMES[c.owner]}</span>
                                     </>
+                                ) : rev?.photo ? (
+                                    <div className="bst-cctv">
+                                        <span className="bst-cctv-cam">{rev.photo.cam}</span>
+                                        <span className="bst-cctv-tc">{rev.photo.tc}</span>
+                                        <i className="bst-cctv-fig" />
+                                    </div>
                                 ) : rev?.paper ? (
                                     <div className="bst-paper-wrap">
                                         <div className="bst-paper-scale" style={{ width: 462, transform: `scale(${s.w / 462})`, transformOrigin: "top left" }}>
@@ -360,7 +378,8 @@ export function BoardStage(props: { design: BoardDesign }) {
 
                     {visible.map((c) => {
                         const s = cardSize(c.evidenceId);
-                        return <i key={`pin-${c.key}`} className="bst-pin" style={{ left: c.x + s.w - 22, top: c.y + 5, background: pin }} />;
+                        const p = pinPos(c, s);
+                        return <i key={`pin-${c.key}`} className="bst-pin" style={{ left: p.x - 5, top: p.y - 5, background: pin }} />;
                     })}
 
                     {/* 线：浮在纸的上面 */}
@@ -368,28 +387,29 @@ export function BoardStage(props: { design: BoardDesign }) {
                         {lineGeom.map(({ line, ms, anchor }) =>
                             ms.map((c) => {
                                 const s = cardSize(c.evidenceId);
-                                const cx = c.x + s.w / 2;
-                                const cy = c.y + s.h / 2;
-                                const mx = (anchor.x + cx) / 2;
-                                const my = (anchor.y + cy) / 2 - 14;
+                                const p = pinPos(c, s);
+                                const mx = (anchor.x + p.x) / 2;
+                                const my = (anchor.y + p.y) / 2 - 14;
+                                const d = `M ${anchor.x} ${anchor.y} Q ${mx} ${my} ${p.x} ${p.y}`;
                                 return (
-                                    <path
-                                        key={`${line.id}-${c.key}`}
-                                        d={`M ${anchor.x} ${anchor.y} Q ${mx} ${my} ${cx} ${cy}`}
-                                        fill="none"
-                                        stroke={stroke}
-                                        strokeWidth={1.9}
-                                        opacity={selCard && groupKeys.has(c.key) ? 1 : 0.85}
-                                    />
+                                    <g key={`${line.id}-${c.key}`}>
+                                        <path d={d} fill="none" stroke={stroke} strokeWidth={1.9} opacity={selCard && groupKeys.has(c.key) ? 1 : 0.85} />
+                                        <path
+                                            d={d}
+                                            fill="none"
+                                            stroke="transparent"
+                                            strokeWidth={16}
+                                            style={{ pointerEvents: "stroke", cursor: "pointer" }}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                openLine(line.id, anchor.x, anchor.y);
+                                            }}
+                                        />
+                                    </g>
                                 );
                             }),
                         )}
-                        {lineGeom.map(({ line, anchor }) => (
-                            <g key={`n-${line.id}`}>
-                                <circle cx={anchor.x} cy={anchor.y} r={5} fill={stroke} />
-                                <circle cx={anchor.x} cy={anchor.y} r={18} fill="transparent" className="bst-hit" onClick={() => openLine(line.id, anchor.x, anchor.y)} />
-                            </g>
-                        ))}
+                        {/* 不再画结节；线本身可点开菜单 */}
                     </svg>
 
                     {consensus.map((cs) => {

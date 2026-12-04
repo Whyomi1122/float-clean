@@ -1021,3 +1021,74 @@
 .bst-card.consensus {
     z-index: 5;
 }
+
+/* ---- CCTV：监控截图（统一一张，看的是“帧”，差异在标签上） ---- */
+.bst-cctv {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(120% 90% at 50% 120%, rgba(120, 132, 146, 0.35), transparent 60%),
+        linear-gradient(160deg, #262b31 0%, #171b20 55%, #101316 100%);
+    filter: saturate(0.35) contrast(1.05);
+}
+
+.bst-cctv::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 7px);
+    mix-blend-mode: screen;
+}
+
+.bst-cctv-fig {
+    position: absolute;
+    left: 52%;
+    top: 26%;
+    width: 34px;
+    height: 52px;
+    border-radius: 46% 46% 34% 34%;
+    background: radial-gradient(ellipse at 50% 30%, rgba(10, 12, 14, 0.92), rgba(10, 12, 14, 0.4) 70%, transparent 78%);
+    filter: blur(1.4px);
+    transform: rotate(-6deg);
+}
+
+.bst-cctv-fig::before {
+    content: "";
+    position: absolute;
+    left: 9px;
+    top: -12px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, rgba(8, 10, 12, 0.95), rgba(8, 10, 12, 0.35) 72%, transparent 80%);
+}
+
+.bst-cctv-cam,
+.bst-cctv-tc {
+    position: absolute;
+    z-index: 2;
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 7.5px;
+    letter-spacing: 0.08em;
+    color: rgba(232, 238, 244, 0.85);
+    text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+}
+
+.bst-cctv-cam {
+    left: 5px;
+    top: 4px;
+}
+
+.bst-cctv-tc {
+    right: 5px;
+    bottom: 4px;
+}
+
+/* 钉子在最上层 */
+.bst-pin {
+    z-index: 9;
+}
