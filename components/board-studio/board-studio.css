@@ -1192,3 +1192,65 @@
     bottom: 5px;
     font-size: 9px;
 }
+
+/* ---- 便签：与制版台的便利贴同一张（黄纸横线 + 小夹子），可拖 ---- */
+.bst-note {
+    position: absolute;
+    z-index: 7;
+    width: 64px;
+    height: 64px;
+    padding: 9px 7px 6px;
+    overflow: hidden;
+    color: #34301f;
+    background:
+        repeating-linear-gradient(to bottom, transparent 0 12px, rgba(120, 116, 74, 0.28) 12px 13px),
+        #f6efb8;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+    transform: rotate(-1.6deg);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.bst-note:active {
+    cursor: grabbing;
+    z-index: 12;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+}
+
+.bst-note span {
+    display: block;
+    font-family: var(--ps-hand, "Klee One", "Mali", "Songti SC", serif);
+    font-size: 8px;
+    line-height: 13px;
+    white-space: pre-line;
+}
+
+.bst-clip {
+    position: absolute;
+    left: -4px;
+    top: -6px;
+    width: 11px;
+    height: 15px;
+    border-radius: 2px 2px 1px 1px;
+    background: linear-gradient(180deg, #cfd3d6 0%, #9aa1a6 46%, #e3e6e8 52%, #8b9196 100%);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.bst-clip::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 4px;
+    width: 7px;
+    height: 2px;
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: 1px;
+}
+
+.bst-menu-note {
+    margin: 2px 0 0;
+    font-size: 9.5px;
+    line-height: 1.5;
+    color: rgba(236, 235, 230, 0.55);
+}

@@ -141,6 +141,9 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [cards, setCards] = useState<StageCard[]>(buildCards);
     const [lines, setLines] = useState<BoardLine[]>(INITIAL_LINES);
     const [merged, setMerged] = useState<Record<string, boolean>>({});
+    const [notes, setNotes] = useState<Array<{ id: string; cardKey: string; dx: number; dy: number; text: string }>>([
+        { id: "n1", cardKey: "pi:E-05", dx: 10, dy: 4, text: "9 号出口的监控\n去问大厦管理处" },
+    ]);
     const [selCard, setSelCard] = useState<string | null>(null);
     const [reader, setReader] = useState<string | null>(null);
     const [menu, setMenu] = useState<Menu | null>(null);
@@ -395,6 +398,45 @@ export function BoardStage(props: { design: BoardDesign }) {
                         );
                     })}
 
+                    {/* 便签：夹在材料边上，可拖动 */}
+                    {visible.map((c) => {
+                        const s = cardSize(c.evidenceId);
+                        return notes
+                            .filter((n) => n.cardKey === c.key)
+                            .map((n, i) => (
+                                <div
+                                    key={n.id}
+                                    className="bst-note"
+                                    style={{ left: c.x + s.w + 2 + n.dx, top: c.y + 8 + n.dy + i * 6 }}
+                                    onPointerDown={(e) => {
+                                        e.stopPropagation();
+                                        const el = e.currentTarget;
+                                        const sx = e.clientX;
+                                        const sy = e.clientY;
+                                        const ox = n.dx;
+                                        const oy = n.dy;
+                                        const mv = (ev: PointerEvent) => {
+                                            const dx = (ev.clientX - sx) / scale;
+                                            const dy = (ev.clientY - sy) / scale;
+                                            el.style.transform = `translate(${dx}px, ${dy}px) rotate(2deg)`;
+                                        };
+                                        const up = (ev: PointerEvent) => {
+                                            window.removeEventListener("pointermove", mv);
+                                            window.removeEventListener("pointerup", up);
+                                            const dx = (ev.clientX - sx) / scale;
+                                            const dy = (ev.clientY - sy) / scale;
+                                            setNotes((prev) => prev.map((x) => (x.id === n.id ? { ...x, dx: ox + dx, dy: oy + dy } : x)));
+                                        };
+                                        window.addEventListener("pointermove", mv);
+                                        window.addEventListener("pointerup", up);
+                                    }}
+                                >
+                                    <i className="bst-clip" />
+                                    <span>{n.text}</span>
+                                </div>
+                            ));
+                    })}
+
                     {/* 卡上的钉子（每张纸右上角）；线交汇处不再有任何结节或钉 */}
                     {visible.map((c) => {
                         const s = cardSize(c.evidenceId);
@@ -498,11 +540,8 @@ export function BoardStage(props: { design: BoardDesign }) {
                             {menu.kind === "line" && (
                                 <>
                                     <b>{lines.find((l) => l.id === menu.id)?.members.length} 份材料</b>
-                                    <input className="bst-input" autoFocus value={draft} maxLength={20} placeholder="6 字一行" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveNewLabel()} />
+                                    <p className="bst-menu-note">线只表示有关系；要说话就夹一张便签。</p>
                                     <div className="bst-menu-row">
-                                        <button type="button" onClick={saveNewLabel}>
-                                            贴标签
-                                        </button>
                                         <button type="button" className="ghost" onClick={cutLine}>
                                             断开
                                         </button>
