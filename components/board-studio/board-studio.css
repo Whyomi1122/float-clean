@@ -1130,3 +1130,65 @@
     left: auto !important;
     top: auto !important;
 }
+
+/* ---- 监控截图：按素材重做（青灰雾夜 / 楼群剪影 / 湿路反光） ---- */
+.bst-cctv {
+    overflow: hidden;
+    background:
+        radial-gradient(60% 34% at 18% 46%, rgba(168, 200, 176, 0.30), transparent 62%),
+        radial-gradient(44% 26% at 72% 40%, rgba(150, 186, 164, 0.22), transparent 66%),
+        radial-gradient(38% 22% at 88% 34%, rgba(140, 178, 158, 0.18), transparent 68%),
+        linear-gradient(180deg, #4a5a52 0%, #3d4c46 34%, #2b3733 62%, #1e2724 100%);
+}
+
+.bst-cctv::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, rgba(10, 16, 14, 0.92) 0 16%, transparent 16.5%),
+        linear-gradient(90deg, transparent 76%, rgba(8, 14, 12, 0.88) 76.5% 100%),
+        linear-gradient(180deg, rgba(12, 18, 16, 0.75) 0 12%, transparent 22% 72%, rgba(8, 12, 11, 0.55) 88% 100%),
+        repeating-linear-gradient(74deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 9px);
+}
+
+.bst-cctv .bst-cctv-fig {
+    left: 40%;
+    top: 58%;
+    width: 60px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(190, 214, 196, 0.28), transparent 72%);
+    filter: blur(2px);
+    transform: none;
+}
+
+.bst-cctv .bst-cctv-fig::before {
+    left: 18px;
+    top: -20px;
+    width: 22px;
+    height: 32px;
+    border-radius: 44% 44% 26% 26%;
+    background: radial-gradient(ellipse at 50% 28%, rgba(6, 10, 9, 0.95), rgba(6, 10, 9, 0.45) 68%, transparent 78%);
+    filter: blur(1.6px);
+}
+
+.bst-cctv-cam,
+.bst-cctv-tc {
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    letter-spacing: 0.14em;
+    color: rgba(232, 240, 233, 0.9);
+    text-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
+}
+
+.bst-cctv-cam {
+    left: 6px;
+    top: 5px;
+    font-size: 7px;
+}
+
+.bst-cctv-tc {
+    right: 6px;
+    bottom: 5px;
+    font-size: 9px;
+}

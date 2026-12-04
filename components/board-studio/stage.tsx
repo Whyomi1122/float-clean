@@ -78,12 +78,25 @@ function cardSize(evidenceId: string): { w: number; h: number } {
     const kind = ev?.paper?.kind;
     if (kind === "police_cctv") return { w: 124, h: 70 };
     if (kind === "photo") return { w: 104, h: 81 };
-    if (kind === "general_sticky") return { w: 88, h: 88 };
+    if (kind === "general_sticky") return { w: 64, h: 64 };
     if (kind === "general_clipping") return { w: 96, h: 115 };
     if (kind === "general_id") return { w: 96, h: 119 };
     if (kind === "general_note") return { w: 100, h: 132 };
     if (kind === "general_fax") return { w: 108, h: 140 };
     return { w: 100, h: 141 };
+}
+
+/** 从卡片中心向 toward 方向，落在矩形边上的点 */
+function edgePoint(c: { x: number; y: number }, s: { w: number; h: number }, toward: { x: number; y: number }) {
+    const cx = c.x + s.w / 2;
+    const cy = c.y + s.h / 2;
+    const dx = toward.x - cx;
+    const dy = toward.y - cy;
+    if (!dx && !dy) return { x: cx, y: cy };
+    const tx = dx ? s.w / 2 / Math.abs(dx) : Number.POSITIVE_INFINITY;
+    const ty = dy ? s.h / 2 / Math.abs(dy) : Number.POSITIVE_INFINITY;
+    const t = Math.min(tx, ty);
+    return { x: cx + dx * t, y: cy + dy * t };
 }
 
 /** 钉子位置（纸的右上角内侧） */
@@ -382,24 +395,25 @@ export function BoardStage(props: { design: BoardDesign }) {
                         );
                     })}
 
-                    {visible.map((c) => {
-                        const s = cardSize(c.evidenceId);
-                        const p = pinPos(c, s);
-                        return <i key={`pin-${c.key}`} className="bst-pin" style={{ left: p.x - 5, top: p.y - 5, background: pin }} />;
-                    })}
+                    {/* 钉子已删：线直接从纸边连到纸边 */}
 
                     {/* 线：浮在纸的上面 */}
                     <svg className="bst-thread" width={W} height={H}>
-                        {lineGeom.map(({ line, ms, anchor }) =>
-                            ms.map((c) => {
-                                const s = cardSize(c.evidenceId);
-                                const p = pinPos(c, s);
-                                const mx = (anchor.x + p.x) / 2;
-                                const my = (anchor.y + p.y) / 2 - 14;
-                                const d = `M ${anchor.x} ${anchor.y} Q ${mx} ${my} ${p.x} ${p.y}`;
+                        {lineGeom.map(({ line, ms }) => {
+                            const pts: Array<{ a: StageCard; b: StageCard }> = [];
+                            for (let i = 0; i < ms.length - 1; i += 1) pts.push({ a: ms[i], b: ms[i + 1] });
+                            if (ms.length > 2) pts.push({ a: ms[0], b: ms[ms.length - 1] });
+                            return pts.map(({ a, b }) => {
+                                const sa = cardSize(a.evidenceId);
+                                const sb = cardSize(b.evidenceId);
+                                const ca = { x: a.x + sa.w / 2, y: a.y + sa.h / 2 };
+                                const cb = { x: b.x + sb.w / 2, y: b.y + sb.h / 2 };
+                                const p1 = edgePoint(a, sa, cb);
+                                const p2 = edgePoint(b, sb, ca);
+                                const d = `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`;
                                 return (
-                                    <g key={`${line.id}-${c.key}`}>
-                                        <path d={d} fill="none" stroke={stroke} strokeWidth={1.9} opacity={selCard && groupKeys.has(c.key) ? 1 : 0.85} />
+                                    <g key={`${line.id}-${a.key}-${b.key}`}>
+                                        <path d={d} fill="none" stroke={stroke} strokeWidth={1.8} strokeLinecap="round" opacity={0.9} />
                                         <path
                                             d={d}
                                             fill="none"
@@ -408,22 +422,14 @@ export function BoardStage(props: { design: BoardDesign }) {
                                             style={{ pointerEvents: "stroke", cursor: "pointer" }}
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                openLine(line.id, anchor.x, anchor.y);
+                                                openLine(line.id, p1.x, p1.y);
                                             }}
                                         />
                                     </g>
                                 );
-                            }),
-                        )}
-                        {lineGeom.map(({ line, anchor }) => (
-                            <g key={`n-${line.id}`} className="bst-junction">
-                                <circle cx={anchor.x + 0.8} cy={anchor.y + 1.6} r={6} fill="rgba(0,0,0,0.45)" />
-                                <circle cx={anchor.x} cy={anchor.y} r={5.6} fill="#a3271c" />
-                                <circle cx={anchor.x} cy={anchor.y} r={5.6} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth={0.7} />
-                                <circle cx={anchor.x - 1.7} cy={anchor.y - 1.9} r={2.5} fill="#ff8b7a" />
-                                <circle cx={anchor.x} cy={anchor.y} r={15} fill="transparent" style={{ cursor: "pointer" }} onClick={() => openLine(line.id, anchor.x, anchor.y)} />
-                            </g>
-                        ))}
+                            });
+                        })}
+                        {/* 无结节 */}
                     </svg>
 
                     {consensus.map((cs) => {

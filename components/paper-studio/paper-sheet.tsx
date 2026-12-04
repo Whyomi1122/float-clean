@@ -98,43 +98,6 @@ function Block(props: { block: PaperBlock }) {
 export function PaperSheet(props: { doc: PaperDoc }) {
     const doc = props.doc;
     const org = PAPER_ORGS[doc.orgId];
-
-    // 监控截图：实物，不是公文
-    if (doc.kind === "police_cctv") {
-        return (
-            <article className="ps-sheet ps-cctv">
-                <span className="ps-cctv-cam">{doc.no || "CAM —"}</span>
-                <span className="ps-cctv-tc">{doc.meta[0]?.v || doc.date}</span>
-                <i className="ps-cctv-fig" />
-                <span className="ps-cctv-bar">{doc.title}</span>
-            </article>
-        );
-    }
-
-    // 录像封面：实物，黑底片名条
-    if (doc.kind === "general_cover") {
-        return (
-            <article className="ps-sheet ps-video">
-                <div className="ps-video-head">
-                    <span className="ps-video-org">{org.name || "CCTV"}</span>
-                    <span className="ps-video-no">{doc.no}</span>
-                </div>
-                <div className="ps-video-band">
-                    <h1>{doc.title}</h1>
-                    {doc.titleSub ? <p>{doc.titleSub}</p> : null}
-                </div>
-                <div className="ps-video-meta">
-                    {doc.meta.slice(0, 4).map((line, i) => (
-                        <div key={`vm-${i}`}>
-                            <span>{line.k}</span>
-                            <b>{line.v}</b>
-                        </div>
-                    ))}
-                </div>
-                <span className="ps-video-foot">{doc.date}</span>
-            </article>
-        );
-    }
     const isPhoto = doc.kind === "photo";
     const showHead = org.name.trim().length > 0 || doc.no.trim().length > 0;
     const showSeal = !NO_SEAL_KINDS.includes(doc.kind);
