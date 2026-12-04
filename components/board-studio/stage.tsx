@@ -417,10 +417,10 @@ export function BoardStage(props: { design: BoardDesign }) {
                         )}
                         {lineGeom.map(({ line, anchor }) => (
                             <g key={`n-${line.id}`} className="bst-junction">
-                                <circle cx={anchor.x} cy={anchor.y} r={7.5} fill="rgba(0,0,0,0.35)" />
-                                <circle cx={anchor.x} cy={anchor.y} r={5.6} fill="#2a1416" />
-                                <circle cx={anchor.x} cy={anchor.y} r={5.6} fill="none" stroke="rgba(255,255,255,0.32)" strokeWidth={0.8} />
-                                <circle cx={anchor.x - 1.6} cy={anchor.y - 1.8} r={1.7} fill="rgba(255,255,255,0.55)" />
+                                <circle cx={anchor.x + 0.8} cy={anchor.y + 1.6} r={6} fill="rgba(0,0,0,0.45)" />
+                                <circle cx={anchor.x} cy={anchor.y} r={5.6} fill="#a3271c" />
+                                <circle cx={anchor.x} cy={anchor.y} r={5.6} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth={0.7} />
+                                <circle cx={anchor.x - 1.7} cy={anchor.y - 1.9} r={2.5} fill="#ff8b7a" />
                                 <circle cx={anchor.x} cy={anchor.y} r={15} fill="transparent" style={{ cursor: "pointer" }} onClick={() => openLine(line.id, anchor.x, anchor.y)} />
                             </g>
                         ))}

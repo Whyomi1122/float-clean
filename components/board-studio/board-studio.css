@@ -1123,3 +1123,10 @@
     background: #fffdf7;
     color: #12140f;
 }
+
+/* 共识纸回到块内普通流，否则分支被盖在纸下 */
+.bst-consensus-block .bst-card {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+}
