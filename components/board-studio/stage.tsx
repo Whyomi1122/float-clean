@@ -317,7 +317,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                     {cards.map((c) => (
                         <div
                             key={c.key}
-                            className={["bst-card", c.slot === "intake" ? "sealed" : "", selCard ? (groupKeys.has(c.key) ? "sib" : "dim") : "", merged[c.evidenceId] ? "gone" : "", dragKey === c.key ? "drag" : ""].join(" ")}
+                            className={["bst-card", c.slot === "intake" ? "sealed" : "", selCard ? (groupKeys.has(c.key) ? "sib" : "dim") : "", merged[c.evidenceId] ? "merged" : "", dragKey === c.key ? "drag" : ""].join(" ")}
                             onPointerDown={(e) => {
                                 dragRef.current = { key: c.key, sx: e.clientX, sy: e.clientY, ox: c.x, oy: c.y, moved: false };
                                 setDragKey(c.key);
