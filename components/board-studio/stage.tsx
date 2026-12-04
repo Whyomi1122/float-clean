@@ -395,7 +395,12 @@ export function BoardStage(props: { design: BoardDesign }) {
                         );
                     })}
 
-                    {/* 钉子已删：线直接从纸边连到纸边 */}
+                    {/* 卡上的钉子（每张纸右上角）；线交汇处不再有任何结节或钉 */}
+                    {visible.map((c) => {
+                        const s = cardSize(c.evidenceId);
+                        const p = pinPos(c, s);
+                        return <i key={`pin-${c.key}`} className="bst-pin" style={{ left: p.x - 5, top: p.y - 5, background: pin }} />;
+                    })}
 
                     {/* 线：浮在纸的上面 */}
                     <svg className="bst-thread" width={W} height={H}>
