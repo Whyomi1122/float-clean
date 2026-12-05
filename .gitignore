@@ -12,6 +12,8 @@ SillyTavern/
 .codex
 *:Zone.Identifier
 *.crdownload
+# 项目文档不入库（本地保存即可），SQL 脚本除外
+docs/*.md
 *.tsbuildinfo
 tsconfig.tsbuildinfo
 .idea/
