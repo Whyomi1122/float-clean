@@ -126,8 +126,8 @@ function buildCards(): StageCard[] {
 }
 
 const INITIAL_LINES: BoardLine[] = [
-    { id: "auto:E-01", kind: "auto", members: ["wolinyu:E-01", "pi:E-01", "kim:E-01"], labels: [] },
-    { id: "m1", kind: "manual", members: ["pi:E-05", "kim:E-05"], labels: [] },
+    { id: "auto:E-01", kind: "auto", members: ["wolinyu:E-01", "pi:E-01", "kim:E-01"] },
+    { id: "m1", kind: "manual", members: ["pi:E-05", "kim:E-05"] },
 ];
 
 type Menu =
@@ -156,7 +156,6 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [menu, setMenu] = useState<Menu | null>(null);
     const [draft, setDraft] = useState("");
     const [annoDraft, setAnnoDraft] = useState("");
-    const [showHidden, setShowHidden] = useState(false);
     const [scale, setScale] = useState(0.8);
     const [dragKey, setDragKey] = useState<string | null>(null);
 
@@ -609,7 +608,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     <>
                                         <b>便利贴 · {NAMES[st.author]}</b>
                                         <p className="bst-menu-note">{st.text}</p>
-                                        <p className="bst-menu-note">角色的留言只能挪位置，内容不改。</p>
                                         <div className="bst-menu-row">
                                             <button type="button" className="ghost" onClick={() => setMenu(null)}>
                                                 合上
@@ -622,7 +620,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                             {menu.kind === "consensus" && (
                                 <>
                                     <b>共识 · {menu.ev}</b>
-                                    <p className="bst-menu-note">撤出后原纸回到各自主人手上，原来收走的线也原样放回。</p>
                                     <div className="bst-menu-row">
                                         <button type="button" onClick={() => toggleMerge(menu.ev)}>
                                             撤出共识
@@ -636,29 +633,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                         </div>
                     )}
                 </div>
-
-                {false && hiddenEvs.length > 0 && (
-                    <div className="bst-hidden">
-                        <button type="button" onClick={() => setShowHidden((v) => !v)}>
-                            已隐藏 {hiddenEvs.length}
-                        </button>
-                        {showHidden && (
-                            <div className="bst-hidden-list">
-                                {consensus.map((cs) => (
-                                    <div key={`h-${cs.ev}`} className="bst-hidden-row">
-                                        <span>
-                                            {cs.ev} · {cs.title}
-                                        </span>
-                                        <button type="button" onClick={() => toggleMerge(cs.ev)}>
-                                            拿出来
-                                        </button>
-                                    </div>
-                                ))}
-                                <p className="bst-hidden-note">拿出来就回原位，共识带里那条也跟着消失。</p>
-                            </div>
-                        )}
-                    </div>
-                )}
 
                 {reader && (() => {
                     const rc = cardByKey[reader];
