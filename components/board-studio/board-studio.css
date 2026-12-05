@@ -532,6 +532,22 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), 0 0 0 0.5px rgba(0, 0, 0, 0.25);
 }
 
+/* 可连线的钉子：鼠标停上去告诉你能拉线 */
+.bst-pin.linkable {
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.bst-pin.linkable:hover {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(190, 60, 55, 0.25);
+}
+
+/* 共识纸拖动中 */
+.bst-card.consensus.drag {
+    cursor: grabbing;
+    z-index: 11;
+}
+
 /* 就地菜单：在大鼠标旁边弹出来 */
 .bst-menu {
     position: absolute;

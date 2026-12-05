@@ -151,6 +151,11 @@ export function BoardStage(props: { design: BoardDesign }) {
     /** 并入共识时收走的线，撤出时原样放回 */
     const [takenLines, setTakenLines] = useState<BoardLine[]>([]);
     const [dragSticky, setDragSticky] = useState<string | null>(null);
+    /** 连线中：从哪张纸的钉子拖出来，当前指针在板上哪里 */
+    const [linkDrag, setLinkDrag] = useState<{ fromKey: string; x: number; y: number } | null>(null);
+    /** 共识带里每张纸被拖到的位置 */
+    const [consPos, setConsPos] = useState<Record<string, { x: number; y: number }>>({});
+    const [dragCons, setDragCons] = useState<string | null>(null);
     const [selCard, setSelCard] = useState<string | null>(null);
     const [reader, setReader] = useState<string | null>(null);
     const [menu, setMenu] = useState<Menu | null>(null);
@@ -160,8 +165,16 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [dragKey, setDragKey] = useState<string | null>(null);
 
     const stageRef = useRef<HTMLDivElement | null>(null);
+    const canvasRef = useRef<HTMLDivElement | null>(null);
     const dragRef = useRef<{ key: string; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
     const lastMoved = useRef(false);
+
+    /** 屏幕坐标 → 板面坐标（板子被 scale 缩过，得除回去） */
+    const toBoard = (clientX: number, clientY: number) => {
+        const r = canvasRef.current?.getBoundingClientRect();
+        if (!r) return { x: 0, y: 0 };
+        return { x: (clientX - r.left) / scale, y: (clientY - r.top) / scale };
+    };
 
     useEffect(() => {
         const measure = () => {
@@ -213,21 +226,29 @@ export function BoardStage(props: { design: BoardDesign }) {
         return m;
     }, [cards]);
 
+    /** 板上的锚点：卡片和便利贴都能被线连到 */
+    const anchors = useMemo(() => {
+        const m: Record<string, { key: string; x: number; y: number; w: number; h: number }> = {};
+        for (const c of cards) {
+            if (merged[c.evidenceId]) continue;
+            const s = cardSize(c.evidenceId);
+            m[c.key] = { key: c.key, x: c.x, y: c.y, w: s.w, h: s.h };
+        }
+        for (const n of stickies) {
+            m[`sticky:${n.id}`] = { key: `sticky:${n.id}`, x: n.x, y: n.y, w: 90, h: 64 };
+        }
+        return m;
+    }, [cards, stickies, merged]);
+
     const lineGeom = useMemo(
         () =>
             lines
                 .map((line) => {
-                    const ms = line.members.map((k) => cardByKey[k]).filter(Boolean) as StageCard[];
-                    const anchor = ms.length
-                        ? {
-                              x: ms.reduce((s, c) => s + c.x + cardSize(c.evidenceId).w / 2, 0) / ms.length,
-                              y: ms.reduce((s, c) => s + c.y + cardSize(c.evidenceId).h / 2, 0) / ms.length,
-                          }
-                        : { x: 0, y: 0 };
-                    return { line, ms, anchor };
+                    const ms = line.members.map((k) => anchors[k]).filter(Boolean);
+                    return { line, ms };
                 })
-                .filter((g) => g.ms.some((c) => !merged[c.evidenceId])),
-        [lines, cardByKey, merged],
+                .filter((g) => g.ms.length >= 2),
+        [lines, anchors],
     );
 
     const hiddenEvs = Object.keys(merged).filter((k) => merged[k]);
@@ -342,6 +363,7 @@ export function BoardStage(props: { design: BoardDesign }) {
             <div className="bst-stage" ref={stageRef}>
                 <div
                     className="bst-canvas"
+                    ref={canvasRef}
                     onPointerDown={(e) => {
                         if (e.target === e.currentTarget) {
                             setSelCard(null);
@@ -477,26 +499,61 @@ export function BoardStage(props: { design: BoardDesign }) {
                         </div>
                     ))}
 
-                    {/* 卡上的钉子 */}
+                    {/* 卡上的钉子：按住拖到另一张纸/便利贴上，松手成一条线 */}
                     {visible.map((c) => {
                         const s = cardSize(c.evidenceId);
                         const p = pinPos(c, s);
-                        return <i key={`pin-${c.key}`} className="bst-pin" style={{ left: p.x - 5, top: p.y - 5, background: pin }} />;
+                        return (
+                            <i
+                                key={`pin-${c.key}`}
+                                className="bst-pin linkable"
+                                style={{ left: p.x - 5, top: p.y - 5, background: pin }}
+                                onPointerDown={(e) => {
+                                    e.stopPropagation();
+                                    e.preventDefault();
+                                    const fromKey = c.key;
+                                    const start = toBoard(e.clientX, e.clientY);
+                                    setLinkDrag({ fromKey, x: start.x, y: start.y });
+                                    const mv = (ev: PointerEvent) => {
+                                        const pt = toBoard(ev.clientX, ev.clientY);
+                                        setLinkDrag({ fromKey, x: pt.x, y: pt.y });
+                                    };
+                                    const up = (ev: PointerEvent) => {
+                                        window.removeEventListener("pointermove", mv);
+                                        window.removeEventListener("pointerup", up);
+                                        setLinkDrag(null);
+                                        const pt = toBoard(ev.clientX, ev.clientY);
+                                        const target = Object.values(anchors).find(
+                                            (a) => a.key !== fromKey && pt.x >= a.x && pt.x <= a.x + a.w && pt.y >= a.y && pt.y <= a.y + a.h,
+                                        );
+                                        if (!target) return;
+                                        const members = [fromKey, target.key];
+                                        setLines((prev) => {
+                                            const dup = prev.some(
+                                                (l) => l.members.length === 2 && members.every((m) => l.members.includes(m)),
+                                            );
+                                            if (dup) return prev;
+                                            return [...prev, { id: `m-${Date.now()}`, kind: "manual" as const, members }];
+                                        });
+                                    };
+                                    window.addEventListener("pointermove", mv);
+                                    window.addEventListener("pointerup", up);
+                                }}
+                            />
+                        );
                     })}
 
                     {/* 线 */}
                     <svg className="bst-thread" width={W} height={H}>
                         {lineGeom.map(({ line, ms }) => {
-                            const pts: Array<{ a: StageCard; b: StageCard }> = [];
-                            for (let i = 0; i < ms.length - 1; i += 1) pts.push({ a: ms[i], b: ms[i + 1] });
-                            if (ms.length > 2) pts.push({ a: ms[0], b: ms[ms.length - 1] });
-                            return pts.map(({ a, b }) => {
-                                const sa = cardSize(a.evidenceId);
-                                const sb = cardSize(b.evidenceId);
-                                const ca = { x: a.x + sa.w / 2, y: a.y + sa.h / 2 };
-                                const cb = { x: b.x + sb.w / 2, y: b.y + sb.h / 2 };
-                                const p1 = edgePoint(a, sa, cb);
-                                const p2 = edgePoint(b, sb, ca);
+                            const pts: Array<[typeof ms[number], typeof ms[number]]> = [];
+                            for (let i = 0; i < ms.length - 1; i += 1) pts.push([ms[i], ms[i + 1]]);
+                            if (ms.length > 2) pts.push([ms[0], ms[ms.length - 1]]);
+                            return pts.map(([a, b]) => {
+                                const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+                                const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+                                const p1 = edgePoint(a, { w: a.w, h: a.h }, cb);
+                                const p2 = edgePoint(b, { w: b.w, h: b.h }, ca);
                                 const d = `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`;
                                 return (
                                     <g key={`${line.id}-${a.key}-${b.key}`}>
@@ -516,24 +573,72 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 );
                             });
                         })}
+                        {/* 连线中：从起点钉拉到指针的预览线 */}
+                        {linkDrag && anchors[linkDrag.fromKey] && (() => {
+                            const a = anchors[linkDrag.fromKey];
+                            const p1 = edgePoint(a, { w: a.w, h: a.h }, { x: linkDrag.x, y: linkDrag.y });
+                            return (
+                                <line
+                                    x1={p1.x}
+                                    y1={p1.y}
+                                    x2={linkDrag.x}
+                                    y2={linkDrag.y}
+                                    stroke={stroke}
+                                    strokeWidth={1.8}
+                                    strokeDasharray="4 3"
+                                    opacity={0.75}
+                                />
+                            );
+                        })()}
                     </svg>
 
                     {consensus.map((cs) => {
                         const s = cardSize(cs.ev);
                         const srcs = cards.filter((c) => c.evidenceId === cs.ev);
+                        const pos = consPos[cs.ev] ?? { x: SHARED_X, y: cs.y };
                         return (
-                            <div key={`cs-${cs.ev}`} className="bst-consensus-block" style={{ left: SHARED_X, top: cs.y }}>
+                            <div key={`cs-${cs.ev}`} className="bst-consensus-block" style={{ left: pos.x, top: pos.y }}>
                                 <div
-                                    className="bst-card consensus"
-                                    style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow, cursor: "pointer" }}
+                                    className={["bst-card", "consensus", dragCons === cs.ev ? "drag" : ""].join(" ")}
+                                    style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow, cursor: "grab" }}
+                                    onPointerDown={(e) => {
+                                        if (e.button !== 0) return;
+                                        const sx = e.clientX;
+                                        const sy = e.clientY;
+                                        const ox = pos.x;
+                                        const oy = pos.y;
+                                        let moved = false;
+                                        setDragCons(cs.ev);
+                                        const mv = (ev: PointerEvent) => {
+                                            const dx = (ev.clientX - sx) / scale;
+                                            const dy = (ev.clientY - sy) / scale;
+                                            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+                                            setConsPos((prev) => ({
+                                                ...prev,
+                                                [cs.ev]: { x: clamp(ox + dx, 0, W - s.w), y: clamp(oy + dy, 0, H - s.h) },
+                                            }));
+                                        };
+                                        const up = () => {
+                                            window.removeEventListener("pointermove", mv);
+                                            window.removeEventListener("pointerup", up);
+                                            lastMoved.current = moved;
+                                            setDragCons(null);
+                                        };
+                                        window.addEventListener("pointermove", mv);
+                                        window.addEventListener("pointerup", up);
+                                    }}
                                     onClick={(e) => {
                                         e.stopPropagation();
+                                        if (lastMoved.current) {
+                                            lastMoved.current = false;
+                                            return;
+                                        }
                                         setMenu({
                                             kind: "consensus",
                                             ev: cs.ev,
                                             // 共识带靠板右缘，菜单往左弹、往板内钳，否则被裁掉看不见
-                                            x: Math.max(SHARED_X - 180, 8),
-                                            y: cs.y,
+                                            x: Math.max(pos.x - 180, 8),
+                                            y: pos.y,
                                         });
                                     }}
                                 >
