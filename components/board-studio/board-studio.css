@@ -1106,23 +1106,21 @@
     top: auto !important;
 }
 
-/* ---- 便签：就是制版台那张便利贴（PaperSheet · general_sticky），夹在材料边上 ---- */
+/* ---- 便利贴：直接贴在板上（PaperSheet · general_sticky），红钉 + 作者名，排版可读优先 ---- */
 .bst-note {
     position: absolute;
     z-index: 7;
-    width: 64px;
-    height: 64px;
+    width: 90px;
     cursor: grab;
     touch-action: none;
     user-select: none;
 }
 
-.bst-note:active {
+.bst-note.drag {
     cursor: grabbing;
     z-index: 12;
 }
 
-/* 64px 见方：同一个渲染器，只按板面的字号重排（纸的黄底、字体、行距样式都不变） */
 .bst-note .ps-sheet {
     width: 100%;
     margin: 0;
@@ -1131,9 +1129,8 @@
 
 .bst-note .ps-sheet.ps-kind-general_sticky {
     aspect-ratio: auto;
-    height: 100%;
-    padding: 7px 6px 6px;
-    overflow: hidden;
+    min-height: 56px;
+    padding: 8px 7px 7px;
 }
 
 .bst-note .ps-frame {
@@ -1143,42 +1140,83 @@
 }
 
 .bst-note .ps-blocks {
-    gap: 1px;
-    overflow: hidden;
+    gap: 2px;
 }
 
 .bst-note .ps-blocks .ps-p {
     margin: 0;
-    font-size: 7.5px;
-    line-height: 10.5px;
+    font-size: 10.5px;
+    line-height: 14.5px;
     text-indent: 0;
+    overflow-wrap: anywhere;
 }
 
-.bst-note:active .ps-sheet {
+.bst-note.drag .ps-sheet {
     box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
 }
 
-.bst-clip {
+.bst-note .bst-pin {
     position: absolute;
-    z-index: 3;
-    left: -4px;
-    top: -6px;
-    width: 11px;
-    height: 15px;
-    border-radius: 2px 2px 1px 1px;
-    background: linear-gradient(180deg, #cfd3d6 0%, #9aa1a6 46%, #e3e6e8 52%, #8b9196 100%);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
-.bst-clip::after {
-    content: "";
+.bst-note-author {
     position: absolute;
-    left: 2px;
-    top: 4px;
-    width: 7px;
-    height: 2px;
-    background: rgba(0, 0, 0, 0.35);
-    border-radius: 1px;
+    left: 3px;
+    bottom: 3px;
+    font-size: 8.5px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 2px;
+    opacity: 0.92;
+}
+
+.bst-note-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    color: rgba(32, 38, 46, 0.4);
+    font-size: 12px;
+}
+
+/* ---- 批注（便条）：夹在材料里，不上板，阅读层才看得到 ---- */
+.bst-annos {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.bst-anno {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    border-left: 3px solid;
+    background: #f7f9fa;
+    padding: 6px 9px;
+    font-size: 12px;
+}
+
+.bst-anno-author {
+    flex: none;
+    font-size: 10.5px;
+    color: #6a7481;
+}
+
+.bst-anno-text {
+    color: #20262e;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.bst-anno-del {
+    flex: none;
+    margin-left: auto;
+    border: 0;
+    background: none;
+    color: #a24b44;
+    cursor: pointer;
+    font-size: 11px;
 }
 
 .bst-menu-note {

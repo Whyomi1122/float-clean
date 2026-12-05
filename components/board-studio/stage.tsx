@@ -10,17 +10,7 @@ import { createPaperDoc } from "@/lib/paper-studio/presets";
 import type { PaperDoc } from "@/lib/paper-studio/types";
 import { CASES } from "@/lib/case-engine/cases";
 import { boardColor, boardInk, lineColor, paperColor, pinColor, type BoardDesign } from "@/lib/board-design";
-import {
-    LABEL_BG,
-    LABEL_COLOR_OF,
-    LABEL_INK,
-    addLabel,
-    clamp,
-    labelStack,
-    normalizeLabel,
-    removeLabel,
-    type BoardLine,
-} from "@/lib/case-engine/board-lines";
+import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
 
 /** 板子尺寸：固定，不动 */
@@ -73,9 +63,9 @@ const CASE = CASES[0];
 const EV_BY_ID: Record<string, (typeof CASE.evidence)[number]> = {};
 for (const ev of CASE.evidence) EV_BY_ID[ev.id] = ev;
 
-/** 便签＝制版台的便利贴：同一份纸数据，只换文字 */
+/** 便利贴＝制版台的便利贴：同一份纸数据，只换文字（直接贴在板上，和夹在材料里的批注不是一个东西） */
 const STICKY_DOC = createPaperDoc("general_sticky");
-function noteDoc(text: string): PaperDoc {
+function stickyDoc(text: string): PaperDoc {
     return {
         ...STICKY_DOC,
         blocks: text
@@ -138,31 +128,35 @@ function buildCards(): StageCard[] {
 
 const INITIAL_LINES: BoardLine[] = [
     { id: "auto:E-01", kind: "auto", members: ["wolinyu:E-01", "pi:E-01", "kim:E-01"], labels: [] },
-    {
-        id: "m1",
-        kind: "manual",
-        members: ["pi:E-05", "kim:E-05"],
-        labels: [{ id: "l1", text: "同一张\n写字板", author: "kim", at: 0 }],
-    },
+    { id: "m1", kind: "manual", members: ["pi:E-05", "kim:E-05"], labels: [] },
 ];
 
 type Menu =
     | { kind: "line"; id: string; x: number; y: number }
-    | { kind: "label"; id: string; lineId: string; x: number; y: number };
+    | { kind: "sticky"; id: string; x: number; y: number }
+    | { kind: "consensus"; ev: string; x: number; y: number };
 
 export function BoardStage(props: { design: BoardDesign }) {
     const { design } = props;
     const [cards, setCards] = useState<StageCard[]>(buildCards);
     const [lines, setLines] = useState<BoardLine[]>(INITIAL_LINES);
     const [merged, setMerged] = useState<Record<string, boolean>>({});
-    const [notes, setNotes] = useState<Array<{ id: string; cardKey: string; dx: number; dy: number; text: string }>>([
-        { id: "n1", cardKey: "pi:E-05", dx: 10, dy: 4, text: "9 号出口的监控\n去问大厦管理处" },
+    /** 便利贴：直接贴在板上，有作者、有坐标，跟纸和线都无关 */
+    const [stickies, setStickies] = useState<Array<{ id: string; author: CaseIdentity | "you"; text: string; x: number; y: number }>>([
+        { id: "s1", author: "pi", text: "9 号出口的监控\n去问大厦管理处", x: 700, y: 520 },
     ]);
+    /** 批注（便条）：夹在材料里，不上板，点开材料才看得到 */
+    const [annos, setAnnos] = useState<Array<{ id: string; evidenceId: string; author: CaseIdentity | "you"; text: string }>>([
+        { id: "a1", evidenceId: "E-05", author: "pi", text: "写字板的照片和讯问记录对不上，要原件" },
+    ]);
+    /** 并入共识时收走的线，撤出时原样放回 */
+    const [takenLines, setTakenLines] = useState<BoardLine[]>([]);
+    const [dragSticky, setDragSticky] = useState<string | null>(null);
     const [selCard, setSelCard] = useState<string | null>(null);
     const [reader, setReader] = useState<string | null>(null);
     const [menu, setMenu] = useState<Menu | null>(null);
     const [draft, setDraft] = useState("");
-    const [noteDraft, setNoteDraft] = useState("");
+    const [annoDraft, setAnnoDraft] = useState("");
     const [showHidden, setShowHidden] = useState(false);
     const [scale, setScale] = useState(0.8);
     const [dragKey, setDragKey] = useState<string | null>(null);
@@ -265,60 +259,47 @@ export function BoardStage(props: { design: BoardDesign }) {
         setSelCard(key);
         setMenu(null);
         setReader(key);
-        setNoteDraft("");
+        setAnnoDraft("");
     };
 
-    /** 在阅读层写一句话，夹到这张纸上（便签只记短句） */
-    const addNote = (cardKey: string) => {
-        const text = noteDraft.trim();
+    /** 在阅读层写一条批注，夹进这份材料里（不上板） */
+    const addAnno = (evidenceId: string) => {
+        const text = annoDraft.trim();
         if (!text) return;
-        const n = notes.filter((x) => x.cardKey === cardKey).length;
-        setNotes((prev) => [
-            ...prev,
-            { id: `n-${Date.now()}`, cardKey, dx: 4 + n * 4, dy: 8 + n * 14, text },
-        ]);
-        setNoteDraft("");
+        setAnnos((prev) => [...prev, { id: `a-${Date.now()}`, evidenceId, author: "you" as const, text }]);
+        setAnnoDraft("");
+    };
+
+    /** 在板上贴一张自己的便利贴（空内容，贴完直接进编辑） */
+    const addSticky = () => {
+        const id = `s-${Date.now()}`;
+        setStickies((prev) => [...prev, { id, author: "you" as const, text: "", x: 700, y: 480 + prev.length * 8 }]);
+        setMenu({ kind: "sticky", id, x: 700, y: 480 });
+    };
+
+    const saveSticky = () => {
+        if (menu?.kind !== "sticky") return;
+        const text = draft.trim();
+        if (!text) {
+            // 空内容的便利贴不留
+            setStickies((prev) => prev.filter((s) => s.id !== menu.id));
+        } else {
+            setStickies((prev) => prev.map((s) => (s.id === menu.id ? { ...s, text } : s)));
+        }
+        setDraft("");
+        setMenu(null);
+    };
+
+    const tearSticky = () => {
+        if (menu?.kind !== "sticky") return;
+        setStickies((prev) => prev.filter((s) => s.id !== menu.id));
+        setMenu(null);
     };
 
     const openLine = (id: string, ax: number, ay: number) => {
         setSelCard(null);
         setDraft("");
         setMenu({ kind: "line", id, x: ax + 12, y: ay + 12 });
-    };
-
-    const openLabel = (lineId: string, labelId: string, ax: number, ay: number) => {
-        const line = lines.find((l) => l.id === lineId);
-        const label = line?.labels.find((l) => l.id === labelId);
-        if (!line || !label) return;
-        setDraft(label.text.replace("\n", ""));
-        setMenu({ kind: "label", id: labelId, lineId, x: ax + 12, y: ay + 12 });
-    };
-
-    const saveNewLabel = () => {
-        if (menu?.kind !== "line") return;
-        const { text } = normalizeLabel(draft);
-        if (!text) return;
-        setLines((prev) => prev.map((l) => (l.id === menu.id ? addLabel(l, draft, "you") : l)));
-        setDraft("");
-        setMenu(null);
-    };
-
-    const saveEditLabel = () => {
-        if (menu?.kind !== "label") return;
-        const { text } = normalizeLabel(draft);
-        if (!text) return;
-        setLines((prev) =>
-            prev.map((l) =>
-                l.id === menu.lineId ? { ...l, labels: l.labels.map((lb) => (lb.id === menu.id ? { ...lb, text } : lb)) } : l,
-            ),
-        );
-        setMenu(null);
-    };
-
-    const deleteLabel = () => {
-        if (menu?.kind !== "label") return;
-        setLines((prev) => prev.map((l) => (l.id === menu.lineId ? removeLabel(l, menu.id) : l)));
-        setMenu(null);
     };
 
     const cutLine = () => {
@@ -328,10 +309,21 @@ export function BoardStage(props: { design: BoardDesign }) {
     };
 
     const toggleMerge = (ev: string) => {
-        setMerged((prev) => ({ ...prev, [ev]: !prev[ev] }));
-        // 并入共识：原来拉在这几张上的线自动删除
         if (!merged[ev]) {
-            setLines((prev) => prev.filter((l) => !l.members.every((k) => cardByKey[k]?.evidenceId === ev)));
+            // 并入共识：原件收进共识带，原来拉在这几张上的线先收走，撤出时原样放回
+            const taken = lines.filter((l) => l.members.every((k) => cardByKey[k]?.evidenceId === ev));
+            if (taken.length) {
+                setTakenLines((prev) => [...prev, ...taken]);
+                setLines((prev) => prev.filter((l) => !taken.some((t) => t.id === l.id)));
+            }
+            setMerged((prev) => ({ ...prev, [ev]: true }));
+        } else {
+            const back = takenLines.filter((l) => l.members.every((k) => cardByKey[k]?.evidenceId === ev));
+            if (back.length) {
+                setTakenLines((prev) => prev.filter((l) => !back.some((t) => t.id === l.id)));
+                setLines((prev) => [...prev, ...back]);
+            }
+            setMerged((prev) => ({ ...prev, [ev]: false }));
         }
         setMenu(null);
     };
@@ -341,6 +333,9 @@ export function BoardStage(props: { design: BoardDesign }) {
             <div className="bst-bar">
                 <b>九号出口 · 无效点头</b>
                 <span>2027고합0147</span>
+                <button type="button" className="bst-organize" onClick={addSticky}>
+                    贴便利贴
+                </button>
                 <button type="button" className="bst-organize" onClick={() => setCards(buildCards())}>
                     整理
                 </button>
@@ -420,44 +415,58 @@ export function BoardStage(props: { design: BoardDesign }) {
                         );
                     })}
 
-                    {/* 便签：夹在材料边上，可拖动 */}
-                    {visible.map((c) => {
-                        const s = cardSize(c.evidenceId);
-                        return notes
-                            .filter((n) => n.cardKey === c.key)
-                            .map((n, i) => (
-                                <div
-                                    key={n.id}
-                                    className="bst-note"
-                                    style={{ left: c.x + s.w + 2 + n.dx, top: c.y + 8 + n.dy + i * 6 }}
-                                    onPointerDown={(e) => {
-                                        e.stopPropagation();
-                                        const el = e.currentTarget;
-                                        const sx = e.clientX;
-                                        const sy = e.clientY;
-                                        const ox = n.dx;
-                                        const oy = n.dy;
-                                        const mv = (ev: PointerEvent) => {
-                                            const dx = (ev.clientX - sx) / scale;
-                                            const dy = (ev.clientY - sy) / scale;
-                                            el.style.transform = `translate(${dx}px, ${dy}px) rotate(2deg)`;
-                                        };
-                                        const up = (ev: PointerEvent) => {
-                                            window.removeEventListener("pointermove", mv);
-                                            window.removeEventListener("pointerup", up);
-                                            const dx = (ev.clientX - sx) / scale;
-                                            const dy = (ev.clientY - sy) / scale;
-                                            setNotes((prev) => prev.map((x) => (x.id === n.id ? { ...x, dx: ox + dx, dy: oy + dy } : x)));
-                                        };
-                                        window.addEventListener("pointermove", mv);
-                                        window.addEventListener("pointerup", up);
-                                    }}
-                                >
-                                    <i className="bst-clip" />
-                                    <PaperSheet doc={noteDoc(n.text)} />
-                                </div>
-                            ));
-                    })}
+                    {/* 便利贴：直接贴在板上，跟纸、线都分开；自己写的能改，角色贴的只能挪位置 */}
+                    {stickies.map((n) => (
+                        <div
+                            key={n.id}
+                            className={["bst-note", dragSticky === n.id ? "drag" : ""].join(" ")}
+                            style={{ left: n.x, top: n.y, transform: `rotate(${1.5 + (n.x % 3)}deg)` }}
+                            onPointerDown={(e) => {
+                                e.stopPropagation();
+                                const sx = e.clientX;
+                                const sy = e.clientY;
+                                const ox = n.x;
+                                const oy = n.y;
+                                let moved = false;
+                                const mv = (ev: PointerEvent) => {
+                                    const dx = (ev.clientX - sx) / scale;
+                                    const dy = (ev.clientY - sy) / scale;
+                                    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+                                    setStickies((prev) =>
+                                        prev.map((s) =>
+                                            s.id === n.id
+                                                ? { ...s, x: clamp(ox + dx, 0, W - 90), y: clamp(oy + dy, 0, H - 70) }
+                                                : s,
+                                        ),
+                                    );
+                                };
+                                const up = () => {
+                                    window.removeEventListener("pointermove", mv);
+                                    window.removeEventListener("pointerup", up);
+                                    lastMoved.current = moved;
+                                    setDragSticky(null);
+                                };
+                                setDragSticky(n.id);
+                                window.addEventListener("pointermove", mv);
+                                window.addEventListener("pointerup", up);
+                            }}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (lastMoved.current) {
+                                    lastMoved.current = false;
+                                    return;
+                                }
+                                setDraft(n.text);
+                                setMenu({ kind: "sticky", id: n.id, x: n.x + 90, y: n.y });
+                            }}
+                        >
+                            <i className="bst-pin" style={{ left: 72, top: -3, background: pin }} />
+                            {n.text ? <PaperSheet doc={stickyDoc(n.text)} /> : <span className="bst-note-empty">…</span>}
+                            <span className="bst-note-author" style={{ background: LABEL_BG[LABEL_COLOR_OF[n.author]], color: LABEL_INK }}>
+                                {NAMES[n.author]}
+                            </span>
+                        </div>
+                    ))}
 
                     {/* 卡上的钉子（每张纸右上角）；线交汇处不再有任何结节或钉 */}
                     {visible.map((c) => {
@@ -506,7 +515,14 @@ export function BoardStage(props: { design: BoardDesign }) {
                         const srcs = cards.filter((c) => c.evidenceId === cs.ev);
                         return (
                             <div key={`cs-${cs.ev}`} className="bst-consensus-block" style={{ left: SHARED_X, top: cs.y }}>
-                                <div className="bst-card consensus" style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow }}>
+                                <div
+                                    className="bst-card consensus"
+                                    style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow, cursor: "pointer" }}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setMenu({ kind: "consensus", ev: cs.ev, x: SHARED_X + s.w, y: cs.y });
+                                    }}
+                                >
                                     <span className="bst-card-id">{cs.ev}</span>
                                     <b>{cs.title}</b>
                                     <span className="bst-card-owner">共识</span>
@@ -531,32 +547,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                         );
                     })}
 
-                    {lineGeom.map(({ line, anchor }) => {
-                        const { shown, hidden } = labelStack(line.labels);
-                        return (
-                            <div key={`lb-${line.id}`} className="bst-labels" style={{ left: anchor.x + 8, top: anchor.y - 6 }}>
-                                {shown.map((l) => (
-                                    <button
-                                        key={l.id}
-                                        type="button"
-                                        className="bst-label"
-                                        style={{ background: LABEL_BG[LABEL_COLOR_OF[l.author]], color: LABEL_INK }}
-                                        onClick={() => openLabel(line.id, l.id, anchor.x, anchor.y)}
-                                    >
-                                        {l.text.split("\n").map((t, idx) => (
-                                            <span key={idx}>{t}</span>
-                                        ))}
-                                    </button>
-                                ))}
-                                {hidden > 0 && (
-                                    <button type="button" className="bst-label more" onClick={() => openLine(line.id, anchor.x, anchor.y)}>
-                                        +{hidden}
-                                    </button>
-                                )}
-                            </div>
-                        );
-                    })}
-
                     {menu && (
                         <div className="bst-menu" style={{ left: menu.x, top: menu.y }}>
                             {menu.kind === "line" && (
@@ -571,15 +561,59 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 </>
                             )}
 
-                            {menu.kind === "label" && (
+                            {menu.kind === "sticky" && (() => {
+                                const st = stickies.find((s) => s.id === menu.id);
+                                if (!st) return null;
+                                return st.author === "you" ? (
+                                    <>
+                                        <b>便利贴 · 我</b>
+                                        <textarea
+                                            className="bst-input"
+                                            autoFocus
+                                            rows={3}
+                                            value={draft}
+                                            maxLength={60}
+                                            onChange={(e) => setDraft(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Enter" && !e.shiftKey) {
+                                                    e.preventDefault();
+                                                    saveSticky();
+                                                }
+                                            }}
+                                        />
+                                        <div className="bst-menu-row">
+                                            <button type="button" onClick={saveSticky}>
+                                                写好
+                                            </button>
+                                            <button type="button" className="ghost" onClick={tearSticky}>
+                                                撕掉
+                                            </button>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <b>便利贴 · {NAMES[st.author]}</b>
+                                        <p className="bst-menu-note">{st.text}</p>
+                                        <p className="bst-menu-note">角色的留言只能挪位置，内容不改。</p>
+                                        <div className="bst-menu-row">
+                                            <button type="button" className="ghost" onClick={() => setMenu(null)}>
+                                                合上
+                                            </button>
+                                        </div>
+                                    </>
+                                );
+                            })()}
+
+                            {menu.kind === "consensus" && (
                                 <>
-                                    <input className="bst-input" autoFocus value={draft} maxLength={20} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveEditLabel()} />
+                                    <b>共识 · {menu.ev}</b>
+                                    <p className="bst-menu-note">撤出后原纸回到各自主人手上，原来收走的线也原样放回。</p>
                                     <div className="bst-menu-row">
-                                        <button type="button" onClick={saveEditLabel}>
-                                            改好
+                                        <button type="button" onClick={() => toggleMerge(menu.ev)}>
+                                            撤出共识
                                         </button>
-                                        <button type="button" className="ghost" onClick={deleteLabel}>
-                                            删
+                                        <button type="button" className="ghost" onClick={() => setMenu(null)}>
+                                            合上
                                         </button>
                                     </div>
                                 </>
@@ -635,31 +669,49 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     {rev?.paper ? <PaperSheet doc={rev.paper} /> : <p className="bst-read-note">这张还没有版面（案件包里没配纸）</p>}
                                 </div>
                                 <div className="bst-read-acts">
-                                    <label className="bst-read-new">
-                                        <input
-                                            className="bst-read-input"
-                                            maxLength={24}
-                                            placeholder="夹一张便签：一句话"
-                                            value={noteDraft}
-                                            onChange={(e) => setNoteDraft(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === "Enter") addNote(rc.key);
-                                            }}
-                                        />
-                                        <button type="button" onClick={() => addNote(rc.key)} disabled={!noteDraft.trim()}>
-                                            夹上去
-                                        </button>
-                                    </label>
+                                    {rev?.paper && (
+                                        <label className="bst-read-new">
+                                            <input
+                                                className="bst-read-input"
+                                                maxLength={24}
+                                                placeholder="写一条批注：一句话（不上板）"
+                                                value={annoDraft}
+                                                onChange={(e) => setAnnoDraft(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter") addAnno(rc.evidenceId);
+                                                }}
+                                            />
+                                            <button type="button" onClick={() => addAnno(rc.evidenceId)} disabled={!annoDraft.trim()}>
+                                                夹进去
+                                            </button>
+                                        </label>
+                                    )}
                                     {group.length > 1 && (
                                         <button type="button" onClick={() => toggleMerge(rc.evidenceId)}>
                                             {merged[rc.evidenceId] ? "撤出共识" : "并入共识"}
                                         </button>
                                     )}
                                 </div>
-                                {notes.some((n) => n.cardKey === rc.key) && (
-                                    <p className="bst-read-notehint">
-                                        这张纸上夹了 {notes.filter((n) => n.cardKey === rc.key).length} 张便签，合上就看得见。
-                                    </p>
+                                {rev?.paper && annos.some((a) => a.evidenceId === rc.evidenceId) && (
+                                    <div className="bst-annos">
+                                        {annos
+                                            .filter((a) => a.evidenceId === rc.evidenceId)
+                                            .map((a) => (
+                                                <div key={a.id} className="bst-anno" style={{ borderColor: LABEL_BG[LABEL_COLOR_OF[a.author]] }}>
+                                                    <span className="bst-anno-author">{NAMES[a.author]}</span>
+                                                    <span className="bst-anno-text">{a.text}</span>
+                                                    {a.author === "you" && (
+                                                        <button
+                                                            type="button"
+                                                            className="bst-anno-del"
+                                                            onClick={() => setAnnos((prev) => prev.filter((x) => x.id !== a.id))}
+                                                        >
+                                                            撕
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            ))}
+                                    </div>
                                 )}
                             </div>
                         </div>
