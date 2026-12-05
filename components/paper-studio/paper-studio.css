@@ -429,31 +429,33 @@
     white-space: nowrap;
 }
 
-/* 荧光笔：正文直接用底色划出处，一人一色，不会像小签那样挂错位置 */
+/* 荧光笔：正文直接用底色划出处，一人一色，不会像小签那样挂错位置。
+   取色沿用「轻盐系」：我=碧琉璃 / 皮韩宇=青云雨 / 金成帝=染桃 / 备用=浮烟 */
 .ps-mark {
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
-    padding: 0.06em 0.12em;
+    padding: 0.08em 0.14em;
     border-radius: 1px;
 }
 
-/* 我 · 冷薄荷（视觉基准里的荧光笔色） */
+/* 我（岳霖玉） · 碧琉璃 #5ba3a5 —— 与视觉基准的冷薄荷同族 */
 .ps-mark-mine {
-    background: rgba(120, 196, 186, 0.34);
+    background: rgba(91, 163, 165, 0.26);
 }
 
-/* 金成帝 · 淡玫 */
+/* 金成帝 · 染桃 #d58898 —— 与标记红 #A24B44 同族 */
 .ps-mark-kim {
-    background: rgba(198, 146, 146, 0.3);
+    background: rgba(213, 136, 152, 0.28);
 }
 
-/* 皮韩宇 · 淡琥珀 */
+/* 皮韩宇 · 青云雨 #8da2cf */
 .ps-mark-pi {
-    background: rgba(214, 186, 124, 0.36);
+    background: rgba(141, 162, 207, 0.3);
 }
 
+/* 来源不明 / 其他人 · 浮烟 #b6b6b9 */
 .ps-mark-neutral {
-    background: rgba(150, 158, 168, 0.24);
+    background: rgba(182, 182, 185, 0.3);
 }
 
 .ps-sheet.ps-layout-typewriter .ps-p {
