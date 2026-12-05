@@ -432,6 +432,15 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     const dx = (ev.clientX - sx) / scale;
                                     const dy = (ev.clientY - sy) / scale;
                                     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+                                    // 拖动时只用位移跟手（像卡片拖动），落位时才写回坐标
+                                    el.style.transform = `translate(${dx}px, ${dy}px) rotate(${1.5 + (n.x % 3)}deg)`;
+                                };
+                                const el = e.currentTarget;
+                                const up = (ev: PointerEvent) => {
+                                    window.removeEventListener("pointermove", mv);
+                                    window.removeEventListener("pointerup", up);
+                                    const dx = (ev.clientX - sx) / scale;
+                                    const dy = (ev.clientY - sy) / scale;
                                     setStickies((prev) =>
                                         prev.map((s) =>
                                             s.id === n.id
@@ -439,10 +448,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                                                 : s,
                                         ),
                                     );
-                                };
-                                const up = () => {
-                                    window.removeEventListener("pointermove", mv);
-                                    window.removeEventListener("pointerup", up);
                                     lastMoved.current = moved;
                                     setDragSticky(null);
                                 };
@@ -457,7 +462,13 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     return;
                                 }
                                 setDraft(n.text);
-                                setMenu({ kind: "sticky", id: n.id, x: n.x + 90, y: n.y });
+                                setMenu({
+                                    kind: "sticky",
+                                    id: n.id,
+                                    // 菜单钳在板内，别贴着右边缘弹出被裁掉
+                                    x: Math.min(n.x + 90, W - 180),
+                                    y: n.y,
+                                });
                             }}
                         >
                             <i className="bst-pin" style={{ left: 72, top: -3, background: pin }} />
@@ -520,7 +531,13 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow, cursor: "pointer" }}
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        setMenu({ kind: "consensus", ev: cs.ev, x: SHARED_X + s.w, y: cs.y });
+                                        setMenu({
+                                            kind: "consensus",
+                                            ev: cs.ev,
+                                            // 共识带靠板右缘，菜单往左弹、往板内钳，否则被裁掉看不见
+                                            x: Math.max(SHARED_X - 180, 8),
+                                            y: cs.y,
+                                        });
                                     }}
                                 >
                                     <span className="bst-card-id">{cs.ev}</span>
@@ -552,7 +569,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                             {menu.kind === "line" && (
                                 <>
                                     <b>{lines.find((l) => l.id === menu.id)?.members.length} 份材料</b>
-                                    <p className="bst-menu-note">线只表示有关系；要说话就夹一张便签。</p>
+                                    <p className="bst-menu-note">线只表示有关系；要说话就在板上贴便利贴。</p>
                                     <div className="bst-menu-row">
                                         <button type="button" className="ghost" onClick={cutLine}>
                                             断开
