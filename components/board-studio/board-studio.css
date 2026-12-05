@@ -1139,6 +1139,18 @@
     gap: 0;
 }
 
+/* 制版台 note 版式的 .ps-frame 自带 min-height 480px，优先级比上面高，必须同名同权压住，否则便利贴被撑成长条 */
+.bst-note .ps-sheet.ps-layout-note .ps-frame {
+    padding: 0;
+    min-height: 0;
+    gap: 0;
+}
+
+/* note 版式的横线背纹也是给大纸用的，板面小便利贴不要 */
+.bst-note .ps-sheet::after {
+    display: none;
+}
+
 .bst-note .ps-blocks {
     gap: 2px;
 }
@@ -1179,33 +1191,39 @@
     font-size: 12px;
 }
 
-/* ---- 批注（便条）：夹在材料里，不上板，阅读层才看得到 ---- */
+/* ---- 批注（便条）：夹在材料里，不上板，阅读层才看得到。做成小纸条的样子 ---- */
 .bst-annos {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-top: 10px;
+    gap: 8px;
+    margin-top: 12px;
 }
 
 .bst-anno {
+    position: relative;
     display: flex;
     align-items: baseline;
     gap: 8px;
+    background: #fbf6dc;
     border-left: 3px solid;
-    background: #f7f9fa;
-    padding: 6px 9px;
-    font-size: 12px;
+    border-radius: 0 2px 2px 0;
+    padding: 8px 10px 8px 12px;
+    font-family: inherit;
+    box-shadow: 0 1px 3px rgba(32, 30, 18, 0.12);
 }
 
 .bst-anno-author {
     flex: none;
     font-size: 10.5px;
-    color: #6a7481;
+    color: #6b6550;
+    border-bottom: 1px solid rgba(107, 101, 80, 0.4);
+    padding-bottom: 1px;
 }
 
 .bst-anno-text {
-    color: #20262e;
-    line-height: 1.5;
+    color: #2d2a1e;
+    font-size: 12.5px;
+    line-height: 1.6;
     overflow-wrap: anywhere;
 }
 
@@ -1217,6 +1235,11 @@
     color: #a24b44;
     cursor: pointer;
     font-size: 11px;
+    opacity: 0.75;
+}
+
+.bst-anno-del:hover {
+    opacity: 1;
 }
 
 .bst-menu-note {
