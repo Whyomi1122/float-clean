@@ -1,5 +1,4 @@
-// components/board-studio/stage.tsx
-// 板面。本轮：线浮在纸上面；卡片尺寸由「纸的种类」推导；板子尺寸固定不动。
+// components/board-studio/stage.tsx —— 证据板：固定 1000×640，卡片尺寸由纸种推导，线只连纸不写字
 
 "use client";
 
@@ -13,7 +12,7 @@ import { boardColor, boardInk, lineColor, paperColor, pinColor, type BoardDesign
 import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
 
-/** 板子尺寸：固定，不动 */
+/** 板子尺寸 */
 const W = 1000;
 const H = 640;
 const COL_X: Record<CaseIdentity, number> = { wolinyu: 16, pi: 264, kim: 512 };
@@ -21,7 +20,7 @@ const SHARED_X = 762;
 const SLOT_Y: Record<string, number> = { intake: 44, reading: 228, conclusion: 424 };
 const NAMES: Record<CaseIdentity | "you", string> = { you: "我", wolinyu: "我", pi: "皮韩宇", kim: "金成帝" };
 
-/** 不同种类的纸，尺寸不同（宽分档，高 = 宽 × 比例） */
+/** 不同纸种的尺寸（宽分档，高 = 宽 × 比例） */
 const SIZE_BY_KIND: Record<string, { w: number; ratio: number }> = {
     photo: { w: 104, ratio: 0.78 },
     general_sticky: { w: 88, ratio: 1 },
@@ -58,7 +57,7 @@ const INITIAL: Array<{ ev: string; title: string; owner: CaseIdentity; slot: Slo
     { ev: "E-05", title: "吴世理写字板照片", owner: "kim", slot: "intake" },
 ];
 
-/** 真材料：名字、编号、纸都从案件包取 */
+/** 真材料从案件包取 */
 const CASE = CASES[0];
 const EV_BY_ID: Record<string, (typeof CASE.evidence)[number]> = {};
 for (const ev of CASE.evidence) EV_BY_ID[ev.id] = ev;
@@ -76,7 +75,7 @@ function stickyDoc(text: string): PaperDoc {
     };
 }
 
-/** 卡片尺寸：由纸的种类推导（数字照着 board-studio-paper-and-notes.md 的尺寸表） */
+/** 卡片尺寸由纸种推导 */
 function cardSize(evidenceId: string): { w: number; h: number } {
     const ev = EV_BY_ID[evidenceId];
     const kind = ev?.paper?.kind;
@@ -415,7 +414,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                         );
                     })}
 
-                    {/* 便利贴：直接贴在板上，跟纸、线都分开；自己写的能改，角色贴的只能挪位置 */}
+                    {/* 便利贴：贴在板上，跟纸、线分开；自己写的能改，角色贴的只能挪位置 */}
                     {stickies.map((n) => (
                         <div
                             key={n.id}
@@ -479,14 +478,14 @@ export function BoardStage(props: { design: BoardDesign }) {
                         </div>
                     ))}
 
-                    {/* 卡上的钉子（每张纸右上角）；线交汇处不再有任何结节或钉 */}
+                    {/* 卡上的钉子 */}
                     {visible.map((c) => {
                         const s = cardSize(c.evidenceId);
                         const p = pinPos(c, s);
                         return <i key={`pin-${c.key}`} className="bst-pin" style={{ left: p.x - 5, top: p.y - 5, background: pin }} />;
                     })}
 
-                    {/* 线：浮在纸的上面 */}
+                    {/* 线 */}
                     <svg className="bst-thread" width={W} height={H}>
                         {lineGeom.map(({ line, ms }) => {
                             const pts: Array<{ a: StageCard; b: StageCard }> = [];
@@ -518,7 +517,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 );
                             });
                         })}
-                        {/* 无结节 */}
                     </svg>
 
                     {consensus.map((cs) => {
