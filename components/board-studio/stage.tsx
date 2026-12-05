@@ -89,19 +89,6 @@ function cardSize(evidenceId: string): { w: number; h: number } {
     return { w: 100, h: 141 };
 }
 
-/** 从卡片中心向 toward 方向，落在矩形边上的点 */
-function edgePoint(c: { x: number; y: number }, s: { w: number; h: number }, toward: { x: number; y: number }) {
-    const cx = c.x + s.w / 2;
-    const cy = c.y + s.h / 2;
-    const dx = toward.x - cx;
-    const dy = toward.y - cy;
-    if (!dx && !dy) return { x: cx, y: cy };
-    const tx = dx ? s.w / 2 / Math.abs(dx) : Number.POSITIVE_INFINITY;
-    const ty = dy ? s.h / 2 / Math.abs(dy) : Number.POSITIVE_INFINITY;
-    const t = Math.min(tx, ty);
-    return { x: cx + dx * t, y: cy + dy * t };
-}
-
 /** 钉子位置（纸的右上角内侧） */
 function pinPos(c: { x: number; y: number }, s: { w: number }) {
     return { x: c.x + s.w - 12, y: c.y + 12 };
@@ -226,19 +213,51 @@ export function BoardStage(props: { design: BoardDesign }) {
         return m;
     }, [cards]);
 
-    /** 板上的锚点：卡片和便利贴都能被线连到 */
+    /** 板上的锚点：线的两端都钉在钉子上（卡片右上角红钉 / 便利贴红钉） */
     const anchors = useMemo(() => {
-        const m: Record<string, { key: string; x: number; y: number; w: number; h: number }> = {};
+        const m: Record<string, { key: string; pinX: number; pinY: number; x: number; y: number; w: number; h: number }> = {};
         for (const c of cards) {
             if (merged[c.evidenceId]) continue;
             const s = cardSize(c.evidenceId);
-            m[c.key] = { key: c.key, x: c.x, y: c.y, w: s.w, h: s.h };
+            const p = pinPos(c, s);
+            m[c.key] = { key: c.key, pinX: p.x, pinY: p.y, x: c.x, y: c.y, w: s.w, h: s.h };
         }
         for (const n of stickies) {
-            m[`sticky:${n.id}`] = { key: `sticky:${n.id}`, x: n.x, y: n.y, w: 90, h: 64 };
+            // 便利贴的红钉在 left 72 / top -3，中心再各 +5
+            m[`sticky:${n.id}`] = { key: `sticky:${n.id}`, pinX: n.x + 77, pinY: n.y + 2, x: n.x, y: n.y, w: 90, h: 64 };
         }
         return m;
     }, [cards, stickies, merged]);
+
+    /** 从钉子上拉出一根线；松手落在另一张纸/便利贴上成线 */
+    const startLink = (fromKey: string, e: React.PointerEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const start = toBoard(e.clientX, e.clientY);
+        setLinkDrag({ fromKey, x: start.x, y: start.y });
+        const mv = (ev: PointerEvent) => {
+            const pt = toBoard(ev.clientX, ev.clientY);
+            setLinkDrag({ fromKey, x: pt.x, y: pt.y });
+        };
+        const up = (ev: PointerEvent) => {
+            window.removeEventListener("pointermove", mv);
+            window.removeEventListener("pointerup", up);
+            setLinkDrag(null);
+            const pt = toBoard(ev.clientX, ev.clientY);
+            const target = Object.values(anchors).find(
+                (a) => a.key !== fromKey && pt.x >= a.x && pt.x <= a.x + a.w && pt.y >= a.y && pt.y <= a.y + a.h,
+            );
+            if (!target) return;
+            const members = [fromKey, target.key];
+            setLines((prev) => {
+                const dup = prev.some((l) => l.members.length === 2 && members.every((m) => l.members.includes(m)));
+                if (dup) return prev;
+                return [...prev, { id: `m-${Date.now()}`, kind: "manual" as const, members }];
+            });
+        };
+        window.addEventListener("pointermove", mv);
+        window.addEventListener("pointerup", up);
+    };
 
     const lineGeom = useMemo(
         () =>
@@ -452,15 +471,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     const dx = (ev.clientX - sx) / scale;
                                     const dy = (ev.clientY - sy) / scale;
                                     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
-                                    // 拖动时只用位移跟手（像卡片拖动），落位时才写回坐标
-                                    el.style.transform = `translate(${dx}px, ${dy}px) rotate(${1.5 + (n.x % 3)}deg)`;
-                                };
-                                const el = e.currentTarget;
-                                const up = (ev: PointerEvent) => {
-                                    window.removeEventListener("pointermove", mv);
-                                    window.removeEventListener("pointerup", up);
-                                    const dx = (ev.clientX - sx) / scale;
-                                    const dy = (ev.clientY - sy) / scale;
+                                    // 每一步都写回坐标，线才能实时跟着便利贴走
                                     setStickies((prev) =>
                                         prev.map((s) =>
                                             s.id === n.id
@@ -468,6 +479,10 @@ export function BoardStage(props: { design: BoardDesign }) {
                                                 : s,
                                         ),
                                     );
+                                };
+                                const up = () => {
+                                    window.removeEventListener("pointermove", mv);
+                                    window.removeEventListener("pointerup", up);
                                     lastMoved.current = moved;
                                     setDragSticky(null);
                                 };
@@ -491,7 +506,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 });
                             }}
                         >
-                            <i className="bst-pin" style={{ left: 72, top: -3, background: pin }} />
                             {n.text ? <PaperSheet doc={stickyDoc(n.text)} /> : <span className="bst-note-empty">…</span>}
                             <span className="bst-note-author" style={{ background: LABEL_BG[LABEL_COLOR_OF[n.author]], color: LABEL_INK }}>
                                 {NAMES[n.author]}
@@ -499,7 +513,17 @@ export function BoardStage(props: { design: BoardDesign }) {
                         </div>
                     ))}
 
-                    {/* 卡上的钉子：按住拖到另一张纸/便利贴上，松手成一条线 */}
+                    {/* 便利贴的钉子：单独一层，才能压在线上面 */}
+                    {stickies.map((n) => (
+                        <i
+                            key={`spin-${n.id}`}
+                            className="bst-pin linkable"
+                            style={{ left: n.x + 72, top: n.y - 3, background: pin }}
+                            onPointerDown={(e) => startLink(`sticky:${n.id}`, e)}
+                        />
+                    ))}
+
+                    {/* 纸角的钉子：按住拖到另一张纸/便利贴上，松手成一条线 */}
                     {visible.map((c) => {
                         const s = cardSize(c.evidenceId);
                         const p = pinPos(c, s);
@@ -508,53 +532,19 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 key={`pin-${c.key}`}
                                 className="bst-pin linkable"
                                 style={{ left: p.x - 5, top: p.y - 5, background: pin }}
-                                onPointerDown={(e) => {
-                                    e.stopPropagation();
-                                    e.preventDefault();
-                                    const fromKey = c.key;
-                                    const start = toBoard(e.clientX, e.clientY);
-                                    setLinkDrag({ fromKey, x: start.x, y: start.y });
-                                    const mv = (ev: PointerEvent) => {
-                                        const pt = toBoard(ev.clientX, ev.clientY);
-                                        setLinkDrag({ fromKey, x: pt.x, y: pt.y });
-                                    };
-                                    const up = (ev: PointerEvent) => {
-                                        window.removeEventListener("pointermove", mv);
-                                        window.removeEventListener("pointerup", up);
-                                        setLinkDrag(null);
-                                        const pt = toBoard(ev.clientX, ev.clientY);
-                                        const target = Object.values(anchors).find(
-                                            (a) => a.key !== fromKey && pt.x >= a.x && pt.x <= a.x + a.w && pt.y >= a.y && pt.y <= a.y + a.h,
-                                        );
-                                        if (!target) return;
-                                        const members = [fromKey, target.key];
-                                        setLines((prev) => {
-                                            const dup = prev.some(
-                                                (l) => l.members.length === 2 && members.every((m) => l.members.includes(m)),
-                                            );
-                                            if (dup) return prev;
-                                            return [...prev, { id: `m-${Date.now()}`, kind: "manual" as const, members }];
-                                        });
-                                    };
-                                    window.addEventListener("pointermove", mv);
-                                    window.addEventListener("pointerup", up);
-                                }}
+                                onPointerDown={(e) => startLink(c.key, e)}
                             />
                         );
                     })}
 
-                    {/* 线 */}
+                    {/* 线：两端都连在钉子上 */}
                     <svg className="bst-thread" width={W} height={H}>
                         {lineGeom.map(({ line, ms }) => {
                             const pts: Array<[typeof ms[number], typeof ms[number]]> = [];
                             for (let i = 0; i < ms.length - 1; i += 1) pts.push([ms[i], ms[i + 1]]);
                             if (ms.length > 2) pts.push([ms[0], ms[ms.length - 1]]);
                             return pts.map(([a, b]) => {
-                                const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
-                                const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
-                                const p1 = edgePoint(a, { w: a.w, h: a.h }, cb);
-                                const p2 = edgePoint(b, { w: b.w, h: b.h }, ca);
-                                const d = `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`;
+                                const d = `M ${a.pinX} ${a.pinY} L ${b.pinX} ${b.pinY}`;
                                 return (
                                     <g key={`${line.id}-${a.key}-${b.key}`}>
                                         <path d={d} fill="none" stroke={stroke} strokeWidth={1.8} strokeLinecap="round" opacity={0.9} />
@@ -566,7 +556,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                             style={{ pointerEvents: "stroke", cursor: "pointer" }}
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                openLine(line.id, p1.x, p1.y);
+                                                openLine(line.id, a.pinX, a.pinY);
                                             }}
                                         />
                                     </g>
@@ -574,22 +564,18 @@ export function BoardStage(props: { design: BoardDesign }) {
                             });
                         })}
                         {/* 连线中：从起点钉拉到指针的预览线 */}
-                        {linkDrag && anchors[linkDrag.fromKey] && (() => {
-                            const a = anchors[linkDrag.fromKey];
-                            const p1 = edgePoint(a, { w: a.w, h: a.h }, { x: linkDrag.x, y: linkDrag.y });
-                            return (
-                                <line
-                                    x1={p1.x}
-                                    y1={p1.y}
-                                    x2={linkDrag.x}
-                                    y2={linkDrag.y}
-                                    stroke={stroke}
-                                    strokeWidth={1.8}
-                                    strokeDasharray="4 3"
-                                    opacity={0.75}
-                                />
-                            );
-                        })()}
+                        {linkDrag && anchors[linkDrag.fromKey] && (
+                            <line
+                                x1={anchors[linkDrag.fromKey].pinX}
+                                y1={anchors[linkDrag.fromKey].pinY}
+                                x2={linkDrag.x}
+                                y2={linkDrag.y}
+                                stroke={stroke}
+                                strokeWidth={1.8}
+                                strokeDasharray="4 3"
+                                opacity={0.75}
+                            />
+                        )}
                     </svg>
 
                     {consensus.map((cs) => {
@@ -671,7 +657,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                             {menu.kind === "line" && (
                                 <>
                                     <b>{lines.find((l) => l.id === menu.id)?.members.length} 份材料</b>
-                                    <p className="bst-menu-note">线只表示有关系；要说话就在板上贴便利贴。</p>
                                     <div className="bst-menu-row">
                                         <button type="button" className="ghost" onClick={cutLine}>
                                             断开
