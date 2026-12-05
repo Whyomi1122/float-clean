@@ -41,8 +41,8 @@ const E02_PAPER = {
 };
 
 /**
- * E-02 的共识合并件：三个人各自手里那几页拼起来，每段标出是谁那份。
- * 这些页上的内容在剧情里本来就不全（页码跳号），并进共识后补齐。
+ * E-02 的共识合并件：金成帝那几页原件 + 我在翻译栏看到的。
+ * 原件页码跳号（缺 1、4、5 页），并进共识后补齐；每段用荧光笔标出是谁那份。
  */
 const E02_MERGED_PAPER = {
     ...E02_PAPER,
@@ -51,13 +51,15 @@ const E02_MERGED_PAPER = {
         { type: "hl" as const, text: "到场与制止", source: "金成帝" },
         { type: "p" as const, text: "23:40:58　接报 9 号出口有人争执，出警两人到场。" },
         { type: "p" as const, text: "23:41:07　警查金成帝到场。「음직이지 마」两次。对方未应答。" },
-        { type: "hl" as const, text: "现场动作（监控可对）", source: "我" },
-        { type: "p" as const, text: "23:41:12　保安车东勋右手扣住被告左腕；23:41:15 往回一带；23:41:19 被告单膝着地、货箱脱手。" },
-        { type: "hl" as const, text: "问答原文", source: "皮韩宇" },
+        { type: "hl" as const, text: "口头问答", source: "金成帝" },
         { type: "q" as const, text: "问：是你先动手的吗。" },
-        { type: "p" as const, text: "嫌疑人点头。点头三次，间隔约零点八秒。" },
+        { type: "p" as const, text: "嫌疑人点头。" },
+        { type: "hl" as const, text: "点头的实际节奏", source: "我" },
+        { type: "p" as const, text: "点头三次，间隔约零点八秒。" },
         { type: "hl" as const, text: "记录与签名", source: "金成帝" },
         { type: "p" as const, text: "记录：嫌疑人点头承认先动手。签名栏：办案警员、被告指印。翻译栏：空。" },
+        { type: "hl" as const, text: "翻译栏", source: "我" },
+        { type: "p" as const, text: "翻译一栏空白，签名栏也空。全卷没有一处注明使用何种沟通方式。" },
         { type: "gap" as const, text: "—— 缺页已补齐，无未提供页 ——" },
     ],
 };
@@ -86,7 +88,8 @@ const E06_PAPER = {
 };
 
 /**
- * E-06 的共识合并件：三个人各自看到的那一栏拼起来。
+ * E-06 的共识合并件：金成帝那份值班表原件，加上我在翻译栏看到的。
+ * 备注是金成帝自己写的，不是别人提供的信息——所以归金成帝。
  */
 const E06_MERGED_PAPER = {
     ...E06_PAPER,
@@ -94,11 +97,11 @@ const E06_MERGED_PAPER = {
     blocks: [
         { type: "hl" as const, text: "在场名单", source: "金成帝" },
         { type: "p" as const, text: "在场人员一栏：办案警员两名（金成帝、朴某）、值班组长一名。" },
-        { type: "hl" as const, text: "翻译栏", source: "我" },
-        { type: "p" as const, text: "翻译一栏空白，签名栏也空。全卷没有一处注明使用何种沟通方式。" },
-        { type: "hl" as const, text: "备注原文", source: "皮韩宇" },
+        { type: "hl" as const, text: "备注", source: "金成帝" },
         { type: "q" as const, text: "备注：嫌疑人可以正常沟通。" },
-        { type: "p" as const, text: "既未注明依据，也未写明沟通方式。这句话不能作为「无需翻译」的证明。" },
+        { type: "hl" as const, text: "翻译栏", source: "我" },
+        { type: "p" as const, text: "翻译一栏空白，签名栏也空。" },
+        { type: "p" as const, text: "备注没有注明依据，也没有写用什么方式沟通。" },
     ],
 };
 

@@ -420,13 +420,40 @@
     border-bottom: 1px dashed var(--ps-rule);
 }
 
-/* 共识合并件的来源小签：跟在段落后面，小一号、淡一点，不抢正文 */
+/* 共识合并件的来源小签：只用在标题上，说明下面这段归谁 */
 .ps-src {
     margin-left: 0.35em;
     font-size: 0.72em;
     letter-spacing: 0.04em;
     color: var(--ps-ink-2);
     white-space: nowrap;
+}
+
+/* 荧光笔：正文直接用底色划出处，一人一色，不会像小签那样挂错位置 */
+.ps-mark {
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0.06em 0.12em;
+    border-radius: 1px;
+}
+
+/* 我 · 冷薄荷（视觉基准里的荧光笔色） */
+.ps-mark-mine {
+    background: rgba(120, 196, 186, 0.34);
+}
+
+/* 金成帝 · 淡玫 */
+.ps-mark-kim {
+    background: rgba(198, 146, 146, 0.3);
+}
+
+/* 皮韩宇 · 淡琥珀 */
+.ps-mark-pi {
+    background: rgba(214, 186, 124, 0.36);
+}
+
+.ps-mark-neutral {
+    background: rgba(150, 158, 168, 0.24);
 }
 
 .ps-sheet.ps-layout-typewriter .ps-p {

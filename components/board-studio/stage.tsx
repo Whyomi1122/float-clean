@@ -46,6 +46,7 @@ export interface StageCard {
 
 const INITIAL: Array<{ ev: string; title: string; owner: CaseIdentity; slot: Slot }> = [
     { ev: "E-02", title: "西大门署现场笔录（节选）", owner: "wolinyu", slot: "reading" },
+    { ev: "E-02", title: "西大门署现场笔录（节选）", owner: "kim", slot: "conclusion" },
     { ev: "E-01", title: "CCTV 节选帧 23:41:12", owner: "wolinyu", slot: "reading" },
     { ev: "E-04", title: "车东勋诊断书", owner: "wolinyu", slot: "intake" },
     { ev: "E-06", title: "讯问在场人员记录", owner: "wolinyu", slot: "conclusion" },

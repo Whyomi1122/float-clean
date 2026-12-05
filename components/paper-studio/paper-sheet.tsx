@@ -38,10 +38,19 @@ function MetaGrid(props: { lines: PaperLine[]; className?: string }) {
     );
 }
 
+/** 来源 → 荧光笔色（共识合并件用）：同一个人永远同一个颜色 */
+const MARK_CLASS: Record<string, string> = {
+    我: "ps-mark-mine",
+    岳霖玉: "ps-mark-mine",
+    金成帝: "ps-mark-kim",
+    皮韩宇: "ps-mark-pi",
+};
+
 function Block(props: { block: PaperBlock }) {
     const { type, text } = props.block;
-    // 共识合并件：每段后面跟一个小签，写明这段来自谁（【金成帝】这种）
-    const src = props.block.source ? <span className="ps-src">【{props.block.source}】</span> : null;
+    const mark = props.block.source ? MARK_CLASS[props.block.source] ?? "ps-mark-neutral" : "";
+    /** 正文用荧光笔划出处，不用小签——小签容易被挂错位置 */
+    const wrap = (body: string) => (mark ? <span className={`ps-mark ${mark}`}>{body}</span> : <>{body}</>);
     if (type === "gap") {
         return (
             <p className="ps-gap">
@@ -83,29 +92,20 @@ function Block(props: { block: PaperBlock }) {
         );
     }
     if (type === "hl") {
+        // 小标题保持小签：标题本来就不属于谁，标签只说明“下面这段归谁”
         return (
             <h3 className="ps-hl">
                 <span className="ps-hl-main">{formatHeading(text)}</span>
                 {props.block.sub ? <span className="ps-hl-sub">{props.block.sub}</span> : null}
-                {src}
+                {props.block.source ? <span className="ps-src">【{props.block.source}】</span> : null}
             </h3>
         );
     }
     if (type === "q") {
-        return (
-            <p className="ps-q">
-                {text}
-                {src}
-            </p>
-        );
+        return <p className="ps-q">{wrap(text)}</p>;
     }
     if (!text.trim()) return <p className="ps-p ps-p-blank" aria-hidden="true" />;
-    return (
-        <p className="ps-p">
-            {text}
-            {src}
-        </p>
-    );
+    return <p className="ps-p">{wrap(text)}</p>;
 }
 
 export function PaperSheet(props: { doc: PaperDoc }) {
