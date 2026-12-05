@@ -40,6 +40,8 @@ function MetaGrid(props: { lines: PaperLine[]; className?: string }) {
 
 function Block(props: { block: PaperBlock }) {
     const { type, text } = props.block;
+    // 共识合并件：每段后面跟一个小签，写明这段来自谁（【金成帝】这种）
+    const src = props.block.source ? <span className="ps-src">【{props.block.source}】</span> : null;
     if (type === "gap") {
         return (
             <p className="ps-gap">
@@ -85,14 +87,25 @@ function Block(props: { block: PaperBlock }) {
             <h3 className="ps-hl">
                 <span className="ps-hl-main">{formatHeading(text)}</span>
                 {props.block.sub ? <span className="ps-hl-sub">{props.block.sub}</span> : null}
+                {src}
             </h3>
         );
     }
     if (type === "q") {
-        return <p className="ps-q">{text}</p>;
+        return (
+            <p className="ps-q">
+                {text}
+                {src}
+            </p>
+        );
     }
     if (!text.trim()) return <p className="ps-p ps-p-blank" aria-hidden="true" />;
-    return <p className="ps-p">{text}</p>;
+    return (
+        <p className="ps-p">
+            {text}
+            {src}
+        </p>
+    );
 }
 
 export function PaperSheet(props: { doc: PaperDoc }) {

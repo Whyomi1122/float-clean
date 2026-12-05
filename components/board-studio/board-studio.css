@@ -771,6 +771,70 @@
     text-align: center;
 }
 
+/* ---- 共识合并：处理中 ---- */
+.bst-merge-wait {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 44px 28px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #6a7481;
+}
+
+.bst-merge-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #5b8fb9;
+    animation: bstMergePulse 1s ease-in-out infinite;
+}
+
+@keyframes bstMergePulse {
+    0%,
+    100% {
+        opacity: 0.28;
+        transform: scale(0.82);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bst-merge-dot {
+        animation: none;
+        opacity: 0.8;
+    }
+}
+
+/* ---- 图片类共识：三张竖排，不做合并 ---- */
+.bst-merge-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 14px 4px 20px;
+}
+
+.bst-merge-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bst-merge-src {
+    align-self: flex-start;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    color: #6b6550;
+    background: #f2efe2;
+    padding: 2px 7px;
+    border-radius: 2px;
+}
+
 .bst-read-acts {
     display: flex;
     align-items: center;

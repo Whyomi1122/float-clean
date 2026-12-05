@@ -119,8 +119,7 @@ const INITIAL_LINES: BoardLine[] = [
 
 type Menu =
     | { kind: "line"; id: string; x: number; y: number }
-    | { kind: "sticky"; id: string; x: number; y: number }
-    | { kind: "consensus"; ev: string; x: number; y: number };
+    | { kind: "sticky"; id: string; x: number; y: number };
 
 export function BoardStage(props: { design: BoardDesign }) {
     const { design } = props;
@@ -143,6 +142,9 @@ export function BoardStage(props: { design: BoardDesign }) {
     /** 共识带里每张纸被拖到的位置 */
     const [consPos, setConsPos] = useState<Record<string, { x: number; y: number }>>({});
     const [dragCons, setDragCons] = useState<string | null>(null);
+    /** 共识合并：点开后先「处理中」，再出完整件（纯前端假处理，不调模型） */
+    const [consReader, setConsReader] = useState<string | null>(null);
+    const [mergePhase, setMergePhase] = useState<"processing" | "done">("processing");
     const [selCard, setSelCard] = useState<string | null>(null);
     const [reader, setReader] = useState<string | null>(null);
     const [menu, setMenu] = useState<Menu | null>(null);
@@ -619,13 +621,10 @@ export function BoardStage(props: { design: BoardDesign }) {
                                             lastMoved.current = false;
                                             return;
                                         }
-                                        setMenu({
-                                            kind: "consensus",
-                                            ev: cs.ev,
-                                            // 共识带靠板右缘，菜单往左弹、往板内钳，否则被裁掉看不见
-                                            x: Math.max(pos.x - 180, 8),
-                                            y: pos.y,
-                                        });
+                                        // 点共识纸＝打开合并阅读层（先处理中，再出完整件）
+                                        setConsReader(cs.ev);
+                                        setMergePhase("processing");
+                                        window.setTimeout(() => setMergePhase("done"), 900);
                                     }}
                                 >
                                     <span className="bst-card-id">{cs.ev}</span>
@@ -706,20 +705,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     </>
                                 );
                             })()}
-
-                            {menu.kind === "consensus" && (
-                                <>
-                                    <b>共识 · {menu.ev}</b>
-                                    <div className="bst-menu-row">
-                                        <button type="button" onClick={() => toggleMerge(menu.ev)}>
-                                            撤出共识
-                                        </button>
-                                        <button type="button" className="ghost" onClick={() => setMenu(null)}>
-                                            合上
-                                        </button>
-                                    </div>
-                                </>
-                            )}
                         </div>
                     )}
                 </div>
@@ -792,6 +777,69 @@ export function BoardStage(props: { design: BoardDesign }) {
                                             ))}
                                     </div>
                                 )}
+                            </div>
+                        </div>
+                    );
+                })()}
+
+                {/* 共识带点开：图片类竖排三张，文字类出合并完整件（每段标来源） */}
+                {consReader && (() => {
+                    const ev = EV_BY_ID[consReader];
+                    const kind = ev?.paper?.kind;
+                    const isPicture = kind === "cctv_frame" || kind === "photo";
+                    const srcs = cards.filter((c) => c.evidenceId === consReader);
+                    return (
+                        <div
+                            className="bst-read"
+                            onPointerDown={() => {
+                                setConsReader(null);
+                            }}
+                        >
+                            <div className="bst-read-sheet" onPointerDown={(e) => e.stopPropagation()}>
+                                <div className="bst-read-head">
+                                    <b>共识 · {ev?.name ?? consReader}</b>
+                                    <span>
+                                        {consReader} · 来源 {srcs.length} 份
+                                    </span>
+                                </div>
+
+                                {mergePhase === "processing" ? (
+                                    <div className="bst-merge-wait">
+                                        <span className="bst-merge-dot" />
+                                        正在处理：核对三份材料的缺失页……
+                                    </div>
+                                ) : isPicture ? (
+                                    // 图片类：不做合并，三张竖排看
+                                    <div className="bst-merge-stack">
+                                        {srcs.map((c) => {
+                                            const r = EV_BY_ID[c.evidenceId];
+                                            return (
+                                                <div key={`ms-${c.key}`} className="bst-merge-item">
+                                                    <span className="bst-merge-src">【{NAMES[c.owner]}】</span>
+                                                    {r?.paper ? <PaperSheet doc={r.paper} /> : null}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ) : ev?.mergedPaper ? (
+                                    <div className="bst-read-paper">
+                                        <PaperSheet doc={ev.mergedPaper} />
+                                    </div>
+                                ) : (
+                                    <p className="bst-read-note">这份材料还没有合并件。</p>
+                                )}
+
+                                <div className="bst-read-acts">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            toggleMerge(consReader);
+                                            setConsReader(null);
+                                        }}
+                                    >
+                                        撤出共识
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     );

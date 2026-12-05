@@ -66,6 +66,8 @@ export interface PaperBlock {
     text: string;
     /** 小标题的韩文小标（只对 hl 生效） */
     sub?: string;
+    /** 这段内容来自谁（共识合并件用）：纸上标一个【金成帝】小签 */
+    source?: string;
 }
 
 /** 键值行：k 主显示（中文），kSub 韩文辅助小字 */

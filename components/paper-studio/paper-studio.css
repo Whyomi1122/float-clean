@@ -420,6 +420,15 @@
     border-bottom: 1px dashed var(--ps-rule);
 }
 
+/* 共识合并件的来源小签：跟在段落后面，小一号、淡一点，不抢正文 */
+.ps-src {
+    margin-left: 0.35em;
+    font-size: 0.72em;
+    letter-spacing: 0.04em;
+    color: var(--ps-ink-2);
+    white-space: nowrap;
+}
+
 .ps-sheet.ps-layout-typewriter .ps-p {
     text-indent: 0;
     padding-left: 2.2em;

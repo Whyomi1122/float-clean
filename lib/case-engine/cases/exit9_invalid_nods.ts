@@ -41,6 +41,68 @@ const E02_PAPER = {
 };
 
 /**
+ * E-02 的共识合并件：三个人各自手里那几页拼起来，每段标出是谁那份。
+ * 这些页上的内容在剧情里本来就不全（页码跳号），并进共识后补齐。
+ */
+const E02_MERGED_PAPER = {
+    ...E02_PAPER,
+    pageLabel: "p.1 — 5 / 5",
+    blocks: [
+        { type: "hl" as const, text: "到场与制止", source: "金成帝" },
+        { type: "p" as const, text: "23:40:58　接报 9 号出口有人争执，出警两人到场。" },
+        { type: "p" as const, text: "23:41:07　警查金成帝到场。「음직이지 마」两次。对方未应答。" },
+        { type: "hl" as const, text: "现场动作（监控可对）", source: "我" },
+        { type: "p" as const, text: "23:41:12　保安车东勋右手扣住被告左腕；23:41:15 往回一带；23:41:19 被告单膝着地、货箱脱手。" },
+        { type: "hl" as const, text: "问答原文", source: "皮韩宇" },
+        { type: "q" as const, text: "问：是你先动手的吗。" },
+        { type: "p" as const, text: "嫌疑人点头。点头三次，间隔约零点八秒。" },
+        { type: "hl" as const, text: "记录与签名", source: "金成帝" },
+        { type: "p" as const, text: "记录：嫌疑人点头承认先动手。签名栏：办案警员、被告指印。翻译栏：空。" },
+        { type: "gap" as const, text: "—— 缺页已补齐，无未提供页 ——" },
+    ],
+};
+
+/**
+ * E-06 的真纸：讯问在场人员记录（一张值班表）。
+ */
+const E06_PAPER = {
+    ...createPaperDoc("police_duty"),
+    title: "在场人员记录",
+    titleSub: "참석자 명부",
+    no: "2027-형제-0147",
+    pageLabel: "p.1 / 1",
+    date: "2027. 03. 12.",
+    meta: [
+        { k: "案件编号", kSub: "사건번호", v: "2027-형제-0147" },
+        { k: "讯问日时", kSub: "신문일시", v: "2027. 03. 12. 01:10" },
+        { k: "在场人员", kSub: "참석자", v: "办案警员 2 名、值班组长 1 名" },
+        { k: "翻译", kSub: "통역", v: "（栏位空白）" },
+    ],
+    blocks: [
+        { type: "p" as const, text: "在场人员一栏：办案警员两名、值班组长一名。" },
+        { type: "q" as const, text: "备注：嫌疑人可以正常沟通。" },
+        { type: "gap" as const, text: "—— 未注明依据与沟通方式 ——" },
+    ],
+};
+
+/**
+ * E-06 的共识合并件：三个人各自看到的那一栏拼起来。
+ */
+const E06_MERGED_PAPER = {
+    ...E06_PAPER,
+    pageLabel: "p.1 / 1（并后）",
+    blocks: [
+        { type: "hl" as const, text: "在场名单", source: "金成帝" },
+        { type: "p" as const, text: "在场人员一栏：办案警员两名（金成帝、朴某）、值班组长一名。" },
+        { type: "hl" as const, text: "翻译栏", source: "我" },
+        { type: "p" as const, text: "翻译一栏空白，签名栏也空。全卷没有一处注明使用何种沟通方式。" },
+        { type: "hl" as const, text: "备注原文", source: "皮韩宇" },
+        { type: "q" as const, text: "备注：嫌疑人可以正常沟通。" },
+        { type: "p" as const, text: "既未注明依据，也未写明沟通方式。这句话不能作为「无需翻译」的证明。" },
+    ],
+};
+
+/**
  * E-01 的实物：打印出来的监控截图（cctv_frame）。
  * 机位写在 no 里烧在左上，时间码是 time 块烧在右下。
  */
@@ -102,6 +164,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
             id: "E-02",
             name: "西大门署现场笔录（节选）",
             paper: E02_PAPER,
+            mergedPaper: E02_MERGED_PAPER,
             sectionMark: "节选 · 页码自 2/5 起",
             desc: "记录写：「问：是你先动手的吗。嫌疑人点头。记录：嫌疑人点头承认先动手。」页眉标 2/5，缺第 1、4 页。签名栏有办案警员与被告指印，翻译栏是空的。",
             excerpt: {
@@ -200,6 +263,8 @@ export const EXIT9_INVALID_NODS: CasePackage = {
         {
             id: "E-06",
             name: "讯问在场人员记录",
+            paper: E06_PAPER,
+            mergedPaper: E06_MERGED_PAPER,
             aliases: ["在场人员记录", "在场记录", "值班表", "翻译那栏", "翻译一栏", "在场人员"],
             sectionMark: "节选 · 值班表",
             desc: "在场人员一栏：办案警员两名、值班组长一名。翻译一栏空白。备注写着「嫌疑人可以正常沟通」，没有注明依据，也没有写用什么方式沟通。",
