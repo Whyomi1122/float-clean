@@ -40,6 +40,16 @@ const E02_PAPER = {
     footer: "",
 };
 
+/**
+ * E-01 的实物：打印出来的监控截图（cctv_frame）。
+ * 机位写在 no 里烧在左上，时间码是 time 块烧在右下。
+ */
+const E01_PAPER = {
+    ...createPaperDoc("cctv_frame"),
+    no: "CAM 07",
+    blocks: [{ type: "time" as const, text: "23:41:12" }],
+};
+
 export const EXIT9_INVALID_NODS: CasePackage = {
     id: "exit9_invalid_nods",
     title: "九号出口 · 无效点头",
@@ -68,6 +78,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
         {
             id: "E-01",
             name: "CCTV 节选帧 23:41:12",
+            paper: E01_PAPER,
             sectionMark: "节选 · 2027고합0147 · 附件 3",
             desc: "三帧定格：23:41:12 保安右手扣住被告左腕；23:41:15 往回一带；23:41:19 被告单膝着地、货箱脱手。帧号从 22:58 直接跳到 23:39——中间四十多分钟没有记录。",
             pointsTo: ["scene"],

@@ -102,6 +102,23 @@ export function PaperSheet(props: { doc: PaperDoc }) {
     const showHead = org.name.trim().length > 0 || doc.no.trim().length > 0;
     const showSeal = !NO_SEAL_KINDS.includes(doc.kind);
 
+    /** 监控截图：纸就是画面本身（机位、时间码烧在画面里），不出抬头 / 正文 / 落款 */
+    if (doc.kind === "cctv_frame") {
+        const tc = doc.blocks.find((block) => block.type === "time")?.text ?? "";
+        return (
+            <article className={`ps-sheet ps-tone-${doc.tone} ps-layout-${doc.layout} ps-kind-${doc.kind}`}>
+                <div className="ps-frame">
+                    <div className="ps-shot">
+                        <span className="ps-shot-cam">{doc.no || "CAM —"}</span>
+                        <i className="ps-shot-fig" />
+                        {doc.title ? <span className="ps-shot-cap">{doc.title}</span> : null}
+                        <span className="ps-shot-tc">{tc || "--:--:--"}</span>
+                    </div>
+                </div>
+            </article>
+        );
+    }
+
     return (
         <article className={`ps-sheet ps-tone-${doc.tone} ps-layout-${doc.layout} ps-kind-${doc.kind}`}>
             <div className="ps-frame">

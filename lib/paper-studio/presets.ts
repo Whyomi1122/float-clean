@@ -120,6 +120,7 @@ export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
     general_note: "general",
     general_clipping: "general",
     general_id: "general",
+    cctv_frame: "police",
     photo: "police",
 };
 
@@ -1237,6 +1238,27 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
             date: "",
             footer: "",
             tone: "white",
+            layout: "note",
+        };
+    }
+
+    if (kind === "cctv_frame") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            // 画面就是纸：机位写在 no 里（烧在左上角），时间码放在 time 块（烧在右下角）
+            title: "",
+            titleSub: "",
+            no: "CAM 07",
+            pageLabel: "",
+            meta: [],
+            blocks: [{ type: "time", text: "23:41:12" }],
+            extras: [],
+            signs: [],
+            date: "",
+            footer: "",
+            tone: "dark",
             layout: "note",
         };
     }

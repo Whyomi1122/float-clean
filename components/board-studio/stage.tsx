@@ -6,6 +6,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import "@/components/paper-studio/paper-studio.css";
+import { createPaperDoc } from "@/lib/paper-studio/presets";
+import type { PaperDoc } from "@/lib/paper-studio/types";
 import { CASES } from "@/lib/case-engine/cases";
 import { boardColor, boardInk, lineColor, paperColor, pinColor, type BoardDesign } from "@/lib/board-design";
 import {
@@ -71,12 +73,24 @@ const CASE = CASES[0];
 const EV_BY_ID: Record<string, (typeof CASE.evidence)[number]> = {};
 for (const ev of CASE.evidence) EV_BY_ID[ev.id] = ev;
 
-/** 卡片尺寸：由纸的种类推导 */
+/** 便签＝制版台的便利贴：同一份纸数据，只换文字 */
+const STICKY_DOC = createPaperDoc("general_sticky");
+function noteDoc(text: string): PaperDoc {
+    return {
+        ...STICKY_DOC,
+        blocks: text
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map((line) => ({ type: "p" as const, text: line })),
+    };
+}
+
+/** 卡片尺寸：由纸的种类推导（数字照着 board-studio-paper-and-notes.md 的尺寸表） */
 function cardSize(evidenceId: string): { w: number; h: number } {
     const ev = EV_BY_ID[evidenceId];
-    if (ev?.photo) return { w: 126, h: 72 };
     const kind = ev?.paper?.kind;
-    if (kind === "police_cctv") return { w: 124, h: 70 };
+    if (kind === "cctv_frame") return { w: 126, h: 72 };
     if (kind === "photo") return { w: 104, h: 81 };
     if (kind === "general_sticky") return { w: 64, h: 64 };
     if (kind === "general_clipping") return { w: 96, h: 115 };
@@ -148,6 +162,7 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [reader, setReader] = useState<string | null>(null);
     const [menu, setMenu] = useState<Menu | null>(null);
     const [draft, setDraft] = useState("");
+    const [noteDraft, setNoteDraft] = useState("");
     const [showHidden, setShowHidden] = useState(false);
     const [scale, setScale] = useState(0.8);
     const [dragKey, setDragKey] = useState<string | null>(null);
@@ -250,6 +265,19 @@ export function BoardStage(props: { design: BoardDesign }) {
         setSelCard(key);
         setMenu(null);
         setReader(key);
+        setNoteDraft("");
+    };
+
+    /** 在阅读层写一句话，夹到这张纸上（便签只记短句） */
+    const addNote = (cardKey: string) => {
+        const text = noteDraft.trim();
+        if (!text) return;
+        const n = notes.filter((x) => x.cardKey === cardKey).length;
+        setNotes((prev) => [
+            ...prev,
+            { id: `n-${Date.now()}`, cardKey, dx: 4 + n * 4, dy: 8 + n * 14, text },
+        ]);
+        setNoteDraft("");
     };
 
     const openLine = (id: string, ax: number, ay: number) => {
@@ -374,12 +402,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         <b>未拆封</b>
                                         <span className="bst-card-owner">{NAMES[c.owner]}</span>
                                     </>
-                                ) : rev?.photo ? (
-                                    <div className="bst-cctv">
-                                        <span className="bst-cctv-cam">{rev.photo.cam}</span>
-                                        <span className="bst-cctv-tc">{rev.photo.tc}</span>
-                                        <i className="bst-cctv-fig" />
-                                    </div>
                                 ) : rev?.paper ? (
                                     <div className="bst-paper-wrap">
                                         <div className="bst-paper-scale" style={{ width: 462, transform: `scale(${s.w / 462})`, transformOrigin: "top left" }}>
@@ -432,7 +454,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     }}
                                 >
                                     <i className="bst-clip" />
-                                    <span>{n.text}</span>
+                                    <PaperSheet doc={noteDoc(n.text)} />
                                 </div>
                             ));
                     })}
@@ -613,12 +635,32 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     {rev?.paper ? <PaperSheet doc={rev.paper} /> : <p className="bst-read-note">这张还没有版面（案件包里没配纸）</p>}
                                 </div>
                                 <div className="bst-read-acts">
+                                    <label className="bst-read-new">
+                                        <input
+                                            className="bst-read-input"
+                                            maxLength={24}
+                                            placeholder="夹一张便签：一句话"
+                                            value={noteDraft}
+                                            onChange={(e) => setNoteDraft(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Enter") addNote(rc.key);
+                                            }}
+                                        />
+                                        <button type="button" onClick={() => addNote(rc.key)} disabled={!noteDraft.trim()}>
+                                            夹上去
+                                        </button>
+                                    </label>
                                     {group.length > 1 && (
                                         <button type="button" onClick={() => toggleMerge(rc.evidenceId)}>
                                             {merged[rc.evidenceId] ? "撤出共识" : "并入共识"}
                                         </button>
                                     )}
                                 </div>
+                                {notes.some((n) => n.cardKey === rc.key) && (
+                                    <p className="bst-read-notehint">
+                                        这张纸上夹了 {notes.filter((n) => n.cardKey === rc.key).length} 张便签，合上就看得见。
+                                    </p>
+                                )}
                             </div>
                         </div>
                     );

@@ -1335,3 +1335,113 @@
     font-family: var(--ps-mono);
     letter-spacing: 0.04em;
 }
+
+/* 监控截图：打印出来的一帧。机位烧在左上、时间码烧在右下，画面就是整张纸 */
+.ps-sheet.ps-kind-cctv_frame {
+    --ps-bg: #121715;
+    border-radius: 2px;
+    box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.2),
+        0 10px 26px rgba(0, 0, 0, 0.34);
+}
+
+.ps-sheet.ps-kind-cctv_frame .ps-frame {
+    padding: 0;
+    min-height: 0;
+    gap: 0;
+}
+
+/* 画面。字号用 cqw 跟着画面宽度走：板面上缩到 126px 宽时字也还认得出 */
+.ps-shot {
+    container-type: inline-size;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background:
+        radial-gradient(60% 34% at 18% 46%, rgba(168, 200, 176, 0.3), transparent 62%),
+        radial-gradient(44% 26% at 72% 40%, rgba(150, 186, 164, 0.22), transparent 66%),
+        radial-gradient(38% 22% at 88% 34%, rgba(140, 178, 158, 0.18), transparent 68%),
+        linear-gradient(180deg, #4a5a52 0%, #3d4c46 34%, #2b3733 62%, #1e2724 100%);
+    filter: saturate(0.45) contrast(1.04);
+}
+
+/* 楼群剪影 */
+.ps-shot::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, rgba(10, 16, 14, 0.92) 0 16%, transparent 16.5%),
+        linear-gradient(90deg, transparent 76%, rgba(8, 14, 12, 0.88) 76.5% 100%),
+        linear-gradient(180deg, rgba(12, 18, 16, 0.75) 0 12%, transparent 22% 72%, rgba(8, 12, 11, 0.55) 88% 100%),
+        repeating-linear-gradient(74deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 9px);
+}
+
+/* 夜里的扫描纹 */
+.ps-shot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 7px);
+    mix-blend-mode: screen;
+}
+
+/* 地上那团光 + 人影 */
+.ps-shot-fig {
+    position: absolute;
+    left: 38%;
+    top: 60%;
+    width: 46%;
+    height: 14%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(190, 214, 196, 0.28), transparent 72%);
+    filter: blur(0.6cqw);
+}
+
+.ps-shot-fig::before {
+    content: "";
+    position: absolute;
+    left: 15%;
+    top: -190%;
+    width: 16%;
+    height: 220%;
+    border-radius: 44% 44% 26% 26%;
+    background: radial-gradient(ellipse at 50% 28%, rgba(6, 10, 9, 0.95), rgba(6, 10, 9, 0.45) 68%, transparent 78%);
+    filter: blur(0.5cqw);
+}
+
+/* 烧在画面里的字：机位 / 时间码 / 一行说明 */
+.ps-shot-cam,
+.ps-shot-tc,
+.ps-shot-cap {
+    position: absolute;
+    z-index: 2;
+    font-family: var(--ps-mono);
+    letter-spacing: 0.12em;
+    color: rgba(232, 240, 233, 0.9);
+    text-shadow: 0 0 0.6cqw rgba(0, 0, 0, 0.85);
+}
+
+.ps-shot-cam {
+    left: 2.2cqw;
+    top: 2.6cqw;
+    font-size: 4.2cqw;
+}
+
+.ps-shot-tc {
+    right: 2.2cqw;
+    bottom: 2.4cqw;
+    font-size: 6cqw;
+}
+
+.ps-shot-cap {
+    left: 2.2cqw;
+    bottom: 2.4cqw;
+    font-size: 3.4cqw;
+    color: rgba(232, 240, 233, 0.72);
+}

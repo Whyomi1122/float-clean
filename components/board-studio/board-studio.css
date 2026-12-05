@@ -798,6 +798,7 @@
 
 .bst-read-acts {
     display: flex;
+    align-items: center;
     gap: 8px;
     justify-content: flex-end;
 }
@@ -810,6 +811,46 @@
     border: none;
     border-radius: 3px;
     cursor: pointer;
+}
+
+.bst-read-acts button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* 阅读层底部：左边写一句便签，右边是这张纸的其它动作 */
+.bst-read-new {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+}
+
+.bst-read-input {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    color: #f0ece0;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 3px;
+    outline: none;
+}
+
+.bst-read-input::placeholder {
+    color: rgba(236, 235, 230, 0.38);
+}
+
+.bst-read-input:focus {
+    border-color: rgba(255, 255, 255, 0.34);
+}
+
+.bst-read-notehint {
+    margin: 0;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: rgba(236, 235, 230, 0.45);
 }
 
 .bst-read-acts button.ghost {
@@ -1022,72 +1063,6 @@
     z-index: 5;
 }
 
-/* ---- CCTV：监控截图（统一一张，看的是“帧”，差异在标签上） ---- */
-.bst-cctv {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    background:
-        radial-gradient(120% 90% at 50% 120%, rgba(120, 132, 146, 0.35), transparent 60%),
-        linear-gradient(160deg, #262b31 0%, #171b20 55%, #101316 100%);
-    filter: saturate(0.35) contrast(1.05);
-}
-
-.bst-cctv::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px),
-        repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 7px);
-    mix-blend-mode: screen;
-}
-
-.bst-cctv-fig {
-    position: absolute;
-    left: 52%;
-    top: 26%;
-    width: 34px;
-    height: 52px;
-    border-radius: 46% 46% 34% 34%;
-    background: radial-gradient(ellipse at 50% 30%, rgba(10, 12, 14, 0.92), rgba(10, 12, 14, 0.4) 70%, transparent 78%);
-    filter: blur(1.4px);
-    transform: rotate(-6deg);
-}
-
-.bst-cctv-fig::before {
-    content: "";
-    position: absolute;
-    left: 9px;
-    top: -12px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 40%, rgba(8, 10, 12, 0.95), rgba(8, 10, 12, 0.35) 72%, transparent 80%);
-}
-
-.bst-cctv-cam,
-.bst-cctv-tc {
-    position: absolute;
-    z-index: 2;
-    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
-    font-size: 7.5px;
-    letter-spacing: 0.08em;
-    color: rgba(232, 238, 244, 0.85);
-    text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
-}
-
-.bst-cctv-cam {
-    left: 5px;
-    top: 4px;
-}
-
-.bst-cctv-tc {
-    right: 5px;
-    bottom: 4px;
-}
-
 /* 钉子在最上层 */
 .bst-pin {
     z-index: 9;
@@ -1131,82 +1106,12 @@
     top: auto !important;
 }
 
-/* ---- 监控截图：按素材重做（青灰雾夜 / 楼群剪影 / 湿路反光） ---- */
-.bst-cctv {
-    overflow: hidden;
-    background:
-        radial-gradient(60% 34% at 18% 46%, rgba(168, 200, 176, 0.30), transparent 62%),
-        radial-gradient(44% 26% at 72% 40%, rgba(150, 186, 164, 0.22), transparent 66%),
-        radial-gradient(38% 22% at 88% 34%, rgba(140, 178, 158, 0.18), transparent 68%),
-        linear-gradient(180deg, #4a5a52 0%, #3d4c46 34%, #2b3733 62%, #1e2724 100%);
-}
-
-.bst-cctv::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-        linear-gradient(90deg, rgba(10, 16, 14, 0.92) 0 16%, transparent 16.5%),
-        linear-gradient(90deg, transparent 76%, rgba(8, 14, 12, 0.88) 76.5% 100%),
-        linear-gradient(180deg, rgba(12, 18, 16, 0.75) 0 12%, transparent 22% 72%, rgba(8, 12, 11, 0.55) 88% 100%),
-        repeating-linear-gradient(74deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 9px);
-}
-
-.bst-cctv .bst-cctv-fig {
-    left: 40%;
-    top: 58%;
-    width: 60px;
-    height: 10px;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at 50% 50%, rgba(190, 214, 196, 0.28), transparent 72%);
-    filter: blur(2px);
-    transform: none;
-}
-
-.bst-cctv .bst-cctv-fig::before {
-    left: 18px;
-    top: -20px;
-    width: 22px;
-    height: 32px;
-    border-radius: 44% 44% 26% 26%;
-    background: radial-gradient(ellipse at 50% 28%, rgba(6, 10, 9, 0.95), rgba(6, 10, 9, 0.45) 68%, transparent 78%);
-    filter: blur(1.6px);
-}
-
-.bst-cctv-cam,
-.bst-cctv-tc {
-    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
-    letter-spacing: 0.14em;
-    color: rgba(232, 240, 233, 0.9);
-    text-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
-}
-
-.bst-cctv-cam {
-    left: 6px;
-    top: 5px;
-    font-size: 7px;
-}
-
-.bst-cctv-tc {
-    right: 6px;
-    bottom: 5px;
-    font-size: 9px;
-}
-
-/* ---- 便签：与制版台的便利贴同一张（黄纸横线 + 小夹子），可拖 ---- */
+/* ---- 便签：就是制版台那张便利贴（PaperSheet · general_sticky），夹在材料边上 ---- */
 .bst-note {
     position: absolute;
     z-index: 7;
     width: 64px;
     height: 64px;
-    padding: 9px 7px 6px;
-    overflow: hidden;
-    color: #34301f;
-    background:
-        repeating-linear-gradient(to bottom, transparent 0 12px, rgba(120, 116, 74, 0.28) 12px 13px),
-        #f6efb8;
-    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
-    transform: rotate(-1.6deg);
     cursor: grab;
     touch-action: none;
     user-select: none;
@@ -1215,19 +1120,47 @@
 .bst-note:active {
     cursor: grabbing;
     z-index: 12;
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
 }
 
-.bst-note span {
-    display: block;
-    font-family: var(--ps-hand, "Klee One", "Mali", "Songti SC", serif);
-    font-size: 8px;
-    line-height: 13px;
-    white-space: pre-line;
+/* 64px 见方：同一个渲染器，只按板面的字号重排（纸的黄底、字体、行距样式都不变） */
+.bst-note .ps-sheet {
+    width: 100%;
+    margin: 0;
+    border-radius: 1px;
+}
+
+.bst-note .ps-sheet.ps-kind-general_sticky {
+    aspect-ratio: auto;
+    height: 100%;
+    padding: 7px 6px 6px;
+    overflow: hidden;
+}
+
+.bst-note .ps-frame {
+    padding: 0;
+    min-height: 0;
+    gap: 0;
+}
+
+.bst-note .ps-blocks {
+    gap: 1px;
+    overflow: hidden;
+}
+
+.bst-note .ps-blocks .ps-p {
+    margin: 0;
+    font-size: 7.5px;
+    line-height: 10.5px;
+    text-indent: 0;
+}
+
+.bst-note:active .ps-sheet {
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
 }
 
 .bst-clip {
     position: absolute;
+    z-index: 3;
     left: -4px;
     top: -6px;
     width: 11px;

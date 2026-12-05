@@ -47,6 +47,7 @@ export type PaperKind =
     | "general_note"
     | "general_clipping"
     | "general_id"
+    | "cctv_frame"
     | "photo";
 
 /** 发文机构（样式 + 抬头 + 文号规则） */
@@ -163,6 +164,7 @@ export const PAPER_KIND_LABEL: Record<PaperKind, string> = {
     general_note: "手写字条",
     general_clipping: "新闻剪报",
     general_id: "证件",
+    cctv_frame: "监控截图",
     photo: "现场照片",
 };
 
@@ -210,6 +212,7 @@ export const ORG_KINDS: Record<OrgId, PaperKind[]> = {
         "police_call",
         "police_report",
         "police_duty",
+        "cctv_frame",
         "photo",
     ],
     hospital: ["medical", "hospital_er", "hospital_prescription", "hospital_receipt"],
@@ -244,6 +247,7 @@ export const NO_SEAL_KINDS: PaperKind[] = [
     "general_note",
     "general_clipping",
     "general_id",
+    "cctv_frame",
     "photo",
 ];
 
