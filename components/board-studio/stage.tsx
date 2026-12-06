@@ -76,6 +76,12 @@ function stickyDoc(text: string): PaperDoc {
     };
 }
 
+/** 取某个人手里那份原件：优先按人分开的版本，没有就退回通用那份 */
+function paperFor(evidenceId: string, owner: CaseIdentity): PaperDoc | undefined {
+    const ev = EV_BY_ID[evidenceId];
+    return ev?.paperByOwner?.[owner] ?? ev?.paper;
+}
+
 /** 卡片尺寸由纸种推导 */
 function cardSize(evidenceId: string): { w: number; h: number } {
     const ev = EV_BY_ID[evidenceId];
@@ -409,6 +415,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                     {visible.map((c) => {
                         const s = cardSize(c.evidenceId);
                         const rev = EV_BY_ID[c.evidenceId];
+                        const cardPaper = paperFor(c.evidenceId, c.owner);
                         return (
                             <div
                                 key={c.key}
@@ -439,10 +446,10 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         <b>未拆封</b>
                                         <span className="bst-card-owner">{NAMES[c.owner]}</span>
                                     </>
-                                ) : rev?.paper ? (
+                                ) : cardPaper ? (
                                     <div className="bst-paper-wrap">
                                         <div className="bst-paper-scale" style={{ width: 462, transform: `scale(${s.w / 462})`, transformOrigin: "top left" }}>
-                                            <PaperSheet doc={rev.paper} />
+                                            <PaperSheet doc={cardPaper} />
                                         </div>
                                         <span className="bst-paper-owner">{NAMES[c.owner]}</span>
                                     </div>
@@ -731,10 +738,14 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     </span>
                                 </div>
                                 <div className="bst-read-paper">
-                                    {rev?.paper ? <PaperSheet doc={rev.paper} /> : <p className="bst-read-note">这张还没有版面（案件包里没配纸）</p>}
+                                    {paperFor(rc.evidenceId, rc.owner) ? (
+                                        <PaperSheet doc={paperFor(rc.evidenceId, rc.owner)!} />
+                                    ) : (
+                                        <p className="bst-read-note">这张还没有版面（案件包里没配纸）</p>
+                                    )}
                                 </div>
                                 <div className="bst-read-acts">
-                                    {rev?.paper && (
+                                    {paperFor(rc.evidenceId, rc.owner) && (
                                         <label className="bst-read-new">
                                             <input
                                                 className="bst-read-input"
@@ -757,7 +768,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         </button>
                                     )}
                                 </div>
-                                {rev?.paper && annos.some((a) => a.evidenceId === rc.evidenceId) && (
+                                {paperFor(rc.evidenceId, rc.owner) && annos.some((a) => a.evidenceId === rc.evidenceId) && (
                                     <div className="bst-annos">
                                         {annos
                                             .filter((a) => a.evidenceId === rc.evidenceId)
@@ -813,11 +824,11 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     // 图片类：不做合并，三张竖排看
                                     <div className="bst-merge-stack">
                                         {srcs.map((c) => {
-                                            const r = EV_BY_ID[c.evidenceId];
+                                            const rp = paperFor(c.evidenceId, c.owner);
                                             return (
                                                 <div key={`ms-${c.key}`} className="bst-merge-item">
                                                     <span className="bst-merge-src">【{NAMES[c.owner]}】</span>
-                                                    {r?.paper ? <PaperSheet doc={r.paper} /> : null}
+                                                    {rp ? <PaperSheet doc={rp} /> : null}
                                                 </div>
                                             );
                                         })}

@@ -41,25 +41,66 @@ const E02_PAPER = {
 };
 
 /**
+ * E-02 三人各自手里的原件：同一份讯问笔录，落到谁手里只拿到自己那几页。
+ * 三人拼起来才是完整版（见 E02_MERGED_PAPER）。
+ */
+const E02_PAPER_BY_OWNER = {
+    // 我（岳霖玉）：只有翻译那一栏和签字页那几页
+    wolinyu: {
+        ...E02_PAPER,
+        pageLabel: "p.2 / 5",
+        blocks: [
+            { type: "p" as const, text: "23:41:07　警查金成帝到场。「움직이지 마」两次。对方未应答。" },
+            { type: "gap" as const, text: "—— p.3 · p.4 未提供 ——" },
+            { type: "p" as const, text: "签名栏：办案警员、被告指印。翻译栏：空。" },
+        ],
+    },
+    // 皮韩宇（检方）：拿到的是讯问的问答部分
+    pi: {
+        ...E02_PAPER,
+        pageLabel: "p.3 / 5",
+        blocks: [
+            { type: "gap" as const, text: "—— p.1 · p.2 未提供 ——" },
+            { type: "q" as const, text: "问：是你先动手的吗。" },
+            { type: "p" as const, text: "嫌疑人点头。" },
+            { type: "gap" as const, text: "—— p.4 · p.5 未提供 ——" },
+        ],
+    },
+    // 金成帝（警方）：自己做的笔录，从头到尾都有
+    kim: {
+        ...E02_PAPER,
+        pageLabel: "p.2 / 5",
+        blocks: [
+            { type: "p" as const, text: "23:41:07　警查金成帝到场。「움직이지 마」两次。对方未应答。" },
+            { type: "gap" as const, text: "—— p.3 · p.4 未提供 ——" },
+            { type: "q" as const, text: "问：是你先动手的吗。" },
+            { type: "p" as const, text: "嫌疑人点头。" },
+            { type: "gap" as const, text: "—— p.5 之后未提供 ——" },
+            { type: "p" as const, text: "记录：嫌疑人点头承认先动手。" },
+        ],
+    },
+};
+
+/**
  * E-02 的共识合并件：金成帝那几页原件 + 我在翻译栏看到的。
- * 原件页码跳号（缺 1、4、5 页），并进共识后补齐；每段用荧光笔标出是谁那份。
+ * 原件页码跳号（缺 1、4、5 页），并进共识后补齐；每段正文用荧光笔标出是谁那份。
  */
 const E02_MERGED_PAPER = {
     ...E02_PAPER,
     pageLabel: "p.1 — 5 / 5",
     blocks: [
         { type: "hl" as const, text: "到场与制止", source: "金成帝" },
-        { type: "p" as const, text: "23:40:58　接报 9 号出口有人争执，出警两人到场。" },
-        { type: "p" as const, text: "23:41:07　警查金成帝到场。「음직이지 마」两次。对方未应答。" },
+        { type: "p" as const, text: "23:40:58　接报 9 号出口有人争执，出警两人到场。", source: "金成帝" },
+        { type: "p" as const, text: "23:41:07　警查金成帝到场。「음직이지 마」两次。对方未应答。", source: "金成帝" },
         { type: "hl" as const, text: "口头问答", source: "金成帝" },
-        { type: "q" as const, text: "问：是你先动手的吗。" },
-        { type: "p" as const, text: "嫌疑人点头。" },
+        { type: "q" as const, text: "问：是你先动手的吗。", source: "金成帝" },
+        { type: "p" as const, text: "嫌疑人点头。", source: "金成帝" },
         { type: "hl" as const, text: "点头的实际节奏", source: "我" },
-        { type: "p" as const, text: "点头三次，间隔约零点八秒。" },
+        { type: "p" as const, text: "点头三次，间隔约零点八秒。", source: "我" },
         { type: "hl" as const, text: "记录与签名", source: "金成帝" },
-        { type: "p" as const, text: "记录：嫌疑人点头承认先动手。签名栏：办案警员、被告指印。翻译栏：空。" },
+        { type: "p" as const, text: "记录：嫌疑人点头承认先动手。签名栏：办案警员、被告指印。", source: "金成帝" },
         { type: "hl" as const, text: "翻译栏", source: "我" },
-        { type: "p" as const, text: "翻译一栏空白，签名栏也空。全卷没有一处注明使用何种沟通方式。" },
+        { type: "p" as const, text: "翻译一栏空白，签名栏也空。全卷没有一处注明使用何种沟通方式。", source: "我" },
         { type: "gap" as const, text: "—— 缺页已补齐，无未提供页 ——" },
     ],
 };
@@ -88,6 +129,36 @@ const E06_PAPER = {
 };
 
 /**
+ * E-06 三人各自手里的原件：值班表是警方的，其他人只拿到片段。
+ */
+const E06_PAPER_BY_OWNER = {
+    // 我（岳霖玉）：只拿到翻译那栏相关的片段
+    wolinyu: {
+        ...E06_PAPER,
+        pageLabel: "节选",
+        blocks: [
+            { type: "p" as const, text: "在场人员一栏：办案警员两名、值班组长一名。" },
+            { type: "gap" as const, text: "—— 备注栏未提供 ——" },
+            { type: "p" as const, text: "翻译一栏：空白。" },
+        ],
+    },
+    // 皮韩宇（检方）：拿到的是备注部分（他是审阅方）
+    pi: {
+        ...E06_PAPER,
+        pageLabel: "节选",
+        blocks: [
+            { type: "gap" as const, text: "—— 名单栏未提供 ——" },
+            { type: "q" as const, text: "备注：嫌疑人可以正常沟通。" },
+            { type: "p" as const, text: "翻译一栏：空白。" },
+        ],
+    },
+    // 金成帝（警方）：自己填的表，全都在
+    kim: {
+        ...E06_PAPER,
+    },
+};
+
+/**
  * E-06 的共识合并件：金成帝那份值班表原件，加上我在翻译栏看到的。
  * 备注是金成帝自己写的，不是别人提供的信息——所以归金成帝。
  */
@@ -96,12 +167,12 @@ const E06_MERGED_PAPER = {
     pageLabel: "p.1 / 1（并后）",
     blocks: [
         { type: "hl" as const, text: "在场名单", source: "金成帝" },
-        { type: "p" as const, text: "在场人员一栏：办案警员两名（金成帝、朴某）、值班组长一名。" },
+        { type: "p" as const, text: "在场人员一栏：办案警员两名（金成帝、朴某）、值班组长一名。", source: "金成帝" },
         { type: "hl" as const, text: "备注", source: "金成帝" },
-        { type: "q" as const, text: "备注：嫌疑人可以正常沟通。" },
+        { type: "q" as const, text: "备注：嫌疑人可以正常沟通。", source: "金成帝" },
         { type: "hl" as const, text: "翻译栏", source: "我" },
-        { type: "p" as const, text: "翻译一栏空白，签名栏也空。" },
-        { type: "p" as const, text: "备注没有注明依据，也没有写用什么方式沟通。" },
+        { type: "p" as const, text: "翻译一栏空白，签名栏也空。", source: "我" },
+        { type: "p" as const, text: "备注没有注明依据，也没有写用什么方式沟通。", source: "我" },
     ],
 };
 
@@ -167,6 +238,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
             id: "E-02",
             name: "西大门署现场笔录（节选）",
             paper: E02_PAPER,
+            paperByOwner: E02_PAPER_BY_OWNER,
             mergedPaper: E02_MERGED_PAPER,
             sectionMark: "节选 · 页码自 2/5 起",
             desc: "记录写：「问：是你先动手的吗。嫌疑人点头。记录：嫌疑人点头承认先动手。」页眉标 2/5，缺第 1、4 页。签名栏有办案警员与被告指印，翻译栏是空的。",
@@ -267,6 +339,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
             id: "E-06",
             name: "讯问在场人员记录",
             paper: E06_PAPER,
+            paperByOwner: E06_PAPER_BY_OWNER,
             mergedPaper: E06_MERGED_PAPER,
             aliases: ["在场人员记录", "在场记录", "值班表", "翻译那栏", "翻译一栏", "在场人员"],
             sectionMark: "节选 · 值班表",

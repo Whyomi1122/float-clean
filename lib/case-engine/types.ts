@@ -55,7 +55,9 @@ export interface CaseEvidence {
     name: string;
     /** 有就用制版台那张真纸渲染（2026-12-02：纸与材料同一份数据），没有才退回 excerpt/desc */
     paper?: PaperDoc;
-    /** 共识合并件：同一份材料被多人持有后合成的完整纸张（每段 source 标来源） */
+    /** 按人分开的原件：同一份材料落到不同人手里，内容不一样（各自只拿到自己那几页） */
+    paperByOwner?: Partial<Record<CaseIdentity, PaperDoc>>;
+    /** 共识合并件：同一份材料被多人持有后合成的完整纸张（正文每段都带 source） */
     mergedPaper?: PaperDoc;
     /** 剧情里更常出现的叫法（用于「剧情把材料递到手」的识别）；不给＝只认 name */
     aliases?: string[];
