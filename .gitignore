@@ -14,6 +14,7 @@ SillyTavern/
 *.crdownload
 # 项目文档不入库（本地保存即可），SQL 脚本除外
 docs/*.md
+docs/archive/
 *.tsbuildinfo
 tsconfig.tsbuildinfo
 .idea/
