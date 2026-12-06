@@ -11,6 +11,7 @@ import { CASES } from "@/lib/case-engine/cases";
 import { boardColor, boardInk, lineColor, paperColor, pinColor, type BoardDesign } from "@/lib/board-design";
 import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
+import { overrideKey, readOverrides, writeHandoff, type PaperOverrides } from "@/lib/board-studio/paper-edit";
 
 /** 板子尺寸 */
 const W = 1000;
@@ -76,16 +77,17 @@ function stickyDoc(text: string): PaperDoc {
     };
 }
 
-/** 取某个人手里那份原件：优先按人分开的版本，没有就退回通用那份 */
-function paperFor(evidenceId: string, owner: CaseIdentity): PaperDoc | undefined {
+/** 取某个人手里那份原件：先看本机改过的（覆盖层），再退回案件包里的那份 */
+function paperFor(evidenceId: string, owner: CaseIdentity, overrides: PaperOverrides = {}): PaperDoc | undefined {
+    const local = overrides[overrideKey(evidenceId, owner)];
+    if (local) return local;
     const ev = EV_BY_ID[evidenceId];
     return ev?.paperByOwner?.[owner] ?? ev?.paper;
 }
 
-/** 卡片尺寸由纸种推导 */
-function cardSize(evidenceId: string): { w: number; h: number } {
-    const ev = EV_BY_ID[evidenceId];
-    const kind = ev?.paper?.kind;
+/** 卡片尺寸由纸种推导；给了人就看这个人手里那张（改过纸种，尺寸跟着变） */
+function cardSize(evidenceId: string, owner?: CaseIdentity, overrides: PaperOverrides = {}): { w: number; h: number } {
+    const kind = owner ? paperFor(evidenceId, owner, overrides)?.kind : EV_BY_ID[evidenceId]?.paper?.kind;
     if (kind === "cctv_frame") return { w: 126, h: 72 };
     if (kind === "photo") return { w: 104, h: 81 };
     if (kind === "general_sticky") return { w: 64, h: 64 };
@@ -159,6 +161,28 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [annoDraft, setAnnoDraft] = useState("");
     const [scale, setScale] = useState(0.8);
     const [dragKey, setDragKey] = useState<string | null>(null);
+    /** 本机改过的纸：只存这台电脑的浏览器里，不进案件包 */
+    const [overrides, setOverrides] = useState<PaperOverrides>({});
+
+    /** 制版台在另一个标签页存回后，这边不刷新也要跟着变 */
+    useEffect(() => {
+        const sync = () => setOverrides(readOverrides());
+        sync();
+        const onStorage = (e: StorageEvent) => {
+            if (!e.key || e.key === "board-studio:paper-overrides:v1") sync();
+        };
+        const onVisible = () => {
+            if (document.visibilityState === "visible") sync();
+        };
+        window.addEventListener("storage", onStorage);
+        window.addEventListener("focus", onVisible);
+        document.addEventListener("visibilitychange", onVisible);
+        return () => {
+            window.removeEventListener("storage", onStorage);
+            window.removeEventListener("focus", onVisible);
+            document.removeEventListener("visibilitychange", onVisible);
+        };
+    }, []);
 
     const stageRef = useRef<HTMLDivElement | null>(null);
     const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -193,7 +217,7 @@ export function BoardStage(props: { design: BoardDesign }) {
             setCards((prev) =>
                 prev.map((c) => {
                     if (c.key !== d.key) return c;
-                    const s = cardSize(c.evidenceId);
+                    const s = cardSize(c.evidenceId, c.owner, overrides);
                     return {
                         ...c,
                         x: clamp(d.ox + dx, -20, W - s.w + 20),
@@ -214,7 +238,7 @@ export function BoardStage(props: { design: BoardDesign }) {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", up);
         };
-    }, [scale]);
+    }, [scale, overrides]);
 
     const cardByKey = useMemo(() => {
         const m: Record<string, StageCard> = {};
@@ -227,7 +251,7 @@ export function BoardStage(props: { design: BoardDesign }) {
         const m: Record<string, { key: string; pinX: number; pinY: number; x: number; y: number; w: number; h: number }> = {};
         for (const c of cards) {
             if (merged[c.evidenceId]) continue;
-            const s = cardSize(c.evidenceId);
+            const s = cardSize(c.evidenceId, c.owner, overrides);
             const p = pinPos(c, s);
             m[c.key] = { key: c.key, pinX: p.x, pinY: p.y, x: c.x, y: c.y, w: s.w, h: s.h };
         }
@@ -236,7 +260,7 @@ export function BoardStage(props: { design: BoardDesign }) {
             m[`sticky:${n.id}`] = { key: `sticky:${n.id}`, pinX: n.x + 77, pinY: n.y + 2, x: n.x, y: n.y, w: 90, h: 64 };
         }
         return m;
-    }, [cards, stickies, merged]);
+    }, [cards, stickies, merged, overrides]);
 
     /** 从钉子上拉出一根线；松手落在另一张纸/便利贴上成线 */
     const startLink = (fromKey: string, e: React.PointerEvent) => {
@@ -413,9 +437,9 @@ export function BoardStage(props: { design: BoardDesign }) {
                     </div>
 
                     {visible.map((c) => {
-                        const s = cardSize(c.evidenceId);
+                        const s = cardSize(c.evidenceId, c.owner, overrides);
                         const rev = EV_BY_ID[c.evidenceId];
-                        const cardPaper = paperFor(c.evidenceId, c.owner);
+                        const cardPaper = paperFor(c.evidenceId, c.owner, overrides);
                         return (
                             <div
                                 key={c.key}
@@ -535,7 +559,7 @@ export function BoardStage(props: { design: BoardDesign }) {
 
                     {/* 纸角的钉子：按住拖到另一张纸/便利贴上，松手成一条线 */}
                     {visible.map((c) => {
-                        const s = cardSize(c.evidenceId);
+                        const s = cardSize(c.evidenceId, c.owner, overrides);
                         const p = pinPos(c, s);
                         return (
                             <i
@@ -721,6 +745,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                     const rc = cardByKey[reader];
                     if (!rc) return null;
                     const rev = EV_BY_ID[rc.evidenceId];
+                    const rp = paperFor(rc.evidenceId, rc.owner, overrides);
                     return (
                         <div
                             className="bst-read"
@@ -738,14 +763,14 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     </span>
                                 </div>
                                 <div className="bst-read-paper">
-                                    {paperFor(rc.evidenceId, rc.owner) ? (
-                                        <PaperSheet doc={paperFor(rc.evidenceId, rc.owner)!} />
+                                    {rp ? (
+                                        <PaperSheet doc={rp} />
                                     ) : (
                                         <p className="bst-read-note">这张还没有版面（案件包里没配纸）</p>
                                     )}
                                 </div>
                                 <div className="bst-read-acts">
-                                    {paperFor(rc.evidenceId, rc.owner) && (
+                                    {rp && (
                                         <label className="bst-read-new">
                                             <input
                                                 className="bst-read-input"
@@ -767,8 +792,26 @@ export function BoardStage(props: { design: BoardDesign }) {
                                             {merged[rc.evidenceId] ? "撤出共识" : "并入共识"}
                                         </button>
                                     )}
+                                    {/* 去制版台改这张纸：新标签页打开，带上「材料 + 人」 */}
+                                    <button
+                                        type="button"
+                                        className="bst-read-edit"
+                                        onClick={() => {
+                                            writeHandoff({
+                                                caseId: CASE.id,
+                                                evidenceId: rc.evidenceId,
+                                                evidenceName: rev?.name ?? rc.title,
+                                                owner: rc.owner,
+                                                doc: rp ?? createPaperDoc("police"),
+                                                at: Date.now(),
+                                            });
+                                            window.open("/paper-studio", "_blank");
+                                        }}
+                                    >
+                                        {rp ? "改这张纸" : "给这张配纸"}
+                                    </button>
                                 </div>
-                                {paperFor(rc.evidenceId, rc.owner) && annos.some((a) => a.evidenceId === rc.evidenceId) && (
+                                {rp && annos.some((a) => a.evidenceId === rc.evidenceId) && (
                                     <div className="bst-annos">
                                         {annos
                                             .filter((a) => a.evidenceId === rc.evidenceId)
@@ -824,7 +867,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     // 图片类：不做合并，三张竖排看
                                     <div className="bst-merge-stack">
                                         {srcs.map((c) => {
-                                            const rp = paperFor(c.evidenceId, c.owner);
+                                            const rp = paperFor(c.evidenceId, c.owner, overrides);
                                             return (
                                                 <div key={`ms-${c.key}`} className="bst-merge-item">
                                                     <span className="bst-merge-src">【{NAMES[c.owner]}】</span>

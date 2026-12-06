@@ -730,6 +730,17 @@
     color: #949ca6;
 }
 
+/* 从板面进来时的小字：提醒在改哪张纸、谁的份 */
+.studio-handoff {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    color: #5b6b6a;
+}
+
 .studio-kinds {
     display: flex;
     gap: 6px;

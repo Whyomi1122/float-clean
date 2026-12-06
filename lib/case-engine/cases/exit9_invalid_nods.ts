@@ -12,6 +12,9 @@ import { createPaperDoc } from "../../paper-studio/presets";
  */
 const E02_PAPER = {
     ...createPaperDoc("police"),
+    // 抬头写本案实际机关：案子发生在西大门署，不是预设的首尔铜雀警察署
+    orgName: "西大门警察署",
+    orgKo: "서대문경찰서",
     title: "讯问笔录",
     titleSub: "피의자신문조서",
     no: "2027-형제-0147",
@@ -110,6 +113,9 @@ const E02_MERGED_PAPER = {
  */
 const E06_PAPER = {
     ...createPaperDoc("police_duty"),
+    // 同上：值班表也是西大门署出的，抬头不能跟预设走
+    orgName: "西大门警察署",
+    orgKo: "서대문경찰서",
     title: "在场人员记录",
     titleSub: "참석자 명부",
     no: "2027-형제-0147",
@@ -142,14 +148,14 @@ const E06_PAPER_BY_OWNER = {
             { type: "p" as const, text: "翻译一栏：空白。" },
         ],
     },
-    // 皮韩宇（检方）：拿到的是备注部分（他是审阅方）
+    // 皮韩宇（检方）：没有检方人员出席这场讯问，他只拿到自己问的那一栏
     pi: {
         ...E06_PAPER,
         pageLabel: "节选",
         blocks: [
             { type: "gap" as const, text: "—— 名单栏未提供 ——" },
-            { type: "q" as const, text: "备注：嫌疑人可以正常沟通。" },
             { type: "p" as const, text: "翻译一栏：空白。" },
+            { type: "gap" as const, text: "—— 备注栏未提供 ——" },
         ],
     },
     // 金成帝（警方）：自己填的表，全都在

@@ -105,6 +105,13 @@ export interface PaperDoc {
     version: 1;
     kind: PaperKind;
     orgId: OrgId;
+    /**
+     * 抬头上的机构名：这张纸属于哪个机关。
+     * 不给就照抄该机构的预设名。案子发生在哪个署，就写哪个署，不能一律用预设的。
+     */
+    orgName?: string;
+    /** 抬头的韩文机构名，同样可不给 */
+    orgKo?: string;
     /** 大标题（主显示） */
     title: string;
     /** 标题辅助小字（韩文） */

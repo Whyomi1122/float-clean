@@ -7,6 +7,7 @@ import { hasAuxApi, splitByGlossary, translateWithAi } from "@/lib/paper-studio/
 import { HAND_FONTS, type HandFontId } from "@/lib/paper-studio/hand-fonts";
 import { PAPER_ORGS, createPaperDoc, resolvePaperSeal } from "@/lib/paper-studio/presets";
 import { formatDate, formatTitle } from "@/lib/paper-studio/format";
+import { readHandoff, saveOverride, type PaperHandoff } from "@/lib/board-studio/paper-edit";
 import {
     MAX_EXTRA_LINES,
     MAX_EXTRA_LINE_LEN,
@@ -49,8 +50,17 @@ function clone<T>(value: T): T {
 export function PaperStudio() {
     const [doc, setDoc] = useState<PaperDoc>(() => createPaperDoc("court"));
     const [toast, setToast] = useState("");
+    /** 从板面点「改这张纸」进来的：知道在改哪张纸、谁的份 */
+    const [handoff, setHandoff] = useState<PaperHandoff | null>(null);
 
     useEffect(() => {
+        // 从板面进来的优先：直接载入那张纸，不吃昨天的草稿
+        const fromBoard = readHandoff();
+        if (fromBoard) {
+            setHandoff(fromBoard);
+            setDoc(fromBoard.doc);
+            return;
+        }
         try {
             const raw = window.localStorage.getItem(DRAFT_KEY);
             if (!raw) return;
@@ -223,6 +233,13 @@ export function PaperStudio() {
         }
     }, [doc, flash]);
 
+    /** 存回板面：写进覆盖层，板面那边切回标签页就换成这张（按「材料 + 人」分开存） */
+    const saveToBoard = useCallback(() => {
+        if (!handoff) return;
+        saveOverride(handoff.evidenceId, handoff.owner, doc);
+        flash(`已存回板面：${handoff.evidenceId}`);
+    }, [doc, flash, handoff]);
+
     const copyJson = useCallback(async () => {
         const text = JSON.stringify(doc, null, 2);
         try {
@@ -266,6 +283,11 @@ export function PaperStudio() {
                 <div className="studio-brand">
                     制版台
                     <small>PAPER STUDIO</small>
+                    {handoff ? (
+                        <em className="studio-handoff">
+                            正在改 {handoff.evidenceId} · {handoff.evidenceName} · {handoff.owner === "pi" ? "皮韩宇" : handoff.owner === "kim" ? "金成帝" : "我"}那份
+                        </em>
+                    ) : null}
                 </div>
                 {/* 顶栏只选机构 */}
                 <div className="studio-kinds">
@@ -281,13 +303,21 @@ export function PaperStudio() {
                     ))}
                 </div>
                 <div className="studio-bar-right">
-                    <button type="button" className="studio-btn" onClick={loadDraft}>
-                        载入草稿
-                    </button>
-                    <button type="button" className="studio-btn" onClick={saveDraft}>
-                        存草稿
-                    </button>
-                    <button type="button" className="studio-btn primary" onClick={copyJson}>
+                    {handoff ? (
+                        <button type="button" className="studio-btn primary" onClick={saveToBoard}>
+                            存回板面
+                        </button>
+                    ) : (
+                        <>
+                            <button type="button" className="studio-btn" onClick={loadDraft}>
+                                载入草稿
+                            </button>
+                            <button type="button" className="studio-btn" onClick={saveDraft}>
+                                存草稿
+                            </button>
+                        </>
+                    )}
+                    <button type="button" className="studio-btn" onClick={copyJson}>
                         复制 JSON
                     </button>
                 </div>

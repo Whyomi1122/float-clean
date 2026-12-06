@@ -857,6 +857,12 @@
     cursor: default;
 }
 
+/* 「改这张纸」：去制版台，单独一种底色，免得和「夹进去」「并入共识」看串 */
+.bst-read-acts button.bst-read-edit {
+    background: #b8c9c8;
+    letter-spacing: 0.04em;
+}
+
 /* 阅读层底部：左边写一句便签，右边是这张纸的其它动作 */
 .bst-read-new {
     display: flex;

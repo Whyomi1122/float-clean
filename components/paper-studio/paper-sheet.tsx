@@ -111,8 +111,11 @@ function Block(props: { block: PaperBlock }) {
 export function PaperSheet(props: { doc: PaperDoc }) {
     const doc = props.doc;
     const org = PAPER_ORGS[doc.orgId];
+    /** 抬头按纸覆盖：纸自己说属于哪个机关，不再一律照抄预设机构 */
+    const orgName = doc.orgName ?? org.name;
+    const orgKo = doc.orgKo ?? org.ko;
     const isPhoto = doc.kind === "photo";
-    const showHead = org.name.trim().length > 0 || doc.no.trim().length > 0;
+    const showHead = orgName.trim().length > 0 || doc.no.trim().length > 0;
     const showSeal = !NO_SEAL_KINDS.includes(doc.kind);
 
     /** 监控截图：纸就是画面本身（机位、时间码烧在画面里），不出抬头 / 正文 / 落款 */
@@ -138,8 +141,8 @@ export function PaperSheet(props: { doc: PaperDoc }) {
                 {showHead ? (
                 <header className="ps-head">
                     <div className="ps-org">
-                        <span className="ps-org-name">{org.name}</span>
-                        <span className="ps-org-ko">{org.ko}</span>
+                        <span className="ps-org-name">{orgName}</span>
+                        <span className="ps-org-ko">{orgKo}</span>
                     </div>
                     <div className="ps-doc-no">
                         {doc.no ? (
