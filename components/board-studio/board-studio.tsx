@@ -55,7 +55,7 @@ export function BoardStudio(props: { onClose?: () => void }) {
                 <p className="bs-sub">板就在右边。直接拿手拨——纸能拖、标签能改。不开放的那些（钉、线、光）已经锁死。</p>
 
                 <div className="bs-presets">
-                    {([1, 2, 3, 4] as BoardPresetId[]).map((id) => (
+                    {([1, 2] as BoardPresetId[]).map((id) => (
                         <button key={id} type="button" className={d.preset === id ? "on" : ""} onClick={() => pickPreset(id)}>
                             <b>{PRESETS[id].name}</b>
                             <span>{PRESETS[id].note}</span>
@@ -64,7 +64,10 @@ export function BoardStudio(props: { onClose?: () => void }) {
                 </div>
 
                 <Row label="底不透明度" value={`${Math.round(d.opacity * 100)}%`}>
-                    <input type="range" min={0.55} max={0.98} step={0.01} value={d.opacity} onChange={(e) => patch({ opacity: Number(e.target.value) })} />
+                    <input type="range" min={0.3} max={0.98} step={0.01} value={d.opacity} onChange={(e) => patch({ opacity: Number(e.target.value) })} />
+                </Row>
+                <Row label="背景模糊" value={`${Math.round(d.blur)}px`}>
+                    <input type="range" min={0} max={24} step={1} value={d.blur} onChange={(e) => patch({ blur: Number(e.target.value) })} />
                 </Row>
                 <Row label="投影强度" value={`${Math.round(d.shadow * 100)}%`}>
                     <input type="range" min={0} max={1} step={0.05} value={d.shadow} onChange={(e) => patch({ shadow: Number(e.target.value) })} />
@@ -76,7 +79,7 @@ export function BoardStudio(props: { onClose?: () => void }) {
                     <input type="range" min={0} max={2.5} step={0.1} value={d.tilt} onChange={(e) => patch({ tilt: Number(e.target.value) })} />
                 </Row>
 
-                <p className="bs-locked">固定：图钉暗红 · 线暗红（都是实线）· 光左上 · 模糊跟款</p>
+                <p className="bs-locked">固定：图钉暗红 · 线暗红（都是实线）· 光左上</p>
 
                 <div className="bs-actions">
                     <button type="button" className={`bs-save${dirty ? " dirty" : ""}`} onClick={doSave}>

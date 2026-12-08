@@ -8,7 +8,7 @@ import "@/components/paper-studio/paper-studio.css";
 import { createPaperDoc } from "@/lib/paper-studio/presets";
 import type { PaperDoc } from "@/lib/paper-studio/types";
 import { CASES } from "@/lib/case-engine/cases";
-import { boardColor, boardInk, lineColor, paperColor, pinColor, type BoardDesign } from "@/lib/board-design";
+import { boardColor, boardInk, lineColor, paperColor, pinColor, SCENE_SRC, type BoardDesign } from "@/lib/board-design";
 import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
 import { overrideKey, readOverrides, writeHandoff, type PaperOverrides } from "@/lib/board-studio/paper-edit";
@@ -424,6 +424,15 @@ export function BoardStage(props: { design: BoardDesign }) {
                     }}
                     style={{ width: W, height: H, transform: `scale(${scale})`, background: bg, backdropFilter: `blur(${design.blur}px)`, color: ink }}
                 >
+                    {/* 透明款：背后透出房间照片。现场款不画，就是透黑一块 */}
+                    {design.preset === 1 ? (
+                        <div
+                            className="bst-scene"
+                            style={{ backgroundImage: `url(${SCENE_SRC})`, filter: `blur(${design.blur}px)` }}
+                        />
+                    ) : null}
+                    {/* 玻璃底色：压在照片上面，照片才是“透过玻璃看见”，不是“贴在照片上” */}
+                    <div className="bst-tint" style={{ background: bg }} />
                     <div className={`bs-light ${design.light}`} />
                     <div className="bs-grain" style={{ opacity: design.grain }} />
 

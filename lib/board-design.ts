@@ -1,10 +1,14 @@
 // lib/board-design.ts
-// 板面款式：四个款 + 六个旋钮。制版台里调，存本地；以后证据板直接读它。
+// 板面装裱：两款（透明 / 现场）。制版台里调，存本地；以后证据板直接读它。
 // 只改“气质”（光、色、钉、线、纸的歪度），不改“板上有什么”。
 
-export type BoardPresetId = 1 | 2 | 3 | 4;
+/** 1 = 透明（背后透出房间照片）· 2 = 现场（透黑，背后看不见） */
+export type BoardPresetId = 1 | 2;
 export type PinId = "red" | "black" | "silver" | "amber";
 export type LineId = "crimson" | "white" | "yellow";
+
+/** 透明款背后的房间照片（public 下：暗室 + 吊灯 + 桌面） */
+export const SCENE_SRC = "/board-scene.jpg";
 
 export interface BoardDesign {
     preset: BoardPresetId;
@@ -27,24 +31,14 @@ export interface BoardDesign {
 
 export const PRESETS: Record<BoardPresetId, { name: string; note: string; base: BoardDesign }> = {
     1: {
-        name: "夜班",
-        note: "深灰玻璃 · 冷白 · 暗红",
-        base: { preset: 1, opacity: 0.78, blur: 6, shadow: 0.55, tilt: 1.5, grain: 0.18, tint: 0.12, pin: "red", line: "crimson", light: "tl" },
+        name: "透明",
+        note: "玻璃板 · 透出背后的房间 · 暖光",
+        base: { preset: 1, opacity: 0.46, blur: 20, shadow: 0.62, tilt: 1.5, grain: 0.16, tint: 0.10, pin: "red", line: "crimson", light: "tl" },
     },
     2: {
         name: "现场",
-        note: "钢灰哑光 · 平光 · 白线",
-        base: { preset: 2, opacity: 0.88, blur: 2, shadow: 0.28, tilt: 0.8, grain: 0.32, tint: 0.06, pin: "silver", line: "white", light: "tl" },
-    },
-    3: {
-        name: "简报",
-        note: "浅灰白玻璃 · 均匀亮 · 蓝线",
-        base: { preset: 3, opacity: 0.82, blur: 4, shadow: 0.35, tilt: 0.6, grain: 0.08, tint: 0.02, pin: "black", line: "white", light: "tr" },
-    },
-    4: {
-        name: "暗房",
-        note: "近黑 · 一束弱光 · 红",
-        base: { preset: 4, opacity: 0.94, blur: 2, shadow: 0.7, tilt: 2, grain: 0.24, tint: 0.14, pin: "red", line: "crimson", light: "tl" },
+        note: "透黑 · 背后看不见 · 纸最沉",
+        base: { preset: 2, opacity: 0.93, blur: 2, shadow: 0.7, tilt: 1.2, grain: 0.28, tint: 0.08, pin: "red", line: "crimson", light: "tl" },
     },
 };
 
@@ -57,7 +51,9 @@ export function loadDesign(): BoardDesign {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) return DEFAULT_DESIGN;
         const parsed = JSON.parse(raw) as Partial<BoardDesign>;
-        return { ...DEFAULT_DESIGN, ...parsed };
+        // 旧数据里存过 3 / 4 款（已砍掉）：不报错，归回透明款
+        const preset: BoardPresetId = parsed.preset === 2 ? 2 : 1;
+        return { ...DEFAULT_DESIGN, ...parsed, preset };
     } catch {
         return DEFAULT_DESIGN;
     }
@@ -71,15 +67,15 @@ export function saveDesign(d: BoardDesign) {
     }
 }
 
-/** 板底颜色：四款各一套（返回 rgba） */
+/** 板底颜色：透明款是深灰玻璃，现场款透黑（返回 rgba） */
 export function boardColor(preset: BoardPresetId, opacity: number): string {
-    const rgb = preset === 3 ? "228,230,232" : preset === 2 ? "44,48,52" : preset === 4 ? "8,9,10" : "18,21,24";
+    const rgb = preset === 2 ? "8,10,12" : "18,21,24";
     return `rgba(${rgb}, ${opacity})`;
 }
 
-/** 板上字色：浅底用深字，其余用浅字 */
-export function boardInk(preset: BoardPresetId): string {
-    return preset === 3 ? "#1b1c1e" : "#eef0ee";
+/** 板上字色：两款都是深底，一律浅字 */
+export function boardInk(_preset: BoardPresetId): string {
+    return "#eef0ee";
 }
 
 export function lineColor(id: LineId): string {

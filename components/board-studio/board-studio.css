@@ -418,6 +418,24 @@
     overflow: hidden;
 }
 
+/* 透明款背后那层房间：铺满整块板，用负 inset 防模糊把边缘吃掉 */
+.bst-scene {
+    position: absolute;
+    inset: -4%;
+    z-index: 0;
+    background-size: cover;
+    background-position: center 42%;
+    pointer-events: none;
+}
+
+/* 玻璃底色：压在照片上；不透明度越低，背后房间越清楚 */
+.bst-tint {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
 .bst-colhead {
     position: absolute;
     top: 20px;
