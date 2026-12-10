@@ -458,6 +458,40 @@
     background: rgba(182, 182, 185, 0.3);
 }
 
+/* 合并件里可点段落（改来源）：鼠标变手型，悬停提一下 */
+.ps-p.ps-clickable,
+.ps-q.ps-clickable,
+.ps-hl.ps-clickable {
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background 0.12s ease;
+}
+.ps-p.ps-clickable:hover,
+.ps-q.ps-clickable:hover,
+.ps-hl.ps-clickable:hover {
+    background: rgba(90, 110, 120, 0.09);
+}
+
+/* 选中的那一段：一圈淡虚线框，明确在改哪句 */
+.ps-p.sel,
+.ps-q.sel,
+.ps-hl.sel {
+    outline: 1.5px dashed rgba(70, 110, 120, 0.6);
+    outline-offset: 2px;
+    background: rgba(90, 130, 140, 0.08);
+}
+
+/* 被人改过来源的段落：段尾一个小淡点，说明这是人改的，不是 AI 标的 */
+.ps-edited-dot {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin-left: 5px;
+    border-radius: 50%;
+    background: rgba(120, 100, 70, 0.55);
+    vertical-align: middle;
+}
+
 .ps-sheet.ps-layout-typewriter .ps-p {
     text-indent: 0;
     padding-left: 2.2em;

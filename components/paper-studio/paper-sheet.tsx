@@ -46,11 +46,21 @@ const MARK_CLASS: Record<string, string> = {
     皮韩宇: "ps-mark-pi",
 };
 
-function Block(props: { block: PaperBlock }) {
+function Block(props: {
+    block: PaperBlock;
+    /** 给了就可点（合并件里点段落改来源） */
+    onClick?: () => void;
+    selected?: boolean;
+    edited?: boolean;
+}) {
     const { type, text } = props.block;
     const mark = props.block.source ? MARK_CLASS[props.block.source] ?? "ps-mark-neutral" : "";
     /** 正文用荧光笔划出处，不用小签——小签容易被挂错位置 */
     const wrap = (body: string) => (mark ? <span className={`ps-mark ${mark}`}>{body}</span> : <>{body}</>);
+    /** 可点段落：加指针 + 选中框；改过的段尾一个小淡点 */
+    const cls = (base: string) => `${base}${props.onClick ? " ps-clickable" : ""}${props.selected ? " sel" : ""}`;
+    const clickProps = props.onClick ? { onClick: props.onClick, role: "button" as const, tabIndex: 0 } : {};
+    const dot = props.edited ? <span className="ps-edited-dot" aria-hidden="true" /> : null;
     if (type === "gap") {
         return (
             <p className="ps-gap">
@@ -94,21 +104,40 @@ function Block(props: { block: PaperBlock }) {
     if (type === "hl") {
         // 小标题保持小签：标题本来就不属于谁，标签只说明“下面这段归谁”
         return (
-            <h3 className="ps-hl">
+            <h3 className={cls("ps-hl")} {...clickProps}>
                 <span className="ps-hl-main">{formatHeading(text)}</span>
                 {props.block.sub ? <span className="ps-hl-sub">{props.block.sub}</span> : null}
                 {props.block.source ? <span className="ps-src">【{props.block.source}】</span> : null}
+                {dot}
             </h3>
         );
     }
     if (type === "q") {
-        return <p className="ps-q">{wrap(text)}</p>;
+        return (
+            <p className={cls("ps-q")} {...clickProps}>
+                {wrap(text)}
+                {dot}
+            </p>
+        );
     }
     if (!text.trim()) return <p className="ps-p ps-p-blank" aria-hidden="true" />;
-    return <p className="ps-p">{wrap(text)}</p>;
+    return (
+        <p className={cls("ps-p")} {...clickProps}>
+            {wrap(text)}
+            {dot}
+        </p>
+    );
 }
 
-export function PaperSheet(props: { doc: PaperDoc }) {
+export function PaperSheet(props: {
+    doc: PaperDoc;
+    /** 给了就能点段落改来源（合并件用） */
+    onBlockClick?: (index: number) => void;
+    /** 当前选中的段落下标 */
+    selectedBlock?: number | null;
+    /** 被人改过来源的段落下标 */
+    editedBlocks?: Record<number, boolean>;
+}) {
     const doc = props.doc;
     const org = PAPER_ORGS[doc.orgId];
     /** 抬头按纸覆盖：纸自己说属于哪个机关，不再一律照抄预设机构 */
@@ -183,7 +212,13 @@ export function PaperSheet(props: { doc: PaperDoc }) {
 
                 <div className="ps-blocks">
                     {doc.blocks.map((block, index) => (
-                        <Block block={block} key={`${block.type}-${index}`} />
+                        <Block
+                            block={block}
+                            key={`${block.type}-${index}`}
+                            onClick={props.onBlockClick && block.type !== "gap" ? () => props.onBlockClick!(index) : undefined}
+                            selected={props.selectedBlock === index}
+                            edited={props.editedBlocks?.[index]}
+                        />
                     ))}
                 </div>
 

@@ -881,6 +881,55 @@
     letter-spacing: 0.04em;
 }
 
+/* 合并件里点了一段：三色选人，改这段的来源 */
+.bst-src-pick {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bst-src-pick-lab {
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    color: rgba(236, 235, 230, 0.62);
+}
+
+/* 三个人的底色跟荧光笔一致：碧琉璃 / 青云雨 / 染桃 */
+.bst-src-pick-btn {
+    padding: 3px 11px;
+    font-size: 11px;
+    color: #16211f;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+}
+.bst-src-pick-btn.wolinyu { background: rgba(91, 163, 165, 0.62); }
+.bst-src-pick-btn.pi      { background: rgba(141, 162, 207, 0.68); }
+.bst-src-pick-btn.kim     { background: rgba(213, 136, 152, 0.68); }
+.bst-src-pick-btn.none    { background: rgba(182, 182, 185, 0.5); }
+
+.bst-src-pick-btn:hover { filter: brightness(1.1); }
+
+.bst-src-pick-cancel {
+    padding: 3px 10px;
+    font-size: 11px;
+    color: rgba(236, 235, 230, 0.7);
+    background: none;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+/* 合并件可改来源时：留着指示，但不要手型抢过纸张本身的质感 */
+.bst-merged-editable .ps-blocks {
+    position: relative;
+}
+
 /* 阅读层底部：左边写一句便签，右边是这张纸的其它动作 */
 .bst-read-new {
     display: flex;

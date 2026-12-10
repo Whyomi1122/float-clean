@@ -163,6 +163,12 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [dragKey, setDragKey] = useState<string | null>(null);
     /** 本机改过的纸：只存这台电脑的浏览器里，不进案件包 */
     const [overrides, setOverrides] = useState<PaperOverrides>({});
+    /** 合并件里点了第几段（准备改来源）；null＝没选 */
+    const [blockPick, setBlockPick] = useState<number | null>(null);
+    /** 手动改过来源的段落（按材料存），留个痕说明这是人改的 */
+    const [srcEdits, setSrcEdits] = useState<Record<string, Record<number, boolean>>>({});
+    /** 改后的合并件：按材料存一份改过的，没改的就读原案件包 */
+    const [mergedEdits, setMergedEdits] = useState<Record<string, PaperDoc>>({});
 
     /** 制版台在另一个标签页存回后，这边不刷新也要跟着变 */
     useEffect(() => {
@@ -399,6 +405,15 @@ export function BoardStage(props: { design: BoardDesign }) {
         setMenu(null);
     };
 
+    /** 合并件里改某一段的来源（这段是谁提供的）。只改这一段，并在段尾留一个痕 */
+    const setBlockSource = (ev: string, index: number, source: string | null) => {
+        const base = mergedEdits[ev] ?? EV_BY_ID[ev]?.mergedPaper;
+        if (!base) return;
+        const blocks = base.blocks.map((b, i) => (i === index ? { ...b, source: source ?? undefined } : b));
+        setMergedEdits((prev) => ({ ...prev, [ev]: { ...base, blocks } }));
+        setSrcEdits((prev) => ({ ...prev, [ev]: { ...(prev[ev] ?? {}), [index]: true } }));
+    };
+
     return (
         <div className="bst-wrap">
             <div className="bst-bar">
@@ -470,7 +485,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     height: s.h,
                                     background: paper,
                                     boxShadow: shadow,
-                                    transform: `rotate(${c.slot === "reading" ? 1.1 : 0}deg)`,
+                                    transform: `rotate(${c.slot === "reading" ? design.tilt : 0}deg)`,
                                 }}
                             >
                                 {c.slot === "intake" ? (
@@ -502,7 +517,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                         <div
                             key={n.id}
                             className={["bst-note", dragSticky === n.id ? "drag" : ""].join(" ")}
-                            style={{ left: n.x, top: n.y, transform: `rotate(${1.5 + (n.x % 3)}deg)` }}
+                            style={{ left: n.x, top: n.y, transform: `rotate(${design.tilt + (n.x % 3) * 0.4}deg)` }}
                             onPointerDown={(e) => {
                                 e.stopPropagation();
                                 const sx = e.clientX;
@@ -665,6 +680,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         // 点共识纸＝打开合并阅读层（先处理中，再出完整件）
                                         setConsReader(cs.ev);
                                         setMergePhase("processing");
+                                        setBlockPick(null);
                                         window.setTimeout(() => setMergePhase("done"), 900);
                                     }}
                                 >
@@ -886,12 +902,43 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         })}
                                     </div>
                                 ) : ev?.mergedPaper ? (
-                                    <div className="bst-read-paper">
-                                        <PaperSheet doc={ev.mergedPaper} />
+                                    <div className="bst-read-paper bst-merged-editable">
+                                        <PaperSheet
+                                            doc={mergedEdits[consReader] ?? ev.mergedPaper}
+                                            onBlockClick={(i) => setBlockPick((cur) => (cur === i ? null : i))}
+                                            selectedBlock={blockPick}
+                                            editedBlocks={srcEdits[consReader]}
+                                        />
                                     </div>
                                 ) : (
                                     <p className="bst-read-note">这份材料还没有合并件。</p>
                                 )}
+
+                                {/* 选了某一段：三色选人，改这段的来源 */}
+                                {blockPick !== null && (mergedEdits[consReader] ?? ev?.mergedPaper) ? (
+                                    <div className="bst-src-pick">
+                                        <span className="bst-src-pick-lab">这段是谁提供的？</span>
+                                        {(["wolinyu", "pi", "kim"] as CaseIdentity[]).map((who) => (
+                                            <button
+                                                key={who}
+                                                type="button"
+                                                className={`bst-src-pick-btn ${who}`}
+                                                onClick={() => {
+                                                    setBlockSource(consReader, blockPick, NAMES[who]);
+                                                    setBlockPick(null);
+                                                }}
+                                            >
+                                                {NAMES[who]}
+                                            </button>
+                                        ))}
+                                        <button type="button" className="bst-src-pick-btn none" onClick={() => { setBlockSource(consReader, blockPick, null); setBlockPick(null); }}>
+                                            不标
+                                        </button>
+                                        <button type="button" className="bst-src-pick-cancel" onClick={() => setBlockPick(null)}>
+                                            取消
+                                        </button>
+                                    </div>
+                                ) : null}
 
                                 <div className="bst-read-acts">
                                     <button
