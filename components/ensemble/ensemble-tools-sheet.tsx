@@ -12,6 +12,7 @@ import {
   Scissors,
   Image as ImageIcon,
   Music2,
+  Feather,
   type LucideIcon,
 } from "lucide-react";
 import { TYPE } from "@/components/ensemble/ensemble-tokens";
@@ -48,6 +49,7 @@ export type EnsembleToolId =
   | "storyDirection"
   | "archive"
   | "worldBook"
+  | "writingStyle"
   | "storyboard"
   | "comic"
   | "moodMusic";
@@ -73,6 +75,7 @@ export interface EnsembleToolItem {
  *              ② 按「常用的放上面」重排；③ 行首彩色图标去掉，只留文字。 */
 export const ENSEMBLE_TOOLS: EnsembleToolItem[] = [
   { id: "worldBook", label: "世界书", labelEn: "WORLD BOOK", Icon: BookOpen, enabled: true },
+  { id: "writingStyle", label: "文风", labelEn: "WRITING STYLE", Icon: Feather, enabled: true },
   { id: "model", label: "模型切换", labelEn: "API · SESSION", Icon: Layers, enabled: true },
   { id: "statusPanel", label: "状态面板", labelEn: "STATUS PANEL", Icon: Activity, enabled: true },
   { id: "storyDirection", label: "下一步走向", labelEn: "STORY DIRECTION", Icon: Compass, enabled: true },
