@@ -1780,10 +1780,6 @@ export function EnsembleApp({
    */
   const [charsInput, setCharsInput] = useState("600");
   const [cssDraft, setCssDraft] = useState("");
-  // ── 剧本级文风覆盖（2026-12-10）：工具面板「文风」子弹窗草稿，点保存才落库 ──
-  const [showStyleSheet, setShowStyleSheet] = useState(false);
-  const [styleNameDraft, setStyleNameDraft] = useState("");
-  const [styleTextDraft, setStyleTextDraft] = useState("");
   /** 06 TYPOGRAPHY · 当前会话字体来源（未自定义时为 undefined） */
   const [fontSourceDraft, setFontSourceDraft] = useState<"upload" | "url" | undefined>(undefined);
   /** 06 TYPOGRAPHY · 链接字体的 URL */
@@ -2671,12 +2667,8 @@ ${script.openingMessage.trim()}
           )
         : "";
 
-      // 群像文风（2026-12-10）：剧本级 styleOverride 存在时整体替换内置底色；
-      // 未覆盖时按阵容人数挂默认底色（单人 A+B1，≥2 人再追加 B2 多人戏）。
-      const styleBlock = buildEnsembleStyleBlock(
-        script.cast.length,
-        script.styleOverride?.text
-      );
+      // 群像文风（2026-12-10）：按阵容人数挂默认底色（单人 A+B1，≥2 人再追加 B2 多人戏）。
+      const styleBlock = buildEnsembleStyleBlock(script.cast.length);
 
       // 案件 App 注入（2026-11-27）：只对「设置 → 案件 App」绑定的剧本生效，
       // 且该剧本要有未结案件；否则返回空串，对 prompt 零影响。总开关在设置页。
@@ -5033,7 +5025,6 @@ ${lastSpeakerNote}
                 currentScript.timeAwareness?.enabled ? "timeAwareness" : null,
                 currentScript.statusPanel?.enabled ? "statusPanel" : null,
                 currentScript.worldBookIds?.length ? "worldBook" : null,
-                currentScript.styleOverride?.text?.trim() ? "writingStyle" : null,
               ].filter(Boolean) as EnsembleToolId[]
             }
             onPick={(id) => {
@@ -5073,11 +5064,6 @@ ${lastSpeakerNote}
                 // 世界书绑定（M2-b）：把剧本已绑定 id 灌进草稿，实时读全部可选世界书
                 setWorldBookIdsDraft([...(currentScript.worldBookIds ?? [])]);
                 setShowWorldBookSheet(true);
-              } else if (id === "writingStyle") {
-                // 剧本级文风覆盖（2026-12-10）：把已存的预设名与正文灌进草稿
-                setStyleNameDraft(currentScript.styleOverride?.name ?? "");
-                setStyleTextDraft(currentScript.styleOverride?.text ?? "");
-                setShowStyleSheet(true);
               } else if (id === "archive") {
                 // 杀青归档（2026-10-10）：打开面板即刷新统计
                 refreshArchivePanel();
@@ -5363,82 +5349,6 @@ ${lastSpeakerNote}
                   className="flex-1 py-3 rounded-[16px] bg-[#111111] text-[13px] font-semibold text-white active:scale-[0.985] transition-transform"
                 >
                   应用
-                </button>
-              </div>
-            </MiniSheet>
-          )}
-
-          {/* ═══════════ 子弹窗：文风覆盖（2026-12-10） ═══════════ */}
-          {showStyleSheet && (
-            <MiniSheet
-              title="文风"
-              subtitle="WRITING STYLE"
-              onClose={() => {
-                setShowStyleSheet(false);
-                setShowToolsSheet(true);
-              }}
-            >
-              <div className="bg-white rounded-[16px] p-4 space-y-4">
-                <div className="text-[11px] text-black/45 leading-relaxed">
-                  在这里粘贴完整的文风预设（如《白昼星》），保存后**整体替换**内置写法底色，
-                  下一轮生成生效。清空正文再保存则恢复内置底色。
-                </div>
-                <div className="space-y-1.5">
-                  <div className="text-[12px] font-medium text-[#111111]">预设名（可选）</div>
-                  <input
-                    type="text"
-                    value={styleNameDraft}
-                    onChange={(e) => setStyleNameDraft(e.target.value)}
-                    placeholder="例：白昼星+绿琥珀"
-                    spellCheck={false}
-                    className="w-full bg-black/[0.03] border border-black/[0.07] rounded-[12px] px-3 py-2.5 text-[13px] text-[#111111] placeholder:text-black/25 outline-none focus:border-black/25"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <div className="text-[12px] font-medium text-[#111111]">文风正文</div>
-                  <textarea
-                    value={styleTextDraft}
-                    onChange={(e) => setStyleTextDraft(e.target.value)}
-                    placeholder="粘贴文风预设正文…"
-                    spellCheck={false}
-                    className="w-full h-56 bg-black/[0.03] border border-black/[0.07] rounded-[12px] px-3 py-2.5 text-[12px] leading-relaxed text-[#111111] placeholder:text-black/25 outline-none focus:border-black/25 resize-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowStyleSheet(false);
-                    setShowToolsSheet(true);
-                  }}
-                  className="flex-1 py-3 rounded-[16px] bg-white text-[13px] font-medium text-black/55 active:scale-[0.985] transition-transform"
-                >
-                  取消
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    // 正文 trim 后非空 → 覆盖；空 → 恢复内置底色
-                    const name = styleNameDraft.trim();
-                    const text = styleTextDraft.trim();
-                    const updated: EnsembleScript = {
-                      ...currentScript,
-                      styleOverride: text
-                        ? { ...(name ? { name } : {}), text }
-                        : undefined,
-                    };
-                    setCurrentScript(updated);
-                    saveOrUpdateEnsembleScript(updated);
-                    setScripts(loadEnsembleScripts());
-                    setShowStyleSheet(false);
-                    setShowToolsSheet(true);
-                    setToast(text ? "文风已覆盖 · 下一轮生效" : "已恢复内置文风 · 下一轮生效");
-                  }}
-                  className="flex-1 py-3 rounded-[16px] bg-[#111111] text-[13px] font-semibold text-white active:scale-[0.985] transition-transform"
-                >
-                  保存
                 </button>
               </div>
             </MiniSheet>

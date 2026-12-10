@@ -12,8 +12,7 @@
  *
  * 设计约束（别破坏）：
  *  - 只讲「怎么写」，不碰画风、不碰格式暗号（那些在 systemPrompt 有专门铁律）；
- *  - 用户自己的世界书 / 预设永远优先，这里只当默认底色；
- *  - 剧本级 styleOverride 存在时整体替换本底色（见 buildEnsembleStyleBlock）。
+ *  - 用户自己的世界书 / 预设永远优先，这里只当默认底色。
  */
 
 /** A · 通用写法：任何剧本都适用（白昼星核心 + 反AI味纪律） */
@@ -52,20 +51,8 @@ const STYLE_ENSEMBLE = `【十三 · 视角跟着动作走】谁在动，就多�
 /**
  * 生成要拼进群像 systemPrompt 的文风块。
  * @param castCount 参演阵容人数（`script.cast.length`）
- * @param override 剧本级文风覆盖正文（`script.styleOverride.text`）；
- *        存在且非空时**整体替换**内置底色（A + B1 + B2 均不注入）。
  */
-export function buildEnsembleStyleBlock(castCount: number, override?: string): string {
-    const trimmed = (override ?? "").trim();
-    if (trimmed) {
-        return [
-            "═══════════ 文风 · 写法规范（剧本级覆盖） ═══════════",
-            "下面的规矩管的是**怎么写**，不改变格式契约（归属行 + 五种暗号块）与任何既定事实。",
-            "这是本剧本指定的文风，优先级高于默认写法规范；用户自己的世界书写法规定仍以用户为准。",
-            "",
-            trimmed,
-        ].join("\n");
-    }
+export function buildEnsembleStyleBlock(castCount: number): string {
     const multi = Number.isFinite(castCount) && castCount >= 2;
     return [
         "═══════════ 文风 · 写法规范（默认底色） ═══════════",
