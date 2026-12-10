@@ -2290,6 +2290,13 @@ export function EnsembleApp({
     }
   }, [currentScript?.turns.length, isGenerating, view]);
 
+  /** 报错冒出来时也滚到底：它现在接在最后一幕后面，不滚下去就看不见 */
+  useEffect(() => {
+    if (view === "workspace" && apiError && scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [apiError, view]);
+
   /**
    * 打开 Settings 全页（图1 · 1006）。
    * 顶栏右上角入口 → 先把当前剧本的值灌进草稿，再展示全页。
@@ -4258,12 +4265,6 @@ ${lastSpeakerNote}
               msOverflowStyle: "none",
             }}
           >
-            {apiError && (
-              <div className="text-[11px] text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 leading-relaxed">
-                API 调用失败：{apiError}
-              </div>
-            )}
-
             {currentScript.turns.length === 0 && !isGenerating && (
               <div className="flex flex-col items-center justify-center h-56 text-center text-black/35 space-y-2">
                 <Users size={28} className="stroke-[1.5]" />
@@ -4866,6 +4867,23 @@ ${lastSpeakerNote}
               <div className="p-4 bg-white/60 rounded-2xl border border-black/5 flex items-center justify-center gap-2 text-xs text-black/40">
                 <div className="w-1.5 h-1.5 rounded-full bg-black/30 animate-pulse" />
                 <span>剧本正在演进中...</span>
+              </div>
+            )}
+
+            {/* API 报错：接在最后一幕后面，紧跟输入框上方。
+                原来渲染在列表最顶上，往下翻剧情就看不见了——而报错恰恰是刚发完这一轮才出的。 */}
+            {apiError && (
+              <div className="flex items-start gap-2 text-[11px] text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 leading-relaxed">
+                <span className="flex-1 min-w-0 break-words">API 调用失败：{apiError}</span>
+                <button
+                  type="button"
+                  onClick={() => setApiError(null)}
+                  className="shrink-0 mt-[1px] w-4 h-4 grid place-items-center rounded-full text-red-500/70 hover:bg-red-100 active:scale-90 transition"
+                  aria-label="关闭报错"
+                  title="关闭报错"
+                >
+                  <X size={11} strokeWidth={2.5} />
+                </button>
               </div>
             )}
           </div>
