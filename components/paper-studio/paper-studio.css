@@ -481,15 +481,28 @@
     background: rgba(90, 130, 140, 0.08);
 }
 
-/* 被人改过来源的段落：段尾一个小淡点，说明这是人改的，不是 AI 标的 */
-.ps-edited-dot {
-    display: inline-block;
-    width: 4px;
-    height: 4px;
-    margin-left: 5px;
-    border-radius: 50%;
-    background: rgba(120, 100, 70, 0.55);
-    vertical-align: middle;
+/* 挂在选中的字后面的便条上标：小号、不抢正文、点得开 */
+.ps-note-sup {
+    margin-left: 1px;
+    font-size: 0.62em;
+    font-weight: 600;
+    color: var(--ps-ink-2);
+    cursor: pointer;
+    vertical-align: super;
+    line-height: 0;
+    user-select: none;
+    padding: 0 1px;
+    border-radius: 2px;
+}
+
+/* 上标数字用生成内容，不写进 DOM 文字——否则算选区偏移时会被当正文算进去 */
+.ps-note-sup::after {
+    content: attr(data-n);
+}
+
+.ps-note-sup:hover {
+    background: rgba(90, 110, 120, 0.14);
+    color: #2d3a40;
 }
 
 .ps-sheet.ps-layout-typewriter .ps-p {

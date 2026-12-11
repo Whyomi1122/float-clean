@@ -925,6 +925,82 @@
     cursor: pointer;
 }
 
+/* 划选后的「写想法」：跟划线分开，不抢三色的位置 */
+.bst-src-pick-note {
+    padding: 3px 11px;
+    font-size: 11px;
+    color: #12140f;
+    background: #d9d3c4;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+/* 写便条 */
+.bst-note-compose {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bst-note-input {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    color: #ecebe6;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 2px;
+    outline: none;
+}
+
+.bst-note-input::placeholder {
+    color: rgba(236, 235, 230, 0.35);
+}
+
+.bst-note-compose > button {
+    padding: 4px 11px;
+    font-size: 11px;
+    color: #12140f;
+    background: #d9d3c4;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+.bst-note-compose > button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* 点开看已有便条 */
+.bst-note-view {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.bst-note-view-author {
+    flex: none;
+    font-size: 10px;
+    color: rgba(236, 235, 230, 0.6);
+    border-bottom: 1px solid rgba(236, 235, 230, 0.25);
+    padding-bottom: 1px;
+}
+
+.bst-note-view-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: #ecebe6;
+}
+
 /* 合并件可改来源时：留着指示，但不要手型抢过纸张本身的质感 */
 .bst-merged-editable .ps-blocks {
     position: relative;

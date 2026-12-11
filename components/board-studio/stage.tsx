@@ -163,12 +163,14 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [dragKey, setDragKey] = useState<string | null>(null);
     /** 本机改过的纸：只存这台电脑的浏览器里，不进案件包 */
     const [overrides, setOverrides] = useState<PaperOverrides>({});
-    /** 合并件里点了第几段（准备改来源）；null＝没选 */
-    const [blockPick, setBlockPick] = useState<number | null>(null);
-    /** 手动改过来源的段落（按材料存），留个痕说明这是人改的 */
-    const [srcEdits, setSrcEdits] = useState<Record<string, Record<number, boolean>>>({});
+    /** 合并件里划中的一段字：块下标 + 字起点/终点；null＝没选 */
+    const [blockPick, setBlockPick] = useState<{ index: number; start: number; end: number } | null>(null);
     /** 改后的合并件：按材料存一份改过的，没改的就读原案件包 */
     const [mergedEdits, setMergedEdits] = useState<Record<string, PaperDoc>>({});
+    /** 正在看哪条便条（纸上上标点开）：材料 + 段 + 便条 id */
+    const [noteView, setNoteView] = useState<{ ev: string; blockIndex: number; noteId: string } | null>(null);
+    /** 写便条的输入框 */
+    const [noteDraft, setNoteDraft] = useState("");
 
     /** 制版台在另一个标签页存回后，这边不刷新也要跟着变 */
     useEffect(() => {
@@ -194,6 +196,8 @@ export function BoardStage(props: { design: BoardDesign }) {
     const canvasRef = useRef<HTMLDivElement | null>(null);
     const dragRef = useRef<{ key: string; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
     const lastMoved = useRef(false);
+    /** 合并件那张纸的容器：划选区时要在这个范围里量字位置 */
+    const mergedPaperRef = useRef<HTMLDivElement | null>(null);
 
     /** 屏幕坐标 → 板面坐标（板子被 scale 缩过，得除回去） */
     const toBoard = (clientX: number, clientY: number) => {
@@ -405,13 +409,74 @@ export function BoardStage(props: { design: BoardDesign }) {
         setMenu(null);
     };
 
-    /** 合并件里改某一段的来源（这段是谁提供的）。只改这一段，并在段尾留一个痕 */
-    const setBlockSource = (ev: string, index: number, source: string | null) => {
+    /** 合并件里给划中的一段字标来源（只上色这几个字，不动整段） */
+    const setSpanSource = (ev: string, pick: { index: number; start: number; end: number }, source: string | null) => {
         const base = mergedEdits[ev] ?? EV_BY_ID[ev]?.mergedPaper;
         if (!base) return;
-        const blocks = base.blocks.map((b, i) => (i === index ? { ...b, source: source ?? undefined } : b));
+        const blocks = base.blocks.map((b, i) => {
+            if (i !== pick.index) return b;
+            const spans = [...(b.spans ?? [])];
+            /** 新标记追加在后面：重叠时后面的盖前面的，和渲染规则一致 */
+            spans.push({ start: pick.start, end: pick.end, source: source ?? undefined });
+            const next = { ...b, spans };
+            /** 整段本来就同色、又被划满整段：直接改整段，省得堆一层重叠 */
+            if (pick.start === 0 && pick.end === b.text.length && !b.spans?.length) {
+                return { ...b, source: source ?? undefined };
+            }
+            return next;
+        });
         setMergedEdits((prev) => ({ ...prev, [ev]: { ...base, blocks } }));
-        setSrcEdits((prev) => ({ ...prev, [ev]: { ...(prev[ev] ?? {}), [index]: true } }));
+    };
+
+    /** 给划中的一段字写一条便条（挂在字尾的上标上） */
+    const addSpanNote = (ev: string, pick: { index: number; start: number; end: number }, text: string) => {
+        const body = text.trim();
+        if (!body) return;
+        const base = mergedEdits[ev] ?? EV_BY_ID[ev]?.mergedPaper;
+        if (!base) return;
+        const blocks = base.blocks.map((b, i) => {
+            if (i !== pick.index) return b;
+            const notes = [...(b.notes ?? []), {
+                id: `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+                start: pick.start,
+                end: pick.end,
+                text: body,
+                author: "我",
+            }];
+            return { ...b, notes };
+        });
+        setMergedEdits((prev) => ({ ...prev, [ev]: { ...base, blocks } }));
+    };
+
+    /** 从浏览器选区算出「哪段 + 第几个字到第几个字」 */
+    const readSelection = (root: HTMLElement | null, doc: PaperDoc | undefined) => {
+        if (!root || !doc) return null;
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+        const range = sel.getRangeAt(0);
+        /** 选区必须整段落在同一段里：跨段不管（先做出来看效果） */
+        const p = (() => {
+            let n: Node | null = range.commonAncestorContainer;
+            while (n && n !== root) {
+                if (n.nodeType === 1 && (n as HTMLElement).dataset.blockIndex !== undefined) return n as HTMLElement;
+                n = n.parentNode;
+            }
+            return null;
+        })();
+        if (!p) return null;
+        const index = Number(p.dataset.blockIndex);
+        const block = doc.blocks[index];
+        if (!block) return null;
+        const text = block.text;
+        /** 从段首到选区起点走一遍，量出字偏移；上标数字用 ::after 生成，不进文字，不会撑歪 */
+        const startRange = document.createRange();
+        startRange.setStart(p, 0);
+        startRange.setEnd(range.startContainer, range.startOffset);
+        const start = startRange.toString().length;
+        const end = start + range.toString().length;
+        startRange.detach?.();
+        if (end <= start) return null;
+        return { index, start: Math.min(start, text.length), end: Math.min(end, text.length) };
     };
 
     return (
@@ -902,43 +967,135 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         })}
                                     </div>
                                 ) : ev?.mergedPaper ? (
-                                    <div className="bst-read-paper bst-merged-editable">
+                                    <div
+                                        className="bst-read-paper bst-merged-editable"
+                                        ref={mergedPaperRef}
+                                        onMouseUp={() => {
+                                            const pick = readSelection(mergedPaperRef.current, mergedEdits[consReader] ?? ev.mergedPaper);
+                                            if (pick) setBlockPick(pick);
+                                        }}
+                                        onTouchEnd={() => {
+                                            /** 手机上手指抬起后选区要等一瞬才定下来 */
+                                            window.setTimeout(() => {
+                                                const pick = readSelection(mergedPaperRef.current, mergedEdits[consReader] ?? ev.mergedPaper);
+                                                if (pick) setBlockPick(pick);
+                                            }, 30);
+                                        }}
+                                    >
                                         <PaperSheet
                                             doc={mergedEdits[consReader] ?? ev.mergedPaper}
-                                            onBlockClick={(i) => setBlockPick((cur) => (cur === i ? null : i))}
-                                            selectedBlock={blockPick}
-                                            editedBlocks={srcEdits[consReader]}
+                                            onNoteClick={(noteId) => setNoteView({ ev: consReader, blockIndex: -1, noteId })}
                                         />
                                     </div>
                                 ) : (
                                     <p className="bst-read-note">这份材料还没有合并件。</p>
                                 )}
 
-                                {/* 选了某一段：三色选人，改这段的来源 */}
+                                {/* 划中一段字：划线（改来源）/ 写想法 */}
                                 {blockPick !== null && (mergedEdits[consReader] ?? ev?.mergedPaper) ? (
                                     <div className="bst-src-pick">
-                                        <span className="bst-src-pick-lab">这段是谁提供的？</span>
+                                        <span className="bst-src-pick-lab">
+                                            划线：
+                                        </span>
                                         {(["wolinyu", "pi", "kim"] as CaseIdentity[]).map((who) => (
                                             <button
                                                 key={who}
                                                 type="button"
                                                 className={`bst-src-pick-btn ${who}`}
                                                 onClick={() => {
-                                                    setBlockSource(consReader, blockPick, NAMES[who]);
+                                                    setSpanSource(consReader, blockPick, NAMES[who]);
                                                     setBlockPick(null);
+                                                    window.getSelection()?.removeAllRanges();
                                                 }}
                                             >
                                                 {NAMES[who]}
                                             </button>
                                         ))}
-                                        <button type="button" className="bst-src-pick-btn none" onClick={() => { setBlockSource(consReader, blockPick, null); setBlockPick(null); }}>
+                                        <button
+                                            type="button"
+                                            className="bst-src-pick-btn none"
+                                            onClick={() => {
+                                                setSpanSource(consReader, blockPick, null);
+                                                setBlockPick(null);
+                                                window.getSelection()?.removeAllRanges();
+                                            }}
+                                        >
                                             不标
                                         </button>
-                                        <button type="button" className="bst-src-pick-cancel" onClick={() => setBlockPick(null)}>
+                                        <button
+                                            type="button"
+                                            className="bst-src-pick-note"
+                                            onClick={() => {
+                                                setNoteDraft("");
+                                                setNoteView({ ev: consReader, blockIndex: blockPick.index, noteId: "" });
+                                            }}
+                                        >
+                                            写想法
+                                        </button>
+                                        <button type="button" className="bst-src-pick-cancel" onClick={() => { setBlockPick(null); window.getSelection()?.removeAllRanges(); }}>
                                             取消
                                         </button>
                                     </div>
                                 ) : null}
+
+                                {/* 写便条：挂在划中的那几个字后面 */}
+                                {noteView && noteView.ev === consReader && (() => {
+                                    const docNow = mergedEdits[consReader] ?? ev?.mergedPaper;
+                                    if (!docNow) return null;
+                                    /** 看已有便条 */
+                                    if (noteView.noteId) {
+                                        const found = docNow.blocks.flatMap((b) => b.notes ?? []).find((n) => n.id === noteView.noteId);
+                                        if (!found) return null;
+                                        return (
+                                            <div className="bst-src-pick bst-note-view">
+                                                <span className="bst-note-view-author">{found.author ?? "我"}</span>
+                                                <span className="bst-note-view-text">{found.text}</span>
+                                                <button type="button" className="bst-src-pick-cancel" onClick={() => setNoteView(null)}>
+                                                    合上
+                                                </button>
+                                            </div>
+                                        );
+                                    }
+                                    return (
+                                        <div className="bst-note-compose">
+                                            <input
+                                                className="bst-note-input"
+                                                autoFocus
+                                                maxLength={80}
+                                                placeholder="这条想法：一句话"
+                                                value={noteDraft}
+                                                onChange={(e) => setNoteDraft(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter" && !e.shiftKey) {
+                                                        e.preventDefault();
+                                                        if (blockPick) {
+                                                            addSpanNote(consReader, blockPick, noteDraft);
+                                                            setNoteView(null);
+                                                            setBlockPick(null);
+                                                            window.getSelection()?.removeAllRanges();
+                                                        }
+                                                    }
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                disabled={!noteDraft.trim() || !blockPick}
+                                                onClick={() => {
+                                                    if (!blockPick) return;
+                                                    addSpanNote(consReader, blockPick, noteDraft);
+                                                    setNoteView(null);
+                                                    setBlockPick(null);
+                                                    window.getSelection()?.removeAllRanges();
+                                                }}
+                                            >
+                                                存下
+                                            </button>
+                                            <button type="button" className="bst-src-pick-cancel" onClick={() => setNoteView(null)}>
+                                                取消
+                                            </button>
+                                        </div>
+                                    );
+                                })()}
 
                                 <div className="bst-read-acts">
                                     <button

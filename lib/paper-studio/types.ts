@@ -68,6 +68,32 @@ export interface PaperBlock {
     sub?: string;
     /** 这段内容来自谁（共识合并件用）：纸上标一个【金成帝】小签 */
     source?: string;
+    /**
+     * 字级来源：只给几个字上色（划中的那半句归谁）。
+     * 不给就整段用 source；两个都没有就是无色。
+     * 重叠时后面的盖前面的（先做出来看效果，规则可调）。
+     */
+    spans?: PaperSpan[];
+    /** 挂在选中的几个字上的便条：纸上显示为一个小上标，点开看内容 */
+    notes?: PaperNote[];
+}
+
+/** 一段字里的便条：绑在 start/end 这几个字后面 */
+export interface PaperNote {
+    id: string;
+    start: number;
+    end: number;
+    text: string;
+    /** 谁写的（我 / 皮韩宇 / 金成帝） */
+    author?: string;
+}
+
+/** 一段字里的字符级标记：start/end 是 text 里的下标，左闭右开 */
+export interface PaperSpan {
+    start: number;
+    end: number;
+    /** 这段字来自谁 */
+    source?: string;
 }
 
 /** 键值行：k 主显示（中文），kSub 韩文辅助小字 */
