@@ -495,6 +495,20 @@
     border-radius: 2px;
 }
 
+/*
+ * 便条锚点：零宽、不可见、不占任何排版空间。
+ * 正文只留荧光笔，编号不进正文；右边注释栏靠这个点量出虚线落点。
+ * 必须零宽——否则算选区字偏移时会被当正文算进去，位置全歪。
+ */
+.ps-note-anchor {
+    display: inline-block;
+    width: 0;
+    height: 1em;
+    overflow: hidden;
+    pointer-events: none;
+    vertical-align: baseline;
+}
+
 /* 上标数字用生成内容，不写进 DOM 文字——否则算选区偏移时会被当正文算进去 */
 .ps-note-sup::after {
     content: attr(data-n);

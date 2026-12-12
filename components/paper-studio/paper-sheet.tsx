@@ -77,8 +77,6 @@ function Block(props: {
     blockIndex?: number;
     /** 点了纸上便条的上标 */
     onNoteClick?: (noteId: string) => void;
-    /** 本段之前已经有几条便条：上标数字要跨段连续，不能每段从 1 数 */
-    noteOffset?: number;
 }) {
     const { type, text } = props.block;
     const baseMark = props.block.source ? MARK_CLASS[props.block.source] ?? "ps-mark-neutral" : "";
@@ -92,26 +90,14 @@ function Block(props: {
         }
         const runs = sliceBySpans(text, baseMark, props.block.spans);
         const nodes: React.ReactNode[] = [];
-        /** 便条上标：挂在这几个字的末尾，像真实批注 */
-        const supsAt = (at: number) => {
-            notes.forEach((n, idx) => {
+        /** 便条锚点：零宽、不渲染任何字，只给右边注释栏量位置画虚线用（正文只留荧光笔） */
+        const anchorsAt = (at: number) => {
+            notes.forEach((n) => {
                 if (n.end !== at) return;
-                nodes.push(
-                    <sup
-                        key={`n-${n.id}`}
-                        className="ps-note-sup"
-                        data-n={(props.noteOffset ?? 0) + idx + 1}
-                        data-note-id={n.id}
-                        title={n.text}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            props.onNoteClick?.(n.id);
-                        }}
-                    />,
-                );
+                nodes.push(<span key={`a-${n.id}`} className="ps-note-anchor" data-note-anchor={n.id} />);
             });
         };
-        supsAt(0);
+        anchorsAt(0);
         for (const r of runs) {
             const bodyText = text.slice(r.s, r.e);
             nodes.push(
@@ -119,7 +105,7 @@ function Block(props: {
                     {bodyText}
                 </span>,
             );
-            supsAt(r.e);
+            anchorsAt(r.e);
         }
         return <>{nodes}</>;
     })();
@@ -275,25 +261,16 @@ export function PaperSheet(props: {
                 <MetaGrid lines={doc.meta} />
 
                 <div className="ps-blocks">
-                    {(() => {
-                        /** 上标数字跨段连续：第 2 段的第 1 条接着第 1 段数下去，和右边注释栏对得上 */
-                        let seen = 0;
-                        return doc.blocks.map((block, index) => {
-                            const offset = seen;
-                            seen += (block.notes ?? []).length;
-                            return (
-                                <Block
-                                    block={block}
-                                    key={`${block.type}-${index}`}
-                                    blockIndex={index}
-                                    noteOffset={offset}
-                                    onClick={props.onBlockClick && block.type !== "gap" ? () => props.onBlockClick!(index) : undefined}
-                                    selected={props.selectedBlock === index}
-                                    onNoteClick={props.onNoteClick}
-                                />
-                            );
-                        });
-                    })()}
+                    {doc.blocks.map((block, index) => (
+                        <Block
+                            block={block}
+                            key={`${block.type}-${index}`}
+                            blockIndex={index}
+                            onClick={props.onBlockClick && block.type !== "gap" ? () => props.onBlockClick!(index) : undefined}
+                            selected={props.selectedBlock === index}
+                            onNoteClick={props.onNoteClick}
+                        />
+                    ))}
                 </div>
 
                 {doc.extras.length ? <MetaGrid lines={doc.extras} className="ps-meta-extra" /> : null}

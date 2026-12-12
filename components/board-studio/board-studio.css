@@ -789,11 +789,12 @@
     text-align: center;
 }
 
-/* ---- 合并件：左边纸 + 右边注释栏 ---- */
+/* ---- 合并件：左纸 480 + 间隙 40 + 注释栏 152 = 672 ---- */
 .bst-merge-view {
+    position: relative;
     display: flex;
     flex: 1;
-    gap: 12px;
+    gap: 40px;
     min-height: 0;
 }
 
@@ -927,6 +928,58 @@
     font-size: 9px;
     font-weight: 600;
     color: #8a8578;
+}
+
+/* 卡片头部：头像 + 姓名（参考图做法，正文里不再出现编号） */
+.bst-note-card-by {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.bst-note-card-face {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 2px;
+    object-fit: cover;
+    background: rgba(0, 0, 0, 0.06);
+}
+
+.bst-note-card-face.is-blank {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    line-height: 1;
+    color: #6b6550;
+    background: rgba(91, 163, 165, 0.22);
+}
+
+.bst-note-card-name {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    color: #6b6550;
+}
+
+/* 卡片→正文的虚线层：铺在整块上，不吃点击 */
+.bst-note-links {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+    overflow: visible;
+}
+
+/* 一条细虚线，从卡片左边缘水平接到正文那句的末尾 */
+.bst-note-link {
+    stroke: #b9b4a6;
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    fill: none;
 }
 
 .bst-note-card-quote {
