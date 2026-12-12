@@ -162,6 +162,8 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [menu, setMenu] = useState<Menu | null>(null);
     const [draft, setDraft] = useState("");
     const [annoDraft, setAnnoDraft] = useState("");
+    /** 点未拆封的卡：先弹「拆封」确认（不可反悔，防误触）；存的是卡片 key */
+    const [unsealPrompt, setUnsealPrompt] = useState<string | null>(null);
     const [scale, setScale] = useState(0.8);
     const [dragKey, setDragKey] = useState<string | null>(null);
     /** 本机改过的纸：只存这台电脑的浏览器里，不进案件包 */
@@ -414,8 +416,20 @@ export function BoardStage(props: { design: BoardDesign }) {
         }
         setSelCard(key);
         setMenu(null);
-        setReader(key);
         setAnnoDraft("");
+        /** 未拆封：先弹「拆封」确认，不直接进阅读层（拆封不可反悔） */
+        if (cards.find((c) => c.key === key)?.slot === "intake") {
+            setUnsealPrompt(key);
+            return;
+        }
+        setReader(key);
+    };
+
+    /** 拆封：把这张卡从 intake 挪到 reading（不可反悔），随后打开阅读层 */
+    const unsealCard = (key: string) => {
+        setCards((prev) => prev.map((c) => (c.key === key ? { ...c, slot: "reading" as Slot } : c)));
+        setUnsealPrompt((prev) => (prev === key ? null : prev));
+        setReader(key);
     };
 
     /** 在阅读层写一条批注，夹进这份材料里（不上板） */
@@ -616,6 +630,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 className={[
                                     "bst-card",
                                     c.slot === "intake" ? "sealed" : "",
+                                    unsealPrompt === c.key ? "unseal-armed" : "",
                                     selCard ? (groupKeys.has(c.key) ? "sib" : "dim") : "",
                                     dragKey === c.key ? "drag" : "",
                                 ].join(" ")}
@@ -639,6 +654,19 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         <span className="bst-card-id">{c.evidenceId}</span>
                                         <b>未拆封</b>
                                         <span className="bst-card-owner">{NAMES[c.owner]}</span>
+                                        {unsealPrompt === c.key ? (
+                                            <button
+                                                type="button"
+                                                className="bst-unseal"
+                                                onPointerDown={(e) => e.stopPropagation()}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    unsealCard(c.key);
+                                                }}
+                                            >
+                                                拆封
+                                            </button>
+                                        ) : null}
                                     </>
                                 ) : cardPaper ? (
                                     <div className="bst-paper-wrap">

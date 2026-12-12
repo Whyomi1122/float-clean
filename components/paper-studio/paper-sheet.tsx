@@ -97,15 +97,28 @@ function Block(props: {
                 nodes.push(<span key={`a-${n.id}`} className="ps-note-anchor" data-note-anchor={n.id} />);
             });
         };
+        /**
+         * 切点＝荧光笔边界 ∪ 便条结尾。便条不一定落在高亮边界上（可能划在整句中间），
+         * 只在 runs 边界插锚点会漏掉这些便条，右边注释栏就找不到落点、虚线不画。
+         */
+        const cuts = new Set<number>([0, text.length]);
+        for (const r of runs) cuts.add(r.e);
+        for (const n of notes) if (n.end >= 0 && n.end <= text.length) cuts.add(n.end);
+        const points = [...cuts].sort((a, b) => a - b);
+        const markAt = (pos: number) => runs.find((r) => pos >= r.s && pos < r.e)?.mark ?? baseMark;
         anchorsAt(0);
-        for (const r of runs) {
-            const bodyText = text.slice(r.s, r.e);
-            nodes.push(
-                <span key={`r-${r.s}`} className={r.mark ? `ps-mark ${r.mark}` : undefined}>
-                    {bodyText}
-                </span>,
-            );
-            anchorsAt(r.e);
+        for (let k = 0; k < points.length - 1; k += 1) {
+            const s = points[k];
+            const e = points[k + 1];
+            if (e > s) {
+                const mark = markAt(s);
+                nodes.push(
+                    <span key={`r-${s}`} className={mark ? `ps-mark ${mark}` : undefined}>
+                        {text.slice(s, e)}
+                    </span>,
+                );
+            }
+            anchorsAt(e);
         }
         return <>{nodes}</>;
     })();
