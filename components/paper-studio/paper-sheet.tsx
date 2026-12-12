@@ -77,6 +77,8 @@ function Block(props: {
     blockIndex?: number;
     /** 点了纸上便条的上标 */
     onNoteClick?: (noteId: string) => void;
+    /** 本段之前已经有几条便条：上标数字要跨段连续，不能每段从 1 数 */
+    noteOffset?: number;
 }) {
     const { type, text } = props.block;
     const baseMark = props.block.source ? MARK_CLASS[props.block.source] ?? "ps-mark-neutral" : "";
@@ -98,7 +100,8 @@ function Block(props: {
                     <sup
                         key={`n-${n.id}`}
                         className="ps-note-sup"
-                        data-n={idx + 1}
+                        data-n={(props.noteOffset ?? 0) + idx + 1}
+                        data-note-id={n.id}
                         title={n.text}
                         onClick={(e) => {
                             e.stopPropagation();
@@ -272,16 +275,25 @@ export function PaperSheet(props: {
                 <MetaGrid lines={doc.meta} />
 
                 <div className="ps-blocks">
-                    {doc.blocks.map((block, index) => (
-                        <Block
-                            block={block}
-                            key={`${block.type}-${index}`}
-                            blockIndex={index}
-                            onClick={props.onBlockClick && block.type !== "gap" ? () => props.onBlockClick!(index) : undefined}
-                            selected={props.selectedBlock === index}
-                            onNoteClick={props.onNoteClick}
-                        />
-                    ))}
+                    {(() => {
+                        /** 上标数字跨段连续：第 2 段的第 1 条接着第 1 段数下去，和右边注释栏对得上 */
+                        let seen = 0;
+                        return doc.blocks.map((block, index) => {
+                            const offset = seen;
+                            seen += (block.notes ?? []).length;
+                            return (
+                                <Block
+                                    block={block}
+                                    key={`${block.type}-${index}`}
+                                    blockIndex={index}
+                                    noteOffset={offset}
+                                    onClick={props.onBlockClick && block.type !== "gap" ? () => props.onBlockClick!(index) : undefined}
+                                    selected={props.selectedBlock === index}
+                                    onNoteClick={props.onNoteClick}
+                                />
+                            );
+                        });
+                    })()}
                 </div>
 
                 {doc.extras.length ? <MetaGrid lines={doc.extras} className="ps-meta-extra" /> : null}

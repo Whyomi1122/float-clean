@@ -789,6 +789,164 @@
     text-align: center;
 }
 
+/* ---- 合并件：左边纸 + 右边注释栏 ---- */
+.bst-merge-view {
+    display: flex;
+    flex: 1;
+    gap: 12px;
+    min-height: 0;
+}
+
+/* 选区工具条铺在纸上：坐标相对这张纸算，纸滚动时跟着句子走 */
+.bst-read-paper {
+    position: relative;
+}
+
+.bst-pick-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 30;
+    pointer-events: none;
+}
+
+.bst-pick-layer > * {
+    pointer-events: auto;
+}
+
+/* 选中句子正上方的深色胶囊：只有三个文字按钮，不带图标 */
+.bst-src-pick {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 5px;
+    border-radius: 16px;
+    background: #26262a;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+}
+
+.bst-src-pick-xl {
+    padding: 5px 12px;
+    font-size: 12px;
+    line-height: 1.2;
+    color: #ecebe6;
+    background: transparent;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.bst-src-pick-xl:hover,
+.bst-src-pick-xl.on {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+/* 归属变更展开：贴在选区下方 */
+.bst-assign-pop {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 6px;
+    border-radius: 4px;
+    background: #26262a;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+}
+
+/* 写注释：同样贴在选区下方 */
+.bst-note-compose {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 7px;
+    border-radius: 4px;
+    background: #26262a;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+}
+
+/* ---- 右侧注释栏：论文批注的做法，卡片挂在那句话旁边 ---- */
+.bst-note-rail {
+    flex: none;
+    width: 152px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 2px 2px 2px 0;
+    overflow-y: auto;
+}
+
+.bst-note-rail-head {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: rgba(236, 235, 230, 0.45);
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.bst-note-rail-empty {
+    margin: 0;
+    font-size: 10.5px;
+    line-height: 1.7;
+    color: rgba(236, 235, 230, 0.32);
+}
+
+.bst-note-card {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px 8px 7px 9px;
+    text-align: left;
+    background: #f4f2ec;
+    border: none;
+    border-left: 3px solid #5ba3a5;
+    border-radius: 0 2px 2px 0;
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+
+.bst-note-card:hover {
+    background: #fbf9f3;
+}
+
+.bst-note-card.on {
+    background: #fffdf7;
+    box-shadow: 0 0 0 1px rgba(213, 195, 149, 0.9);
+}
+
+.bst-note-card-no {
+    font-size: 9px;
+    font-weight: 600;
+    color: #8a8578;
+}
+
+.bst-note-card-quote {
+    font-size: 10px;
+    line-height: 1.45;
+    color: #8a8578;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.bst-note-card-text {
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #2d2a1e;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 /* ---- 共识合并：处理中 ---- */
 .bst-merge-wait {
     display: flex;
@@ -882,23 +1040,6 @@
 }
 
 /* 合并件里点了一段：三色选人，改这段的来源 */
-.bst-src-pick {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    padding: 8px 10px;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.bst-src-pick-lab {
-    font-size: 10.5px;
-    letter-spacing: 0.1em;
-    color: rgba(236, 235, 230, 0.62);
-}
-
 /* 三个人的底色跟荧光笔一致：碧琉璃 / 青云雨 / 染桃 */
 .bst-src-pick-btn {
     padding: 3px 11px;
@@ -925,31 +1066,11 @@
     cursor: pointer;
 }
 
-/* 划选后的「写想法」：跟划线分开，不抢三色的位置 */
-.bst-src-pick-note {
-    padding: 3px 11px;
-    font-size: 11px;
-    color: #12140f;
-    background: #d9d3c4;
-    border: none;
-    border-radius: 2px;
-    cursor: pointer;
-}
-
-/* 写便条 */
-.bst-note-compose {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 10px;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
+/* 注释输入框：样式在上面 .bst-note-compose 那段，这里只管输入框本身 */
 .bst-note-input {
     flex: 1;
     min-width: 0;
+    width: 190px;
     padding: 5px 9px;
     font-size: 11.5px;
     color: #ecebe6;
@@ -976,29 +1097,6 @@
 .bst-note-compose > button:disabled {
     opacity: 0.4;
     cursor: default;
-}
-
-/* 点开看已有便条 */
-.bst-note-view {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-}
-
-.bst-note-view-author {
-    flex: none;
-    font-size: 10px;
-    color: rgba(236, 235, 230, 0.6);
-    border-bottom: 1px solid rgba(236, 235, 230, 0.25);
-    padding-bottom: 1px;
-}
-
-.bst-note-view-text {
-    flex: 1;
-    min-width: 0;
-    font-size: 11.5px;
-    line-height: 1.6;
-    color: #ecebe6;
 }
 
 /* 合并件可改来源时：留着指示，但不要手型抢过纸张本身的质感 */
