@@ -161,6 +161,10 @@ function Block(props: {
                 <span className="ps-hl-main">{formatHeading(text)}</span>
                 {props.block.sub ? <span className="ps-hl-sub">{props.block.sub}</span> : null}
                 {props.block.source ? <span className="ps-src">【{props.block.source}】</span> : null}
+                {/* 小标题也能挂注释：需要锚点，否则右栏虚线找不到落点（整条不画） */}
+                {notes.map((n) => (
+                    <span key={`a-${n.id}`} className="ps-note-anchor" data-note-anchor={n.id} />
+                ))}
             </h3>
         );
     }

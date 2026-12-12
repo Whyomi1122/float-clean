@@ -1095,7 +1095,11 @@ export function BoardStage(props: { design: BoardDesign }) {
                                                     className="bst-src-pick"
                                                     style={{
                                                         left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 200)),
-                                                        top: blockPick.point.y >= 52 ? blockPick.point.y - 44 : blockPick.point.y + 18,
+                                                        /* 一律放在松手点下方：系统选区菜单在选区上方弹出，放下面才不叠 */
+                                                        top: Math.min(
+                                                            blockPick.point.y + 24,
+                                                            Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 44),
+                                                        ),
                                                     }}
                                                 >
                                                         <button
@@ -1140,7 +1144,11 @@ export function BoardStage(props: { design: BoardDesign }) {
                                                             className="bst-assign-pop"
                                                             style={{
                                                                 left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 200)),
-                                                                top: blockPick.point.y >= 52 ? blockPick.point.y + 2 : blockPick.point.y + 64,
+                                                                /* 跟在工具条下面，同样留在停留处下方 */
+                                                                top: Math.min(
+                                                                    blockPick.point.y + 62,
+                                                                    Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 44),
+                                                                ),
                                                             }}
                                                         >
                                                             {(["pi", "kim"] as CaseIdentity[]).map((who) => (
@@ -1179,7 +1187,11 @@ export function BoardStage(props: { design: BoardDesign }) {
                                                             className="bst-note-compose"
                                                             style={{
                                                                 left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 300)),
-                                                                top: blockPick.point.y >= 52 ? blockPick.point.y + 2 : blockPick.point.y + 64,
+                                                                /* 写作框也在下方，不跟系统菜单撞 */
+                                                                top: Math.min(
+                                                                    blockPick.point.y + 62,
+                                                                    Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 52),
+                                                                ),
                                                             }}
                                                         >
                                                             <input
