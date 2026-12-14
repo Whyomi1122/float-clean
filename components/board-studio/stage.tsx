@@ -215,6 +215,8 @@ export function BoardStage(props: { design: BoardDesign }) {
         const host = mergeViewRef.current;
         if (!host) return [];
         const hb = host.getBoundingClientRect();
+        /** 纸的可视区域：注释指向的那句若滚出可视区，端点要夹在纸内，别让线穿出纸外 */
+        const pb = mergedPaperRef.current?.getBoundingClientRect();
         const next: Array<{ id: string; x1: number; y1: number; x2: number; y2: number }> = [];
         for (const [id, el] of Object.entries(noteCardRefs.current)) {
             if (!el) continue;
@@ -222,13 +224,21 @@ export function BoardStage(props: { design: BoardDesign }) {
             if (!anchor) continue;
             const cb = el.getBoundingClientRect();
             const ab = anchor.getBoundingClientRect();
+            let x2 = ab.left - hb.left;
+            let y2 = ab.top - hb.top + ab.height / 2;
+            /** 那句滚出纸的可视区时，getBoundingClientRect 会落到纸外（超过纸高/为负），
+             *  虚线会从纸底穿出去。把落点夹回纸的可视范围内。 */
+            if (pb) {
+                x2 = clamp(x2, pb.left - hb.left + 2, pb.right - hb.left - 2);
+                y2 = clamp(y2, pb.top - hb.top + 2, pb.bottom - hb.top - 2);
+            }
             /** 虚线按参考图的画法：从卡片左边缘一直画到正文那句上 */
             next.push({
                 id,
                 x1: cb.left - hb.left,
                 y1: cb.top - hb.top + 16,
-                x2: ab.left - hb.left,
-                y2: ab.top - hb.top + ab.height / 2,
+                x2,
+                y2,
             });
         }
         return next;

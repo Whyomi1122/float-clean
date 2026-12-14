@@ -192,6 +192,62 @@ const E01_PAPER = {
     blocks: [{ type: "time" as const, text: "23:41:12" }],
 };
 
+/**
+ * E-04 诊断书：套制版台「诊断书」模板（医院公文、圆章、official 版式）。
+ * 受伤的是被抓腕拖行的被告吴世理（保安车东勋先动手），不是车东勋本人，所以患者写吴世理。
+ */
+const E04_PAPER = {
+    ...createPaperDoc("medical"),
+    orgName: "首尔圣母医院",
+    orgKo: "서울성모병원",
+    title: "诊　断　书",
+    titleSub: "진단서",
+    no: "2027-응급-0312",
+    pageLabel: "急诊记录 · 节选",
+    date: "2027. 03. 12.",
+    meta: [
+        { k: "患者姓名", kSub: "환자 성명", v: "吴世理" },
+        { k: "出生日期", kSub: "생년월일", v: "1996. 08. 04." },
+        { k: "就诊日时", kSub: "진료일시", v: "2027. 03. 12. 02:55" },
+        { k: "科别", kSub: "진료과", v: "急诊医学科" },
+        { k: "病名", kSub: "병명", v: "左腕舟骨骨裂（未移位）" },
+        { k: "用途", kSub: "용도", v: "侦查参考用" },
+    ],
+    blocks: [
+        { type: "hl" as const, text: "医　见", sub: "소　견" },
+        { type: "p" as const, text: "左腕舟骨骨裂，未移位，石膏固定四到六周。" },
+        { type: "p" as const, text: "备注：腕部皮肤有环状淤痕，符合被握住后挣脱，不符合推倒时用手撑地。伤在腕，不在掌。" },
+    ],
+    signs: [
+        { k: "医师姓名", kSub: "의사 성명", v: "（签名）" },
+        { k: "执照编号", kSub: "면허번호", v: "第 ○○-○○○○○ 号" },
+    ],
+    footer: "",
+};
+
+/**
+ * E-05 写字板照片：套制版台「现场照片」相纸模板；画面＝被告当夜在写字板上写的辩解。
+ */
+const E05_PAPER = {
+    ...createPaperDoc("photo"),
+    title: "写字板 · 现场照片",
+    titleSub: "현장 사진",
+    no: "00:07",
+    pageLabel: "",
+    date: "2027. 03. 12.",
+    meta: [
+        { k: "拍摄时间", kSub: "촬영시각", v: "2027. 03. 12. 00:07" },
+        { k: "拍摄对象", kSub: "대상", v: "吴世理手中的写字板" },
+        { k: "拍摄人", kSub: "촬영자", v: "（不详）" },
+    ],
+    blocks: [
+        { type: "q" as const, text: "「我点头只是在说我听到了。请更正笔录。」" },
+        { type: "gap" as const, text: "—— 下半行没拍全 ——" },
+    ],
+    signs: [],
+    footer: "",
+};
+
 export const EXIT9_INVALID_NODS: CasePackage = {
     id: "exit9_invalid_nods",
     title: "九号出口 · 无效点头",
@@ -308,7 +364,8 @@ export const EXIT9_INVALID_NODS: CasePackage = {
         },
         {
             id: "E-04",
-            name: "车东勋诊断书",
+            name: "吴世理诊断书",
+            paper: E04_PAPER,
             sectionMark: "节选 · 急诊记录",
             desc: "急诊记录：左腕舟骨骨裂，未移位，石膏固定四到六周。备注栏写着：腕部皮肤有环状淤痕，符合被握住后挣脱，不符合推倒时用手撑地。",
             pointsTo: ["scene"],
@@ -322,6 +379,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
         {
             id: "E-05",
             name: "吴世理写字板照片",
+            paper: E05_PAPER,
             sectionMark: "节选 · 拍摄于 00:07",
             desc: "巴掌大的写字板，当夜 00:07 拍下：一行歪扭的字——「我点头只是在说我听到了。请更正笔录。」下面还压着半行没拍全的字。",
             excerpt: {

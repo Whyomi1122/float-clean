@@ -79,7 +79,11 @@ function Block(props: {
     onNoteClick?: (noteId: string) => void;
 }) {
     const { type, text } = props.block;
-    const baseMark = props.block.source ? MARK_CLASS[props.block.source] ?? "ps-mark-neutral" : "";
+    /**
+     * 合并件不自动铺荧光笔：初始正文不着色。按用户口径，角色涂荧光笔是剧情 AI 推送剧情时才有的事，
+     * 并在共识区那一刻不该系统自己把整段涂上颜色；这里只认字符级 spans（用户手动划的线）。
+     */
+    const baseMark = "";
     const hasSpans = !!(props.block.spans && props.block.spans.length);
     const notes = props.block.notes ?? [];
 
