@@ -1415,6 +1415,34 @@
     user-select: none;
 }
 
+/* 便利贴「标为重点」：顶部一条红标 + 细细一圈红边，一眼能从一堆便利贴里挑出来 */
+.bst-note.star {
+    box-shadow: 0 0 0 2px #9e342c, 0 8px 18px rgba(0, 0, 0, 0.35);
+    border-radius: 2px;
+}
+
+.bst-note.star::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 4px;
+    background: #9e342c;
+    border-radius: 2px 2px 0 0;
+    z-index: 2;
+}
+
+.bst-star-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: rgba(236, 235, 230, 0.82);
+    cursor: pointer;
+    user-select: none;
+}
+
 .bst-note.drag {
     cursor: grabbing;
     z-index: 12;

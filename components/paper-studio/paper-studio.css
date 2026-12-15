@@ -643,20 +643,50 @@
     font-display: swap;
 }
 
+/* ── 中文手写体：unicode-range 只框 CJK，于是中文走这款，英文/韩文自动落回
+   上面各自的韩文字体（含拉丁），一个署名里中英韩混排也不会串。── */
+@font-face {
+    font-family: "PS Hand Other CN";
+    src: url("/fonts/hand-cn-shanhai.woff2") format("woff2");
+    font-display: swap;
+    unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F;
+}
+
+@font-face {
+    font-family: "PS Hand Yerin CN";
+    src: url("/fonts/hand-cn-yerin.woff2") format("woff2");
+    font-display: swap;
+    unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F;
+}
+
+@font-face {
+    font-family: "PS Hand Seongje CN";
+    src: url("/fonts/hand-cn-shanhai.woff2") format("woff2");
+    font-display: swap;
+    unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F;
+}
+
+@font-face {
+    font-family: "PS Hand Hanwoo CN";
+    src: url("/fonts/hand-cn-hanwoo.woff2") format("woff2");
+    font-display: swap;
+    unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F;
+}
+
 .ps-hand-other {
-    font-family: "PS Hand Other", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+    font-family: "PS Hand Other CN", "PS Hand Other", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
 }
 
 .ps-hand-yerin {
-    font-family: "PS Hand Yerin", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+    font-family: "PS Hand Yerin CN", "PS Hand Yerin", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
 }
 
 .ps-hand-seongje {
-    font-family: "PS Hand Seongje", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+    font-family: "PS Hand Seongje CN", "PS Hand Seongje", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
 }
 
 .ps-hand-hanwoo {
-    font-family: "PS Hand Hanwoo", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+    font-family: "PS Hand Hanwoo CN", "PS Hand Hanwoo", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
 }
 
 .ps-sign-ink {

@@ -11,6 +11,7 @@ import type { PaperDoc } from "@/lib/paper-studio/types";
 
 const HANDOFF_KEY = "board-studio:paper-handoff:v1";
 const OVERRIDE_KEY = "board-studio:paper-overrides:v1";
+const UNSEALED_KEY = "board-studio:unsealed:v1";
 
 export interface PaperHandoff {
     caseId: string;
@@ -85,4 +86,16 @@ export function clearOverride(evidenceId: string, owner: CaseIdentity): void {
     const all = readOverrides();
     delete all[overrideKey(evidenceId, owner)];
     writeJson(OVERRIDE_KEY, all);
+}
+
+/** 拆封状态（卡片 key 列表）：拆封不可反悔，只增不减；旧数据无此键照常读 */
+export function readUnsealed(): string[] {
+    const raw = readJson<string[]>(UNSEALED_KEY);
+    return Array.isArray(raw) ? raw.filter((k) => typeof k === "string") : [];
+}
+
+export function markUnsealed(key: string): void {
+    const all = readUnsealed();
+    if (all.includes(key)) return;
+    writeJson(UNSEALED_KEY, [...all, key]);
 }

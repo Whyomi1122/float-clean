@@ -11,7 +11,7 @@ import { CASES } from "@/lib/case-engine/cases";
 import { boardColor, boardInk, lineColor, paperColor, pinColor, SCENE_SRC, type BoardDesign } from "@/lib/board-design";
 import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
-import { overrideKey, readOverrides, writeHandoff, type PaperOverrides } from "@/lib/board-studio/paper-edit";
+import { markUnsealed, overrideKey, readOverrides, readUnsealed, writeHandoff, type PaperOverrides } from "@/lib/board-studio/paper-edit";
 import { loadCharacters } from "@/lib/character-storage";
 
 /** 板子尺寸 */
@@ -52,8 +52,10 @@ const INITIAL: Array<{ ev: string; title: string; owner: CaseIdentity; slot: Slo
     { ev: "E-02", title: "西大门署现场笔录（节选）", owner: "wolinyu", slot: "reading" },
     { ev: "E-02", title: "西大门署现场笔录（节选）", owner: "kim", slot: "conclusion" },
     { ev: "E-01", title: "CCTV 节选帧 23:41:12", owner: "wolinyu", slot: "reading" },
-    { ev: "E-04", title: "车东勋诊断书", owner: "wolinyu", slot: "intake" },
+    { ev: "E-04", title: "吴世理诊断书", owner: "wolinyu", slot: "intake" },
     { ev: "E-06", title: "讯问在场人员记录", owner: "wolinyu", slot: "conclusion" },
+    { ev: "F-01", title: "2024 年商铺纠纷记录", owner: "wolinyu", slot: "conclusion" },
+    { ev: "F-02", title: "30 米外目击者陈述", owner: "wolinyu", slot: "reading" },
     { ev: "E-01", title: "CCTV 节选帧 23:41:12", owner: "pi", slot: "reading" },
     { ev: "E-03", title: "第一次讯问录像", owner: "pi", slot: "reading" },
     { ev: "E-05", title: "吴世理写字板照片", owner: "pi", slot: "conclusion" },
@@ -136,15 +138,17 @@ type Menu =
 export function BoardStage(props: { design: BoardDesign }) {
     const { design } = props;
     const [cards, setCards] = useState<StageCard[]>(buildCards);
+    /** 挂载后恢复拆封状态（放 effect 里，避免 SSR 与首次渲染不一致） */
+    useEffect(() => {
+        const done = readUnsealed();
+        if (!done.length) return;
+        setCards((prev) => prev.map((c) => (done.includes(c.key) ? { ...c, slot: "reading" as Slot } : c)));
+    }, []);
     const [lines, setLines] = useState<BoardLine[]>(INITIAL_LINES);
     const [merged, setMerged] = useState<Record<string, boolean>>({});
     /** 便利贴：直接贴在板上，有作者、有坐标，跟纸和线都无关 */
-    const [stickies, setStickies] = useState<Array<{ id: string; author: CaseIdentity | "you"; text: string; x: number; y: number }>>([
+    const [stickies, setStickies] = useState<Array<{ id: string; author: CaseIdentity | "you"; text: string; x: number; y: number; star?: boolean }>>([
         { id: "s1", author: "pi", text: "9 号出口的监控\n去问大厦管理处", x: 700, y: 520 },
-    ]);
-    /** 批注（便条）：夹在材料里，不上板，点开材料才看得到 */
-    const [annos, setAnnos] = useState<Array<{ id: string; evidenceId: string; author: CaseIdentity | "you"; text: string }>>([
-        { id: "a1", evidenceId: "E-05", author: "pi", text: "写字板的照片和讯问记录对不上，要原件" },
     ]);
     /** 并入共识时收走的线，撤出时原样放回 */
     const [takenLines, setTakenLines] = useState<BoardLine[]>([]);
@@ -161,7 +165,8 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [reader, setReader] = useState<string | null>(null);
     const [menu, setMenu] = useState<Menu | null>(null);
     const [draft, setDraft] = useState("");
-    const [annoDraft, setAnnoDraft] = useState("");
+    /** 便利贴编辑时：是否标为重点（编辑弹层里的勾选） */
+    const [starMark, setStarMark] = useState(false);
     /** 点未拆封的卡：先弹「拆封」确认（不可反悔，防误触）；存的是卡片 key */
     const [unsealPrompt, setUnsealPrompt] = useState<string | null>(null);
     const [scale, setScale] = useState(0.8);
@@ -426,7 +431,6 @@ export function BoardStage(props: { design: BoardDesign }) {
         }
         setSelCard(key);
         setMenu(null);
-        setAnnoDraft("");
         /** 未拆封：先弹「拆封」确认，不直接进阅读层（拆封不可反悔） */
         if (cards.find((c) => c.key === key)?.slot === "intake") {
             setUnsealPrompt(key);
@@ -435,25 +439,19 @@ export function BoardStage(props: { design: BoardDesign }) {
         setReader(key);
     };
 
-    /** 拆封：把这张卡从 intake 挪到 reading（不可反悔），随后打开阅读层 */
+    /** 拆封：把这张卡从 intake 挪到 reading（不可反悔），随后打开阅读层；同时记进本机，刷新不丢 */
     const unsealCard = (key: string) => {
         setCards((prev) => prev.map((c) => (c.key === key ? { ...c, slot: "reading" as Slot } : c)));
         setUnsealPrompt((prev) => (prev === key ? null : prev));
+        markUnsealed(key);
         setReader(key);
-    };
-
-    /** 在阅读层写一条批注，夹进这份材料里（不上板） */
-    const addAnno = (evidenceId: string) => {
-        const text = annoDraft.trim();
-        if (!text) return;
-        setAnnos((prev) => [...prev, { id: `a-${Date.now()}`, evidenceId, author: "you" as const, text }]);
-        setAnnoDraft("");
     };
 
     /** 在板上贴一张自己的便利贴（空内容，贴完直接进编辑） */
     const addSticky = () => {
         const id = `s-${Date.now()}`;
-        setStickies((prev) => [...prev, { id, author: "you" as const, text: "", x: 700, y: 480 + prev.length * 8 }]);
+        setStickies((prev) => [...prev, { id, author: "you" as const, text: "", x: 700, y: 480 + prev.length * 8, star: false }]);
+        setStarMark(false);
         setMenu({ kind: "sticky", id, x: 700, y: 480 });
     };
 
@@ -464,15 +462,20 @@ export function BoardStage(props: { design: BoardDesign }) {
             // 空内容的便利贴不留
             setStickies((prev) => prev.filter((s) => s.id !== menu.id));
         } else {
-            setStickies((prev) => prev.map((s) => (s.id === menu.id ? { ...s, text } : s)));
+            setStickies((prev) => prev.map((s) => (s.id === menu.id ? { ...s, text, star: starMark } : s)));
         }
         setDraft("");
+        setStarMark(false);
         setMenu(null);
     };
 
     const tearSticky = () => {
         if (menu?.kind !== "sticky") return;
-        setStickies((prev) => prev.filter((s) => s.id !== menu.id));
+        const id = menu.id;
+        setStickies((prev) => prev.filter((s) => s.id !== id));
+        /** 便利贴被撕：把指着它的线一并收走（留在板上会变成悬空的无效线） */
+        setLines((prev) => prev.filter((l) => !l.members.includes(`sticky:${id}`)));
+        setTakenLines((prev) => prev.filter((l) => !l.members.includes(`sticky:${id}`)));
         setMenu(null);
     };
 
@@ -700,7 +703,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                     {stickies.map((n) => (
                         <div
                             key={n.id}
-                            className={["bst-note", dragSticky === n.id ? "drag" : ""].join(" ")}
+                            className={["bst-note", dragSticky === n.id ? "drag" : "", n.star ? "star" : ""].join(" ")}
                             style={{ left: n.x, top: n.y, transform: `rotate(${design.tilt + (n.x % 3) * 0.4}deg)` }}
                             onPointerDown={(e) => {
                                 e.stopPropagation();
@@ -739,6 +742,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     return;
                                 }
                                 setDraft(n.text);
+                                setStarMark(!!n.star);
                                 setMenu({
                                     kind: "sticky",
                                     id: n.id,
@@ -925,6 +929,14 @@ export function BoardStage(props: { design: BoardDesign }) {
                                                 }
                                             }}
                                         />
+                                        <label className="bst-star-row">
+                                            <input
+                                                type="checkbox"
+                                                checked={starMark}
+                                                onChange={(e) => setStarMark(e.target.checked)}
+                                            />
+                                            标为重点
+                                        </label>
                                         <div className="bst-menu-row">
                                             <button type="button" onClick={saveSticky}>
                                                 写好
@@ -979,23 +991,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     )}
                                 </div>
                                 <div className="bst-read-acts">
-                                    {rp && (
-                                        <label className="bst-read-new">
-                                            <input
-                                                className="bst-read-input"
-                                                maxLength={24}
-                                                placeholder="写一条批注：一句话（不上板）"
-                                                value={annoDraft}
-                                                onChange={(e) => setAnnoDraft(e.target.value)}
-                                                onKeyDown={(e) => {
-                                                    if (e.key === "Enter") addAnno(rc.evidenceId);
-                                                }}
-                                            />
-                                            <button type="button" onClick={() => addAnno(rc.evidenceId)} disabled={!annoDraft.trim()}>
-                                                夹进去
-                                            </button>
-                                        </label>
-                                    )}
                                     {group.length > 1 && (
                                         <button type="button" onClick={() => toggleMerge(rc.evidenceId)}>
                                             {merged[rc.evidenceId] ? "撤出共识" : "并入共识"}
@@ -1020,27 +1015,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         {rp ? "改这张纸" : "给这张配纸"}
                                     </button>
                                 </div>
-                                {rp && annos.some((a) => a.evidenceId === rc.evidenceId) && (
-                                    <div className="bst-annos">
-                                        {annos
-                                            .filter((a) => a.evidenceId === rc.evidenceId)
-                                            .map((a) => (
-                                                <div key={a.id} className="bst-anno" style={{ borderColor: LABEL_BG[LABEL_COLOR_OF[a.author]] }}>
-                                                    <span className="bst-anno-author">{NAMES[a.author]}</span>
-                                                    <span className="bst-anno-text">{a.text}</span>
-                                                    {a.author === "you" && (
-                                                        <button
-                                                            type="button"
-                                                            className="bst-anno-del"
-                                                            onClick={() => setAnnos((prev) => prev.filter((x) => x.id !== a.id))}
-                                                        >
-                                                            撕
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            ))}
-                                    </div>
-                                )}
                             </div>
                         </div>
                     );

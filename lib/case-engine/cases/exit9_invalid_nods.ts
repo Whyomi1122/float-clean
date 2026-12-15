@@ -219,8 +219,8 @@ const E04_PAPER = {
         { type: "p" as const, text: "备注：腕部皮肤有环状淤痕，符合被握住后挣脱，不符合推倒时用手撑地。伤在腕，不在掌。" },
     ],
     signs: [
-        { k: "医师姓名", kSub: "의사 성명", v: "（签名）" },
-        { k: "执照编号", kSub: "면허번호", v: "第 ○○-○○○○○ 号" },
+        { k: "医师姓名", kSub: "의사 성명", v: "金成帝", font: "seongje" as const },
+        { k: "执照编号", kSub: "면허번호", v: "第 1102-0345 号" },
     ],
     footer: "",
 };
@@ -243,6 +243,61 @@ const E05_PAPER = {
     blocks: [
         { type: "q" as const, text: "「我点头只是在说我听到了。请更正笔录。」" },
         { type: "gap" as const, text: "—— 下半行没拍全 ——" },
+    ],
+    signs: [],
+    footer: "",
+};
+
+/** E-03 第一次讯问录像：套「监控截图」模板（画面就是纸，机位与时间码烧在画面里） */
+const E03_PAPER = {
+    ...createPaperDoc("cctv_frame"),
+    title: "讯问录像 · 截图",
+    no: "讯问室 CAM-2",
+    blocks: [{ type: "time" as const, text: "08:03" }],
+    date: "2027. 03. 12.",
+};
+
+/** F-01 2024 年商铺纠纷记录：套「报案回执」模板；报警人栏是被告本人（不是被报警人） */
+const F01_PAPER = {
+    ...createPaperDoc("police_report"),
+    orgName: "西大门警察署",
+    orgKo: "서대문경찰서",
+    title: "报案受理回执",
+    titleSub: "신고 접수증",
+    no: "2024-형제-0912",
+    pageLabel: "旧档 · 节选",
+    date: "2024. 09. 12.",
+    meta: [
+        { k: "报案人", kSub: "신고인", v: "吴世理" },
+        { k: "受理日", kSub: "접수일", v: "2024. 09. 12." },
+        { k: "事由", kSub: "사건", v: "商铺货箱失窃" },
+    ],
+    blocks: [
+        { type: "p" as const, text: "报案人一栏：吴世理。事由：替店主寻找被偷的货箱。" },
+        { type: "gap" as const, text: "—— 卷宗只留这一页，前后缺 ——" },
+    ],
+    signs: [],
+    footer: "",
+};
+
+/** F-02 30 米外目击者陈述：套「陈述笔录」模板；匿名 112 记录 */
+const F02_PAPER = {
+    ...createPaperDoc("police_statement"),
+    orgName: "西大门警察署",
+    orgKo: "서대문경찰서",
+    title: "陈述笔录",
+    titleSub: "진술조서",
+    no: "2027-형제-0147",
+    pageLabel: "112 记录 · 节选",
+    date: "2027. 03. 12.",
+    meta: [
+        { k: "陈述人", kSub: "진술인", v: "匿名目击者" },
+        { k: "方位", kSub: "위치", v: "约 30 米外" },
+        { k: "条件", kSub: "조건", v: "夜间 · 通道照明故障 · 未戴眼镜" },
+    ],
+    blocks: [
+        { type: "q" as const, text: "「那个聋子推的。」" },
+        { type: "p" as const, text: "询问时天已黑，通道照明故障；目击者自述未戴眼镜，距离约三十米。" },
     ],
     signs: [],
     footer: "",
@@ -346,9 +401,19 @@ export const EXIT9_INVALID_NODS: CasePackage = {
         {
             id: "E-03",
             name: "第一次讯问录像",
+            paper: E03_PAPER,
             aliases: ["讯问录像", "第一次讯问", "讯问画面", "讯问全程", "录像"],
             sectionMark: "节选 · 前 22 分钟",
             desc: "画面二十二分四十一秒。第 8 分 03 秒，警员说「点头就是不反对吧」，被告点头；第 9 分 12 秒同一句又问一次，被告又点头。全程没有手语翻译入镜，桌面上没有写字板。",
+            excerpt: {
+                head: "讯问录像 · 截图",
+                pages: "第 8 分 03 秒",
+                blocks: [
+                    { kind: "q", text: "「点头就是不反对吧」" },
+                    { kind: "p", text: "被告点头。" },
+                    { kind: "gap", text: "—— 全程无手语翻译入镜 ——" },
+                ],
+            },
             pointsTo: ["procedure", "semantics"],
             initialAccess: { wolinyu: "pending", pi: "granted", kim: "granted" },
             lockedNote: "庭审许可才能调取。与你无关的部分，不会出现在你这里。",
@@ -424,6 +489,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
         {
             id: "F-01",
             name: "2024 年商铺纠纷记录",
+            paper: F01_PAPER,
             sectionMark: "节选 · 旧档",
             desc: "报警人一栏写的是被告本人。那一次他是替店主找被偷的货箱，不是被报警的人。卷宗里只留了这一页，前后都没有。",
             pointsTo: [],
@@ -438,6 +504,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
         {
             id: "F-02",
             name: "30 米外目击者陈述",
+            paper: F02_PAPER,
             sectionMark: "节选 · 112 记录",
             desc: "匿名 112 记录：一名三十米外的目击者称「那个聋子推的」。询问时天已经黑了，通道照明故障；目击者自述没戴眼镜。",
             pointsTo: [],
