@@ -144,6 +144,11 @@ function organizeCards(prev: StageCard[]): StageCard[] {
     return prev.map((c) => (c.pinned || !pos[c.key] ? c : { ...c, x: pos[c.key].x, y: pos[c.key].y }));
 }
 
+/** 纸的歪向：同样 2.2° 幅度，按卡片序号左右交错，不要一张板全往一边倒 */
+function tiltOf(index: number, tilt: number): number {
+    return index % 2 === 0 ? tilt : -tilt;
+}
+
 export function BoardStage(props: { design: BoardDesign }) {
     const { design } = props;
     const [cards, setCards] = useState<StageCard[]>(buildCards);
@@ -650,7 +655,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                         <b>共识带</b>
                     </div>
 
-                    {visible.map((c) => {
+                    {visible.map((c, ci) => {
                         const s = cardSize(c.evidenceId, c.owner, overrides);
                         const rev = EV_BY_ID[c.evidenceId];
                         const cardPaper = paperFor(c.evidenceId, c.owner, overrides);
@@ -676,7 +681,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     height: s.h,
                                     background: paper,
                                     boxShadow: shadow,
-                                    transform: `rotate(${design.tilt}deg)`,
+                                    transform: `rotate(${tiltOf(ci, design.tilt)}deg)`,
                                 }}
                             >
                                 {c.slot === "intake" ? (
@@ -717,11 +722,11 @@ export function BoardStage(props: { design: BoardDesign }) {
                     })}
 
                     {/* 便利贴：贴在板上，跟纸、线分开；自己写的能改，角色贴的只能挪位置 */}
-                    {stickies.map((n) => (
+                    {stickies.map((n, ni) => (
                         <div
                             key={n.id}
                             className={["bst-note", dragSticky === n.id ? "drag" : "", n.star ? "star" : ""].join(" ")}
-                            style={{ left: n.x, top: n.y, transform: `rotate(${design.tilt}deg)` }}
+                            style={{ left: n.x, top: n.y, transform: `rotate(${tiltOf(ni, design.tilt)}deg)` }}
                             onPointerDown={(e) => {
                                 e.stopPropagation();
                                 const sx = e.clientX;
@@ -841,7 +846,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                         )}
                     </svg>
 
-                    {consensus.map((cs) => {
+                    {consensus.map((cs, ci) => {
                         const s = cardSize(cs.ev);
                         const srcs = cards.filter((c) => c.evidenceId === cs.ev);
                         const pos = consPos[cs.ev] ?? { x: SHARED_X, y: cs.y };
@@ -849,7 +854,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                             <div key={`cs-${cs.ev}`} className="bst-consensus-block" style={{ left: pos.x, top: pos.y }}>
                                 <div
                                     className={["bst-card", "consensus", dragCons === cs.ev ? "drag" : ""].join(" ")}
-                                    style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow, cursor: "grab", transform: `rotate(${design.tilt}deg)` }}
+                                    style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow, cursor: "grab", transform: `rotate(${tiltOf(ci, design.tilt)}deg)` }}
                                     onPointerDown={(e) => {
                                         if (e.button !== 0) return;
                                         const sx = e.clientX;
