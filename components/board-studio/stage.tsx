@@ -94,7 +94,7 @@ function paperFor(evidenceId: string, owner: CaseIdentity, overrides: PaperOverr
 function cardSize(evidenceId: string, owner?: CaseIdentity, overrides: PaperOverrides = {}): { w: number; h: number } {
     const kind = owner ? paperFor(evidenceId, owner, overrides)?.kind : EV_BY_ID[evidenceId]?.paper?.kind;
     if (kind === "cctv_frame") return { w: 126, h: 72 };
-    if (kind === "photo") return { w: 104, h: 81 };
+    if (kind === "photo") return { w: 104, h: 140 };
     if (kind === "general_sticky") return { w: 64, h: 64 };
     if (kind === "general_clipping") return { w: 96, h: 115 };
     if (kind === "general_id") return { w: 96, h: 119 };
@@ -431,11 +431,13 @@ export function BoardStage(props: { design: BoardDesign }) {
         }
         setSelCard(key);
         setMenu(null);
-        /** 未拆封：先弹「拆封」确认，不直接进阅读层（拆封不可反悔） */
+        /** 未拆封：先弹「拆封」确认，不直接进阅读层（拆封不可反悔）；不选中高亮同源卡（否则整板变暗） */
         if (cards.find((c) => c.key === key)?.slot === "intake") {
+            setSelCard(null);
             setUnsealPrompt(key);
             return;
         }
+        setUnsealPrompt(null);
         setReader(key);
     };
 
@@ -608,6 +610,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                         if (e.target === e.currentTarget) {
                             setSelCard(null);
                             setMenu(null);
+                            setUnsealPrompt(null);
                         }
                     }}
                     style={{ width: W, height: H, transform: `scale(${scale})`, background: bg, backdropFilter: `blur(${design.blur}px)`, color: ink }}

@@ -219,7 +219,7 @@ const E04_PAPER = {
         { type: "p" as const, text: "备注：腕部皮肤有环状淤痕，符合被握住后挣脱，不符合推倒时用手撑地。伤在腕，不在掌。" },
     ],
     signs: [
-        { k: "医师姓名", kSub: "의사 성명", v: "金成帝", font: "seongje" as const },
+        { k: "医师姓名", kSub: "의사 성명", v: "朴在勋", font: "other" as const },
         { k: "执照编号", kSub: "면허번호", v: "第 1102-0345 号" },
     ],
     footer: "",

@@ -801,6 +801,7 @@
 
 .bst-read-paper {
     flex: 1;
+    width: 480px;
     min-height: 0;
     overflow: auto;
     background: #fff;

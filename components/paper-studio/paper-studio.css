@@ -644,7 +644,10 @@
 }
 
 /* ── 中文手写体：unicode-range 只框 CJK，于是中文走这款，英文/韩文自动落回
-   上面各自的韩文字体（含拉丁），一个署名里中英韩混排也不会串。── */
+   上面各自的韩文字体（含拉丁），一个署名里中英韩混排也不会串。──
+   注：类名是历史遗留、和 id 是交错对应的，改的时候别按字面猜：
+   .ps-hand-other = 金成帝(seongje) / .ps-hand-seongje = 通用(other) /
+   .ps-hand-yerin = 岳霖玉 / .ps-hand-hanwoo = 皮韩宇。── */
 @font-face {
     font-family: "PS Hand Other CN";
     src: url("/fonts/hand-cn-shanhai.woff2") format("woff2");
@@ -661,7 +664,7 @@
 
 @font-face {
     font-family: "PS Hand Seongje CN";
-    src: url("/fonts/hand-cn-shanhai.woff2") format("woff2");
+    src: url("/fonts/hand-cn-other.woff2") format("woff2");
     font-display: swap;
     unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F;
 }
