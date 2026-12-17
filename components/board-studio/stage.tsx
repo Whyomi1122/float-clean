@@ -133,7 +133,16 @@ const INITIAL_LINES: BoardLine[] = [
 
 type Menu =
     | { kind: "line"; id: string; x: number; y: number }
-    | { kind: "sticky"; id: string; x: number; y: number };
+    | { kind: "sticky"; id: string; x: number; y: number }
+    | { kind: "board"; x: number; y: number };
+
+/** 整理：只把没被手动摆过的卡放回默认位置；手动摆过的（pinned）不动，槽位 / 拆封状态也不动 */
+function organizeCards(prev: StageCard[]): StageCard[] {
+    const base = buildCards();
+    const pos: Record<string, { x: number; y: number }> = {};
+    for (const c of base) pos[c.key] = { x: c.x, y: c.y };
+    return prev.map((c) => (c.pinned || !pos[c.key] ? c : { ...c, x: pos[c.key].x, y: pos[c.key].y }));
+}
 
 export function BoardStage(props: { design: BoardDesign }) {
     const { design } = props;
@@ -594,12 +603,6 @@ export function BoardStage(props: { design: BoardDesign }) {
             <div className="bst-bar">
                 <b>九号出口 · 无效点头</b>
                 <span>2027고합0147</span>
-                <button type="button" className="bst-organize" onClick={addSticky}>
-                    贴便利贴
-                </button>
-                <button type="button" className="bst-organize" onClick={() => setCards(buildCards())}>
-                    整理
-                </button>
             </div>
 
             <div className="bst-stage" ref={stageRef}>
@@ -612,6 +615,17 @@ export function BoardStage(props: { design: BoardDesign }) {
                             setMenu(null);
                             setUnsealPrompt(null);
                         }
+                    }}
+                    onContextMenu={(e) => {
+                        e.preventDefault();
+                        // 空白处（板面本身或它的底色/光层）才弹；纸、便利贴、线、钉子上不抢浏览器菜单
+                        const el = e.target as HTMLElement;
+                        if (el.closest(".bst-card, .bst-note, .bst-pin, .bst-thread, .bst-menu, .bst-consensus-block")) return;
+                        const pt = toBoard(e.clientX, e.clientY);
+                        setSelCard(null);
+                        setDraft("");
+                        setUnsealPrompt(null);
+                        setMenu({ kind: "board", x: Math.max(0, Math.min(pt.x, W - 180)), y: Math.max(0, Math.min(pt.y, H - 96)) });
                     }}
                     style={{ width: W, height: H, transform: `scale(${scale})`, background: bg, backdropFilter: `blur(${design.blur}px)`, color: ink }}
                 >
@@ -662,7 +676,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     height: s.h,
                                     background: paper,
                                     boxShadow: shadow,
-                                    transform: `rotate(${c.slot === "reading" ? design.tilt : 0}deg)`,
+                                    transform: `rotate(${design.tilt}deg)`,
                                 }}
                             >
                                 {c.slot === "intake" ? (
@@ -707,7 +721,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                         <div
                             key={n.id}
                             className={["bst-note", dragSticky === n.id ? "drag" : "", n.star ? "star" : ""].join(" ")}
-                            style={{ left: n.x, top: n.y, transform: `rotate(${design.tilt + (n.x % 3) * 0.4}deg)` }}
+                            style={{ left: n.x, top: n.y, transform: `rotate(${design.tilt}deg)` }}
                             onPointerDown={(e) => {
                                 e.stopPropagation();
                                 const sx = e.clientX;
@@ -835,7 +849,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                             <div key={`cs-${cs.ev}`} className="bst-consensus-block" style={{ left: pos.x, top: pos.y }}>
                                 <div
                                     className={["bst-card", "consensus", dragCons === cs.ev ? "drag" : ""].join(" ")}
-                                    style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow, cursor: "grab" }}
+                                    style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow, cursor: "grab", transform: `rotate(${design.tilt}deg)` }}
                                     onPointerDown={(e) => {
                                         if (e.button !== 0) return;
                                         const sx = e.clientX;
@@ -901,6 +915,27 @@ export function BoardStage(props: { design: BoardDesign }) {
 
                     {menu && (
                         <div className="bst-menu" style={{ left: menu.x, top: menu.y }}>
+                            {menu.kind === "board" && (
+                                <>
+                                    <b>板面</b>
+                                    <div className="bst-menu-row">
+                                        <button type="button" onClick={addSticky}>
+                                            贴便利贴
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="ghost"
+                                            onClick={() => {
+                                                setCards((prev) => organizeCards(prev));
+                                                setMenu(null);
+                                            }}
+                                        >
+                                            整理
+                                        </button>
+                                    </div>
+                                </>
+                            )}
+
                             {menu.kind === "line" && (
                                 <>
                                     <b>{lines.find((l) => l.id === menu.id)?.members.length} 份材料</b>

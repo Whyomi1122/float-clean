@@ -23,7 +23,10 @@ import {
     checkEvidence,
     createSession,
     declineMaterial,
+    declineDraftText,
+    holdDraftText,
     openMaterial,
+    readIncomingMaterial,
     receiveEvidence,
     recordObservation,
     requestEvidence,
@@ -234,29 +237,42 @@ export function CaseAppDrawer(props: {
         setScreen("request");
     };
 
-    // ---------------- 材料五态 ----------------
+    // ---------------- 材料三选一（2026-12-17）：阅读 / 拒收 / 搁置 ----------------
     const doAccept = (id: string) => {
-        if (!session) return;
-        const r = acceptMaterial(session, id);
+        if (!pkg || !session) return;
+        const ev = pkg.evidence.find((e) => e.id === id);
+        const r = acceptMaterial(session, id, holdDraftText(ev?.name ?? id));
         if (!r.ok) {
             setNotice(r.reason ?? "现在收不下");
             return;
         }
         commit(r.session);
-        onPrefillInput?.(r.value ?? "我先收下，等下我细看。");
-        setNotice("收下了 · 回剧情里说一句");
+        onPrefillInput?.(r.value ?? holdDraftText(ev?.name ?? id));
+        setNotice("搁置了 · 先收下不拆，话给你放进输入框了");
     };
 
-    const doDecline = (id: string) => {
+    const doRead = (id: string) => {
         if (!session) return;
-        const r = declineMaterial(session, id);
+        const r = readIncomingMaterial(session, id);
         if (!r.ok) {
-            setNotice(r.reason ?? "现在不能打回");
+            setNotice(r.reason ?? "现在读不了");
             return;
         }
         commit(r.session);
-        onPrefillInput?.(r.value ?? "这卷我不接。");
-        setNotice("已打回 · 话给你放进输入框了");
+        setViewer({ evId: id, zoom: false });
+    };
+
+    const doDecline = (id: string) => {
+        if (!pkg || !session) return;
+        const ev = pkg.evidence.find((e) => e.id === id);
+        const r = declineMaterial(session, id, declineDraftText(ev?.name ?? id));
+        if (!r.ok) {
+            setNotice(r.reason ?? "现在不能拒收");
+            return;
+        }
+        commit(r.session);
+        onPrefillInput?.(r.value ?? declineDraftText(ev?.name ?? id));
+        setNotice("已拒收 · 话给你放进输入框了");
     };
 
     // 测试期：剧情还没接 AI 出材料，先给个手动入口（以后换成剧情触发）
@@ -484,6 +500,7 @@ export function CaseAppDrawer(props: {
                                     onRequest={() => doRequest(ev.id)}
                                     onOpen={doOpen}
                                     onAccept={doAccept}
+                                    onRead={doRead}
                                     onDecline={doDecline}
                                     onReoffer={doReoffer}
                                     onArchive={doArchive}
@@ -574,12 +591,20 @@ export function CaseAppDrawer(props: {
                                                 打开
                                             </button>
                                         ) : session.materials[ev.id].state === "offered" ? (
-                                            <button type="button" className="btn" onClick={() => doAccept(ev.id)}>
-                                                收下
-                                            </button>
+                                            <>
+                                                <button type="button" className="btn ghost" onClick={() => doDecline(ev.id)}>
+                                                    拒收
+                                                </button>
+                                                <button type="button" className="btn ghost" onClick={() => doAccept(ev.id)}>
+                                                    搁置
+                                                </button>
+                                                <button type="button" className="btn" onClick={() => doRead(ev.id)}>
+                                                    阅读
+                                                </button>
+                                            </>
                                         ) : (
                                             <span className="stat">
-                                                <span>已打回</span>
+                                                <span>已拒收</span>
                                             </span>
                                         )
                                     ) : !canRead(accessOf(session, ev.id)) && ev.ask ? (
@@ -853,6 +878,7 @@ function EvidenceBody(props: {
     onRequest: () => void;
     onOpen: (id: string) => void;
     onAccept: (id: string) => void;
+    onRead: (id: string) => void;
     onDecline: (id: string) => void;
     onReoffer: (id: string) => void;
     onArchive: (id: string) => void;
@@ -873,24 +899,27 @@ function EvidenceBody(props: {
                     <h4>{ev.name}</h4>
                     <p>
                         {state === "held"
-                            ? "收下了，还没拆。"
+                            ? "搁置了，还没拆。"
                             : state === "offered"
-                            ? "刚递到你面前，还没决定收不收。"
+                            ? "刚递到你面前，还没决定怎么处理。"
                             : state === "declined"
                             ? "你已经把它推回去了。"
                             : ""}
                     </p>
                     <div className="tail">
                         <span>{ev.sectionMark}</span>
-                        <span>{state === "held" ? "未拆封" : state === "offered" ? "待你决定" : "已打回"}</span>
+                        <span>{state === "held" ? "未拆封" : state === "offered" ? "待你决定" : "已拒收"}</span>
                     </div>
                 </div>
                 <div className="vi">
                     {state === "offered" && (
                         <>
-                            <b onClick={() => props.onAccept(ev.id)}>收下</b>
+                            <b onClick={() => props.onRead(ev.id)}>阅读</b>
                             <b className="mut" onClick={() => props.onDecline(ev.id)}>
-                                打回
+                                拒收
+                            </b>
+                            <b className="mut" onClick={() => props.onAccept(ev.id)}>
+                                搁置
                             </b>
                         </>
                     )}
@@ -901,10 +930,10 @@ function EvidenceBody(props: {
                 </div>
                 <div className="hint">
                     {state === "offered"
-                        ? "收下就是我会看；打回会放一句话回输入框，你自己发。"
+                        ? "阅读→展开看；拒收→退回并放一句话回输入框；搁置→先收下不拆，也放一句话回输入框。"
                         : state === "held"
-                        ? "打开＝已读，回不去了。"
-                        : "打回不是判死刑，对方可以再递一次。"}
+                        ? "搁置着，还没拆；打开＝已读，回不去了。"
+                        : "拒收不是判死刑，对方可能再递（概率递减）。"}
                 </div>
             </div>
         );

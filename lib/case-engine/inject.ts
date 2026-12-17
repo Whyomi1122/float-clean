@@ -5,7 +5,7 @@
 // 铁律：真相绝不进注入；不写「岳霖玉说了什么」；不新增证据；不替玩家发声。
 
 import { getCasePackage } from "./cases";
-import { canRead, accessOf } from "./engine";
+import { canRead, accessOf, reofferChance } from "./engine";
 import { isCaseEnabledFor, listCaseSessionsForScript } from "./storage";
 import { kvGet, kvSet } from "../kv-db";
 import type { CaseSession } from "./types";
@@ -58,7 +58,13 @@ export function buildCasePromptBlock(ensembleScriptId: string | null | undefined
         lines.push(`她记下的：${recent.map((o) => o.text).join(" ／ ")}`);
     }
     if (unopened.length) lines.push(`收下但还没拆：${names(unopened)}（她没看过，不得引用其中内容）`);
-    if (declined.length) lines.push(`被她打回的：${names(declined)}（不得当她看过；要不要再递看剧情）`);
+    if (declined.length) {
+        // 三选一（2026-12-17）：被打回的材料仍可能再递，概率按被拒次数递减；掷骰由剧情 AI 自己做
+        const odds = declined
+            .map((e) => `${e.name}（已拒 ${session.materials[e.id]?.offerCount ?? 1} 次，本次可再递概率 ${Math.round(reofferChance(session.materials[e.id]?.offerCount ?? 1) * 100)}%）`)
+            .join("、");
+        lines.push(`被她拒收的：${odds}（不得当她看过；要不要再递由你按上述概率自己掷骰决定，想递时也必须真的合理，不要硬塞）`);
+    }
     if (pending.length) lines.push(`还没到手：${names(pending)}`);
     lines.push(
         "约束：① 岳霖玉是玩家，她的台词、动作、决定与心理一律不得由你书写，她的话只来自玩家输入；" +

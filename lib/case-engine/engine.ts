@@ -258,6 +258,34 @@ export function submitCase(
 export const DEFAULT_DECLINE_DRAFT = "这卷我不接，第 3 页起的东西我不能用。";
 export const DEFAULT_ACCEPT_DRAFT = "我先收下，等下我细看。";
 
+/**
+ * 材料递入三选一（2026-12-17 用户定）：
+ *   阅读 = 拆封并打开；不动输入框
+ *   拒收 = 退回，输入框填「这份××我不收。请你合理的融入该段对话」
+ *   搁置 = 先收下不拆（未拆封），输入框填「这份××暂时先不看。请你合理的融入该段对话」
+ * ×× 一律用材料全名（可能一次递多份）；材料编号不写进台词。
+ */
+export function declineDraftText(name: string): string {
+    return `这份${name}我不收。请你合理的融入该段对话`;
+}
+
+export function holdDraftText(name: string): string {
+    return `这份${name}暂时先不看。请你合理的融入该段对话`;
+}
+
+/**
+ * 拒收后再递的概率：按「已被拒收次数」递减（第 1 次拒收后 70%），越往后越低但不归零。
+ * 掷骰时机由剧情 AI 在预想到再次递出之前自己决定，这里只提供数值。
+ */
+export const REOFFER_CHANCES = [0.7, 0.5, 0.35, 0.25, 0.18];
+export const REOFFER_FLOOR = 0.12;
+
+/** offerCount = 已被递到面前的次数；被拒收时等于已拒收次数。 */
+export function reofferChance(offerCount: number): number {
+    const i = Math.max(0, Math.min(REOFFER_CHANCES.length - 1, offerCount - 1));
+    return Math.max(REOFFER_FLOOR, offerCount > REOFFER_CHANCES.length ? REOFFER_FLOOR : REOFFER_CHANCES[i]);
+}
+
 export function materialOf(session: CaseSession, evidenceId: string): CaseMaterial | undefined {
     return session.materials[evidenceId];
 }
@@ -331,6 +359,24 @@ export function acceptMaterial(
     }
     const put = putMaterial({ ...session, access }, next, now);
     return { ok: true, session: put, value: draft };
+}
+
+/** 阅读（三选一第一项）：一步完成拆封 + 打开；只能从 offered 走。 */
+export function readIncomingMaterial(
+    session: CaseSession,
+    evidenceId: string,
+    now: number = Date.now(),
+): CaseResult {
+    const cur = session.materials[evidenceId];
+    if (!cur) return { ok: false, reason: "这份材料还没递到手上", session };
+    if (cur.state === "declined") return { ok: false, reason: "已经拒收了，要等对方再递", session };
+    if (cur.state === "opened" || cur.state === "archived") return { ok: true, session };
+    const access = { ...session.access };
+    if (access[evidenceId] !== "granted" && access[evidenceId] !== "obtained") {
+        access[evidenceId] = "granted";
+    }
+    const next: CaseMaterial = { ...cur, state: "opened", at: now };
+    return { ok: true, session: putMaterial({ ...session, access }, next, now) };
 }
 
 /** 打开＝已读，不可逆（界面上先给中视图，放大是另一回事） */

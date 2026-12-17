@@ -72,14 +72,10 @@ export function BoardStudio(props: { onClose?: () => void }) {
                 <Row label="投影强度" value={`${Math.round(d.shadow * 100)}%`}>
                     <input type="range" min={0} max={1} step={0.05} value={d.shadow} onChange={(e) => patch({ shadow: Number(e.target.value) })} />
                 </Row>
-                <Row label="纸的黄度" value={`${Math.round(d.tint * 100)}%`}>
-                    <input type="range" min={0} max={1} step={0.02} value={d.tint} onChange={(e) => patch({ tint: Number(e.target.value) })} />
-                </Row>
-                <Row label="纸的倾斜" value={`${d.tilt.toFixed(1)}°`}>
-                    <input type="range" min={0} max={2.5} step={0.1} value={d.tilt} onChange={(e) => patch({ tilt: Number(e.target.value) })} />
-                </Row>
 
-                <p className="bs-locked">固定：图钉暗红 · 线暗红（都是实线）· 光左上</p>
+                <p className="bs-locked">
+                    固定：纸暖白 · 纸歪 2.2° · 图钉暗红 · 线暗红（都是实线）· 光左上
+                </p>
 
                 <div className="bs-actions">
                     <button type="button" className={`bs-save${dirty ? " dirty" : ""}`} onClick={doSave}>

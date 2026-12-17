@@ -18,27 +18,31 @@ export interface BoardDesign {
     blur: number;
     /** 纸的投影强度 0~1 */
     shadow: number;
-    /** 纸的倾斜幅度 0~2.5 度 */
+    /** 纸的倾斜幅度：固定 2.2 度（2026-12-15 用户定，不再给滑块） */
     tilt: number;
     /** 划痕/颗粒 0~1 */
     grain: number;
-    /** 纸的黄度 0~1 */
+    /** 纸的黄度：固定暖白（2026-12-15 用户定，不再给滑块） */
     tint: number;
     pin: PinId;
     line: LineId;
     light: "tl" | "tr";
 }
 
+/** 固定值（2026-12-15 用户定）：暖白纸 + 2.2 度倾斜，两款预设共用 */
+export const FIXED_TILT = 2.2;
+export const FIXED_TINT = 0.1;
+
 export const PRESETS: Record<BoardPresetId, { name: string; note: string; base: BoardDesign }> = {
     1: {
         name: "透明",
         note: "玻璃板 · 透出背后的房间 · 暖光",
-        base: { preset: 1, opacity: 0.46, blur: 20, shadow: 0.62, tilt: 1.5, grain: 0.16, tint: 0.10, pin: "red", line: "crimson", light: "tl" },
+        base: { preset: 1, opacity: 0.46, blur: 20, shadow: 0.62, tilt: FIXED_TILT, grain: 0.16, tint: FIXED_TINT, pin: "red", line: "crimson", light: "tl" },
     },
     2: {
         name: "现场",
         note: "透黑 · 背后看不见 · 纸最沉",
-        base: { preset: 2, opacity: 0.93, blur: 2, shadow: 0.7, tilt: 1.2, grain: 0.28, tint: 0.08, pin: "red", line: "crimson", light: "tl" },
+        base: { preset: 2, opacity: 0.93, blur: 2, shadow: 0.7, tilt: FIXED_TILT, grain: 0.28, tint: FIXED_TINT, pin: "red", line: "crimson", light: "tl" },
     },
 };
 
@@ -53,7 +57,8 @@ export function loadDesign(): BoardDesign {
         const parsed = JSON.parse(raw) as Partial<BoardDesign>;
         // 旧数据里存过 3 / 4 款（已砍掉）：不报错，归回透明款
         const preset: BoardPresetId = parsed.preset === 2 ? 2 : 1;
-        return { ...DEFAULT_DESIGN, ...parsed, preset };
+        // 黄度 / 倾斜已固定：旧本地数据里存过的值不认，一律归到固定值
+        return { ...DEFAULT_DESIGN, ...parsed, preset, tilt: FIXED_TILT, tint: FIXED_TINT };
     } catch {
         return DEFAULT_DESIGN;
     }
