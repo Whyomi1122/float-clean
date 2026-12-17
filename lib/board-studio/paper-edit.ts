@@ -12,6 +12,7 @@ import type { PaperDoc } from "@/lib/paper-studio/types";
 const HANDOFF_KEY = "board-studio:paper-handoff:v1";
 const OVERRIDE_KEY = "board-studio:paper-overrides:v1";
 const UNSEALED_KEY = "board-studio:unsealed:v1";
+const BOARD_STATE_KEY = "board-studio:board-state:v1";
 
 export interface PaperHandoff {
     caseId: string;
@@ -98,4 +99,60 @@ export function markUnsealed(key: string): void {
     const all = readUnsealed();
     if (all.includes(key)) return;
     writeJson(UNSEALED_KEY, [...all, key]);
+}
+
+// ── 板面整体持久化（2026-12-17）：卡片位置/槽位/固定、便利贴、线、共识、收起的线 ──
+// 旧数据无此键照常读（按默认布局起）。只存“板上的东西”，不存菜单/阅读层等临时 UI。
+export interface BoardLineState {
+    id: string;
+    kind: string;
+    members: string[];
+}
+export interface BoardStickyState {
+    id: string;
+    author: CaseIdentity | "you";
+    text: string;
+    x: number;
+    y: number;
+    star?: boolean;
+}
+export interface BoardCardState {
+    key: string;
+    evidenceId: string;
+    title: string;
+    owner: CaseIdentity;
+    slot: "intake" | "reading" | "conclusion";
+    x: number;
+    y: number;
+    pinned?: boolean;
+}
+export interface BoardState {
+    cards: BoardCardState[];
+    stickies: BoardStickyState[];
+    lines: BoardLineState[];
+    merged: Record<string, boolean>;
+    consPos: Record<string, { x: number; y: number }>;
+    takenLines: BoardLineState[];
+}
+
+export function readBoardState(): BoardState | null {
+    const raw = readJson<Partial<BoardState>>(BOARD_STATE_KEY);
+    if (!raw || typeof raw !== "object") return null;
+    if (!Array.isArray(raw.cards) || !raw.cards.length) return null;
+    const cleanCards = raw.cards.filter(
+        (c): c is BoardCardState => !!c && typeof c.key === "string" && typeof c.x === "number" && typeof c.y === "number",
+    );
+    if (!cleanCards.length) return null;
+    return {
+        cards: cleanCards,
+        stickies: Array.isArray(raw.stickies) ? raw.stickies.filter((s) => s && typeof s.id === "string") : [],
+        lines: Array.isArray(raw.lines) ? raw.lines.filter((l) => l && typeof l.id === "string") : [],
+        merged: raw.merged && typeof raw.merged === "object" ? raw.merged : {},
+        consPos: raw.consPos && typeof raw.consPos === "object" ? raw.consPos : {},
+        takenLines: Array.isArray(raw.takenLines) ? raw.takenLines.filter((l) => l && typeof l.id === "string") : [],
+    };
+}
+
+export function writeBoardState(state: BoardState): void {
+    writeJson(BOARD_STATE_KEY, state);
 }

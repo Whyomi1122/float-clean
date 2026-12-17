@@ -8,10 +8,10 @@ import "@/components/paper-studio/paper-studio.css";
 import { createPaperDoc } from "@/lib/paper-studio/presets";
 import type { PaperDoc } from "@/lib/paper-studio/types";
 import { CASES } from "@/lib/case-engine/cases";
-import { boardColor, boardInk, lineColor, paperColor, pinColor, SCENE_SRC, type BoardDesign } from "@/lib/board-design";
+import { boardColor, boardInk, FINGERPRINT_SRC, lineColor, paperColor, pinColor, SCENE_SRC, type BoardDesign } from "@/lib/board-design";
 import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
-import { markUnsealed, overrideKey, readOverrides, readUnsealed, writeHandoff, type PaperOverrides } from "@/lib/board-studio/paper-edit";
+import { markUnsealed, overrideKey, readBoardState, readOverrides, readUnsealed, writeBoardState, writeHandoff, type BoardStickyState, type PaperOverrides } from "@/lib/board-studio/paper-edit";
 import { loadCharacters } from "@/lib/character-storage";
 
 /** 板子尺寸 */
@@ -136,12 +136,12 @@ type Menu =
     | { kind: "sticky"; id: string; x: number; y: number }
     | { kind: "board"; x: number; y: number };
 
-/** 整理：只把没被手动摆过的卡放回默认位置；手动摆过的（pinned）不动，槽位 / 拆封状态也不动 */
+/** 整理：把板上所有卡（含手动拖过的）放回默认槽位排列，并清掉 pinned；不动 slot（拆封状态） */
 function organizeCards(prev: StageCard[]): StageCard[] {
     const base = buildCards();
     const pos: Record<string, { x: number; y: number }> = {};
     for (const c of base) pos[c.key] = { x: c.x, y: c.y };
-    return prev.map((c) => (c.pinned || !pos[c.key] ? c : { ...c, x: pos[c.key].x, y: pos[c.key].y }));
+    return prev.map((c) => (pos[c.key] ? { ...c, x: pos[c.key].x, y: pos[c.key].y, pinned: false } : c));
 }
 
 /** 纸的歪向：同样 2.2° 幅度，按卡片序号左右交错，不要一张板全往一边倒 */
@@ -152,11 +152,31 @@ function tiltOf(index: number, tilt: number): number {
 export function BoardStage(props: { design: BoardDesign }) {
     const { design } = props;
     const [cards, setCards] = useState<StageCard[]>(buildCards);
-    /** 挂载后恢复拆封状态（放 effect 里，避免 SSR 与首次渲染不一致） */
+    /** 挂载后恢复：先读整体板面（卡位置/槽位/线/便利贴/共识），无数据时再退回旧的拆封表 */
+    const restoredRef = useRef(false);
     useEffect(() => {
-        const done = readUnsealed();
-        if (!done.length) return;
-        setCards((prev) => prev.map((c) => (done.includes(c.key) ? { ...c, slot: "reading" as Slot } : c)));
+        const saved = readBoardState();
+        if (saved) {
+            // 只恢复当前仍存在的卡（按 key 对齐，防止老数据/卡表变更后失配）
+            const byKey = new Map(saved.cards.map((c) => [c.key, c]));
+            setCards((prev) =>
+                prev.map((c) => {
+                    const hit = byKey.get(c.key);
+                    return hit ? { ...c, x: hit.x, y: hit.y, slot: hit.slot, pinned: !!hit.pinned } : c;
+                }),
+            );
+            if (saved.stickies.length) setStickies(saved.stickies as BoardStickyState[]);
+            else setStickies([]);
+            setLines(saved.lines as BoardLine[]);
+            setMerged(saved.merged);
+            setConsPos(saved.consPos);
+            setTakenLines(saved.takenLines as BoardLine[]);
+        } else {
+            const done = readUnsealed();
+            if (done.length) setCards((prev) => prev.map((c) => (done.includes(c.key) ? { ...c, slot: "reading" as Slot } : c)));
+        }
+        // 恢复完成后再开口，写回 effect 才不会用默认值盖掉存档
+        restoredRef.current = true;
     }, []);
     const [lines, setLines] = useState<BoardLine[]>(INITIAL_LINES);
     const [merged, setMerged] = useState<Record<string, boolean>>({});
@@ -213,6 +233,28 @@ export function BoardStage(props: { design: BoardDesign }) {
     /** 角色头像：按名字去角色库找，找不到就退成首字色块 */
     const [avatars, setAvatars] = useState<Record<string, string>>({});
 
+    /** 同一份「板面状态」整块写回本地（位置、槽位、线、便利贴、共识）。恢复完成前不写，避免把默认值写掉旧数据 */
+    const firstWriteRef = useRef(true);
+    useEffect(() => {
+        if (!restoredRef.current) return;
+        // 首次 render 的 effect 还用着恢复前的初始值，跳过它；之后任何改动才写
+        if (firstWriteRef.current) {
+            firstWriteRef.current = false;
+            return;
+        }
+        const id = window.setTimeout(() => {
+            writeBoardState({
+                cards,
+                stickies: stickies as BoardStickyState[],
+                lines: lines.map((l) => ({ id: l.id, kind: l.kind, members: l.members })),
+                merged,
+                consPos,
+                takenLines: takenLines.map((l) => ({ id: l.id, kind: l.kind, members: l.members })),
+            });
+        }, 120);
+        return () => window.clearTimeout(id);
+    }, [cards, stickies, lines, merged, consPos, takenLines]);
+
     /** 头像只取一次：角色库改动不会在这里实时跟，重开板面就新了 */
     useEffect(() => {
         const chars = loadCharacters();
@@ -263,7 +305,7 @@ export function BoardStage(props: { design: BoardDesign }) {
         return next;
     };
 
-    /** 注释栏渲染完、纸滚过、窗口变过之后，重新量一遍虚线 */
+    /** 注注释栏渲染完、纸滚过、窗口变过之后，重新量一遍虚线 */
     useEffect(() => {
         if (!consReader) return;
         const run = () => setNoteLinks(measureLinks());
@@ -277,6 +319,25 @@ export function BoardStage(props: { design: BoardDesign }) {
             window.removeEventListener("resize", run);
         };
     }, [consReader, mergedEdits, avatars]);
+
+    /** 选区变化兜底：双击选词 / 跨节点拖选时 mouseup 可能没落在纸上，这里补一次读选区并把工具条亮出来 */
+    useEffect(() => {
+        if (!consReader) return;
+        const ev = EV_BY_ID[consReader];
+        if (!ev?.mergedPaper) return;
+        const onSel = () => {
+            const sel = window.getSelection();
+            if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+            const pick = readSelection(mergedPaperRef.current, mergedEdits[consReader] ?? ev.mergedPaper);
+            if (pick) {
+                setBlockPick(pick);
+                setAssignOpen(false);
+                setComposeOpen(false);
+            }
+        };
+        document.addEventListener("selectionchange", onSel);
+        return () => document.removeEventListener("selectionchange", onSel);
+    }, [consReader, mergedEdits]);
 
     /** 制版台在另一个标签页存回后，这边不刷新也要跟着变 */
     useEffect(() => {
@@ -329,7 +390,10 @@ export function BoardStage(props: { design: BoardDesign }) {
             if (!d) return;
             const dx = (e.clientX - d.sx) / scale;
             const dy = (e.clientY - d.sy) / scale;
-            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) d.moved = true;
+            // 只有真的动过（超过阈值）才算手动摆过；点一下卡时的微小抖动不能把它打成 pinned，
+            // 否则「整理」会以为每张卡都是手动摆的、一点不动
+            if (!d.moved && Math.abs(dx) <= 3 && Math.abs(dy) <= 3) return;
+            d.moved = true;
             setCards((prev) =>
                 prev.map((c) => {
                     if (c.key !== d.key) return c;
@@ -572,7 +636,7 @@ export function BoardStage(props: { design: BoardDesign }) {
     const readSelection = (
         root: HTMLElement | null,
         doc: PaperDoc | undefined,
-        at: { x: number; y: number },
+        at?: { x: number; y: number },
     ) => {
         if (!root || !doc) return null;
         const sel = window.getSelection();
@@ -600,7 +664,14 @@ export function BoardStage(props: { design: BoardDesign }) {
         const end = start + range.toString().length;
         startRange.detach?.();
         if (end <= start) return null;
-        return { index, start: Math.min(start, text.length), end: Math.min(end, text.length), point: at };
+        /** 没给鼠标点（selectionchange 兜底时）：用选区自己尾巴的位置当工具条落点 */
+        let point = at;
+        if (!point) {
+            const r = range.getBoundingClientRect();
+            const box = mergeViewRef.current?.getBoundingClientRect();
+            point = box ? { x: r.right - box.left, y: r.bottom - box.top } : { x: 0, y: 0 };
+        }
+        return { index, start: Math.min(start, text.length), end: Math.min(end, text.length), point };
     };
 
     return (
@@ -645,6 +716,14 @@ export function BoardStage(props: { design: BoardDesign }) {
                     <div className="bst-tint" style={{ background: bg }} />
                     <div className={`bs-light ${design.light}`} />
                     <div className="bs-grain" style={{ opacity: design.grain }} />
+                    {/* 指印素材：默认贴在右下角的半透明水印（mix-blend screen 让暗底融进板里） */}
+                    {design.fingerprint !== false ? (
+                        <div
+                            className="bst-fingerprint"
+                            aria-hidden="true"
+                            style={{ backgroundImage: `url(${FINGERPRINT_SRC})` }}
+                        />
+                    ) : null}
 
                     {(["wolinyu", "pi", "kim"] as CaseIdentity[]).map((who) => (
                         <div key={who} className="bst-colhead" style={{ left: COL_X[who] }}>
@@ -919,10 +998,11 @@ export function BoardStage(props: { design: BoardDesign }) {
                     })}
 
                     {menu && (
-                        <div className="bst-menu" style={{ left: menu.x, top: menu.y }}>
+                        <div className={`bst-menu${menu.kind === "board" ? " bst-menu-board" : ""}`} style={{ left: menu.x, top: menu.y }}>
                             {menu.kind === "board" && (
                                 <>
                                     <b>板面</b>
+                                    <span className="bst-menu-board-sub">空白处右键 · 整理会全部归位</span>
                                     <div className="bst-menu-row">
                                         <button type="button" onClick={addSticky}>
                                             贴便利贴
