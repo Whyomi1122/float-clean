@@ -156,6 +156,12 @@ export type ApiConfig = {
      * 调用时仍只用 defaultModel，其余是备选：换默认时不用重新拉列表。
      */
     models?: string[];
+    /**
+     * 走流式输出的模型名单（2026-12-18 用户定稿：流不流式按「模型」分，不按 App 分）。
+     * 只有列在这里的模型（按模型名精确匹配 defaultModel）才打开流式；没列的一律整段返回。
+     * 只影响正文生成的传输方式；后台小任务（记忆总结/归档/向量等）不吃这份名单。
+     */
+    streamModels?: string[];
     enableNativeTools?: boolean;
     enableImageRecognition: boolean;
     enableImageGeneration: boolean;

@@ -3,7 +3,8 @@ import type { Character } from "./character-types";
 import type { ChatMessage } from "./chat-storage";
 import { buildCalendarScheduleMarker } from "./calendar-storage";
 import { getWeekStartIso } from "./calendar-utils";
-import { ChatEngineError, sendLLMRequestPreferStream } from "./chat-engine";
+import { ChatEngineError, sendLLMRequest, sendLLMRequestPreferStream } from "./chat-engine";
+import { isModelStreamingEnabled } from "./api-helpers";
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { MacroEngine, postProcessTrim } from "./macro-engine";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
@@ -181,8 +182,9 @@ export async function generateBlackMarketSceneReply(sessionId: string, userText:
 
   const { messages, configs } = await buildScenePromptMessages(withUser, owned.templateSnapshot);
   const userName = withUser.userName || resolveUserIdentity(withUser.characterId, BLACK_MARKET_BINDING_APP_ID)?.name || "用户";
-  // 优先流式：长生成在 iOS Safari 上非流式约 60 秒无数据就会断开（见 sendLLMRequestPreferStream）
-  const reply = await sendLLMRequestPreferStream(configs.apiConfig, configs.preset, messages, configs.regexes, {
+  // 模型级流式（2026-12-18）：当前模型在 API 设置里勾了「流式」才走优先流式，否则整段返回。
+  const generate = isModelStreamingEnabled(configs.apiConfig) ? sendLLMRequestPreferStream : sendLLMRequest;
+  const reply = await generate(configs.apiConfig, configs.preset, messages, configs.regexes, {
     characterName: withUser.characterName,
     userName,
   }, {

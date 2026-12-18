@@ -69,7 +69,8 @@ import { CaseAppDrawer } from "@/components/case-app/case-app-drawer";
 import { buildCasePromptBlock } from "@/lib/case-engine/inject";
 import { deliverToChat, describePendingSessions, getPendingSessions, discardDeliverySession, loadSessionTranscript, getDeliveredTurnIds, sanitizeChatLine } from "@/lib/ensemble-delivery";
 import type { ApiConfig } from "@/lib/settings-types";
-import { simpleLLMCall } from "@/lib/api-helpers";
+import { simpleLLMCall, isModelStreamingEnabled } from "@/lib/api-helpers";
+import { simpleLLMCallPreferStream } from "@/lib/simple-llm-stream";
 import {
   resolveVoiceConfig,
   hasExplicitVoiceBinding,
@@ -2889,7 +2890,10 @@ ${lastSpeakerNote}
         setLastModel(apiConfig.defaultModel || apiConfig.name || "未知模型");
       }
 
-      const result = await simpleLLMCall(apiConfig, messagesPayload, {
+      // 模型级流式（2026-12-18）：此模型在 API 设置里勾了「流式」就走流式，否则整段返回。
+      // 流式只是传输方式：simpleLLMCallPreferStream 仍会收齐全文再返回，解析逻辑不变。
+      const callLLM = isModelStreamingEnabled(apiConfig) ? simpleLLMCallPreferStream : simpleLLMCall;
+      const result = await callLLM(apiConfig, messagesPayload, {
         temperature: 0.9,
         max_tokens: effectiveMaxTokens,
         // 严格模式：拒绝 api-helpers 里 8192 的 Anthropic 兜底，

@@ -10,7 +10,8 @@ import {
 } from "./settings-storage";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
-import { previewMessagesForApi, sendLLMRequestPreferStream, ChatEngineError } from "./chat-engine";
+import { previewMessagesForApi, sendLLMRequest, sendLLMRequestPreferStream, ChatEngineError } from "./chat-engine";
+import { isModelStreamingEnabled } from "./api-helpers";
 import { loadMemoryConfig } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt } from "./memory-service";
 import { formatCoreMemories } from "./memory-injector";
@@ -152,8 +153,9 @@ export async function generateStoryCompletion(
   const userIdentity = resolveUserIdentity(characterId, "story");
   const macroEngine = new MacroEngine(character.name, userIdentity?.name ?? "用户");
 
-  // 剧情一次生成很长：优先流式，避免 iOS Safari 约 60 秒无数据就断开（见 sendLLMRequestPreferStream）
-  const rawOutput = await sendLLMRequestPreferStream(apiConfig, preset, llmMessages, regexes, {
+  // 模型级流式（2026-12-18）：当前模型在 API 设置里勾了「流式」才走优先流式，否则整段返回。
+  const generate = isModelStreamingEnabled(apiConfig) ? sendLLMRequestPreferStream : sendLLMRequest;
+  const rawOutput = await generate(apiConfig, preset, llmMessages, regexes, {
     characterName: character.name,
   }, { skipOutputRegex: true, includeReasoning: true, appId: "story", appTags: ["story"], signal: options?.signal });
 

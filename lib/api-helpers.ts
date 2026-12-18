@@ -101,6 +101,23 @@ export type SimpleLLMRequest = {
 };
 
 /**
+ * 模型级流式开关（2026-12-18）：流不流式跟「模型」走，不跟 App 走。
+ * 只有列在该配置 streamModels 名单里的模型（按模型名精确匹配）才返回 true；
+ * 没配名单、名单为空、或模型不在名单里，一律 false —— 保持原有的整段返回行为。
+ * 调用方传 config.defaultModel 即可（slot/剧本级覆盖都已经写进 defaultModel）。
+ */
+export function isModelStreamingEnabled(
+    config: Pick<ApiConfig, "streamModels"> & { defaultModel?: string } | null | undefined,
+    model?: string | null,
+): boolean {
+    if (!config) return false;
+    const name = (model ?? config.defaultModel ?? "").trim();
+    if (!name) return false;
+    const list = config.streamModels;
+    return Array.isArray(list) && list.includes(name);
+}
+
+/**
  * simpleLLMCall 的请求构造（地址 / 头 / 请求体），非流式与流式共用，保证两条路径发出的内容一致。
  * stream=true 时只额外打开各家的流式开关。地址或密钥无效返回 null。
  */

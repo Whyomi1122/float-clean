@@ -23,7 +23,6 @@ import {
     normalizeVisionImagePromptLimit,
     createResponseBatchId,
     createToolExecutionId,
-    isSessionStreamingEnabled,
     isVoiceEmotionEnabled,
 } from "./chat-storage";
 import { CHAT_EMOTION_INSTRUCTION } from "./emotion";
@@ -65,7 +64,7 @@ import {
     type LlmToolDefinition,
 } from "./llm-provider-adapter";
 import { setDebugPromptSnapshot, type DebugPromptSnapshot } from "./debug-store";
-import { extractFinishReason } from "./api-helpers";
+import { extractFinishReason, isModelStreamingEnabled } from "./api-helpers";
 import { fetchLlmPayload } from "./llm-http";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt, retrieveArchivesForPrompt } from "./memory-service";
@@ -2184,7 +2183,8 @@ export async function generateOfflineChatCompletion(
         onReasoning: (t: string) => { reasoning = t; },
     };
     let rawOutput: string;
-    if (isSessionStreamingEnabled(session, false) && options?.onStreamDelta) {
+    // 模型级流式（2026-12-18）：流不流式跟模型走，不再看会话里那个从未被写入的 streamOnline 开关
+    if (isModelStreamingEnabled(config) && options?.onStreamDelta) {
         // 线下流式：正文边生成边通过 onStreamDelta 交给 UI 做实时预览；
         // 摘要补提仍走整段请求（输出短，无需流式）。
         const streamResult = await sendLLMStreamRequest(config, preset, llmMessages, regexes, meta, {
@@ -2296,8 +2296,8 @@ async function generateNativeChatCompletion(
     for (let round = 0; round < maxToolRounds; round += 1) {
         let result!: LLMToolRequestResult;
         try {
-            // forceStream：通话页要「边收边播」，不受会话里聊天流式开关限制
-            const streamEnabled = options?.forceStream === true || isSessionStreamingEnabled(session, true);
+            // forceStream：通话页要「边收边播」；否则看当前模型是否在 API 设置的流式名单里
+            const streamEnabled = options?.forceStream === true || isModelStreamingEnabled(config);
             let streamed = false;
             if (streamEnabled) {
                 let streamReasoning = "";
@@ -2764,7 +2764,7 @@ async function generateChatCompletionCore(
     for (let round = 0; round < maxToolRounds; round++) {
         let filteredOutput = "";
         try {
-            const streamEnabled = options?.forceStream === true || isSessionStreamingEnabled(session, true);
+            const streamEnabled = options?.forceStream === true || isModelStreamingEnabled(config);
             let streamed = false;
             if (streamEnabled) {
                 // 流式分支：与 sendLLMRequest 走同一套请求构造/日志/正则，仅把「整段等待」换成
@@ -3004,7 +3004,7 @@ async function generateChatCompletionCore(
             if (round === maxToolRounds - 1) {
                 try {
                     let finalOutput: string;
-                    if (isSessionStreamingEnabled(session, true)) {
+                    if (isModelStreamingEnabled(config)) {
                         let streamReasoning = "";
                         const streamFinal = await sendLLMStreamRequest(config, preset, llmMessages, regexes, meta, {
                             appId: options?.appId ?? "chat",

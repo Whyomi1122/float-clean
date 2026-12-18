@@ -153,6 +153,8 @@ export function ApiSettings() {
                     ...c,
                     models,
                     defaultModel: c.defaultModel || models[0] || "",
+                    // 合并时流式名单取并集：两张卡各自的流式模型都保留
+                    streamModels: Array.from(new Set([...(c.streamModels ?? []), ...(absorb.streamModels ?? [])])),
                     enableImageRecognition: c.enableImageRecognition || absorb.enableImageRecognition,
                     enableImageGeneration: c.enableImageGeneration || absorb.enableImageGeneration,
                 }
@@ -176,7 +178,18 @@ export function ApiSettings() {
         const list = selectedModelsOf(config);
         const selected = list.includes(model);
         const nextList = selected ? list.filter(item => item !== model) : [...list, model];
-        updateConfig(config.id, { models: nextList, defaultModel: nextList[0] ?? "" });
+        // 移除模型时顺手把它从流式名单里拿掉，避免名单残留已不在的模型名
+        const nextStreamModels = selected
+            ? (config.streamModels ?? []).filter(name => name !== model)
+            : config.streamModels;
+        updateConfig(config.id, { models: nextList, defaultModel: nextList[0] ?? "", streamModels: nextStreamModels });
+    };
+
+    /** 模型级流式开关（2026-12-18）：点一下把模型名记进/移出 streamModels 名单 */
+    const toggleModelStreaming = (config: ApiConfig, model: string) => {
+        const list = config.streamModels ?? [];
+        const next = list.includes(model) ? list.filter(name => name !== model) : [...list, model];
+        updateConfig(config.id, { streamModels: next });
     };
 
     const removeConfig = (id: string) => {
@@ -557,6 +570,16 @@ export function ApiSettings() {
                                                                     onClick={() => setPrimaryModel(config, model)}
                                                                 >
                                                                     {model}
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => toggleModelStreaming(config, model)}
+                                                                    className="api-pill-btn"
+                                                                    data-state={(config.streamModels ?? []).includes(model) ? "ok" : "idle"}
+                                                                    title={model + " 流式输出：点亮则此模型走流式，否则整段返回"}
+                                                                    aria-pressed={(config.streamModels ?? []).includes(model)}
+                                                                >
+                                                                    {(config.streamModels ?? []).includes(model) ? "流式 开" : "流式 关"}
                                                                 </button>
                                                                 <button
                                                                     type="button"
