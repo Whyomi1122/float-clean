@@ -126,6 +126,14 @@ export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
 
 const FICTION_NOTE = "本文件为虚构创作素材，不指向任何真实机构与人物。";
 
+/** 纸上盖指印用的素材（public 下：从手帐指印拼贴里取出的一枚，透明底） */
+export const PAPER_FINGERPRINT_SRC = "/paper-fingerprint.png";
+
+/** 签名栏里写这些字（且没标字体）就当成指印：盖图不排字 */
+export function isFingerprintSign(sign: { v: string; style?: "hand" | "ink" | "print" }): boolean {
+    return sign.style === "print" || /^[（(]?指印[）)]?$/.test(sign.v.trim());
+}
+
 /** 每种纸的默认骨架（中文主导、韩文辅助） */
 function buildPaperDoc(kind: PaperKind): PaperDoc {
     const orgId = PAPER_KIND_ORG[kind];

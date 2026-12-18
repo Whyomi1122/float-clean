@@ -616,6 +616,24 @@
     color: #cfd8e4;
 }
 
+/* 指印：签名栏里直接盖指纹图（透明底暗红墨），略微压扁、不打字 */
+.ps-sign-print {
+    display: block;
+    width: 74px;
+    height: 58px;
+    object-fit: contain;
+    opacity: 0.86;
+    mix-blend-mode: multiply;
+    transform: rotate(-2deg);
+    transform-origin: left bottom;
+    margin-bottom: -2px;
+}
+
+.ps-tone-dark .ps-sign-print {
+    mix-blend-mode: screen;
+    opacity: 0.72;
+}
+
 /* ── 手写笔迹：按角色分的四款韩文手写体 ──
    子集化过（常用韩文音节 + 拉丁 + 标点），只有真的渲染到署名才会下载。
    纯展示用，不进提示词、不影响剧情。 */
@@ -1003,6 +1021,12 @@
 .studio-mini.wide {
     width: auto;
     padding: 0 8px;
+}
+
+.studio-mini.wide.on {
+    color: #fff;
+    background: #5b8fb9;
+    border-color: #5b8fb9;
 }
 
 .studio-line.two {

@@ -9,8 +9,8 @@ export type LineId = "crimson" | "white" | "yellow";
 
 /** 透明款背后的房间照片（public 下：暗室 + 吊灯 + 桌面） */
 export const SCENE_SRC = "/board-scene.jpg";
-/** 指印素材（public 下：手帐探案线索指纹拼贴图，作板面角落水印） */
-export const FINGERPRINT_SRC = "/board-fingerprint.jpg";
+/** 纸上的指印素材（public 下：从用户的手帐指印拼贴里取出的一枚，透明底、暗红墨） */
+export const PAPER_FINGERPRINT_SRC = "/paper-fingerprint.png";
 
 export interface BoardDesign {
     preset: BoardPresetId;
@@ -26,8 +26,6 @@ export interface BoardDesign {
     grain: number;
     /** 纸的黄度：固定暖白（2026-12-15 用户定，不再给滑块） */
     tint: number;
-    /** 是否显示指印装饰素材（默认开） */
-    fingerprint?: boolean;
     pin: PinId;
     line: LineId;
     light: "tl" | "tr";

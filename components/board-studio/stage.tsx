@@ -8,10 +8,10 @@ import "@/components/paper-studio/paper-studio.css";
 import { createPaperDoc } from "@/lib/paper-studio/presets";
 import type { PaperDoc } from "@/lib/paper-studio/types";
 import { CASES } from "@/lib/case-engine/cases";
-import { boardColor, boardInk, FINGERPRINT_SRC, lineColor, paperColor, pinColor, SCENE_SRC, type BoardDesign } from "@/lib/board-design";
+import { boardColor, boardInk, lineColor, paperColor, pinColor, SCENE_SRC, type BoardDesign } from "@/lib/board-design";
 import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
-import { markUnsealed, overrideKey, readBoardState, readOverrides, readUnsealed, writeBoardState, writeHandoff, type BoardStickyState, type PaperOverrides } from "@/lib/board-studio/paper-edit";
+import { applyPaperEdits, markUnsealed, overrideKey, readBoardState, readOverrides, readPaperEdits, readUnsealed, writeBoardState, writeHandoff, writePaperEdits, type BoardStickyState, type PaperDocEdit, type PaperEdits, type PaperOverrides } from "@/lib/board-studio/paper-edit";
 import { loadCharacters } from "@/lib/character-storage";
 
 /** 板子尺寸 */
@@ -149,6 +149,41 @@ function tiltOf(index: number, tilt: number): number {
     return index % 2 === 0 ? tilt : -tilt;
 }
 
+/** 图片类不能划选（图片没有文字）：除这两类外都是文字类纸 */
+function isTextKind(kind: string): boolean {
+    return kind !== "cctv_frame" && kind !== "photo";
+}
+
+/** 把某次改动合进「按段存」的编辑记录：只存与底稿不同的字段，全部改回底稿就删掉该段记录 */
+function mergeBlockEdit(
+    prev: PaperEdits,
+    key: string,
+    base: PaperDoc,
+    cur: PaperDoc,
+    next: PaperDoc,
+    index: number,
+): PaperEdits {
+    const docEdit: PaperDocEdit = { ...(prev[key] ?? {}) };
+    const b = next.blocks[index];
+    const orig = base.blocks[index];
+    const curB = cur.blocks[index];
+    const be = { ...(docEdit[String(index)] ?? {}) };
+    if (b.source !== orig.source) be.source = b.source ?? null;
+    else if (curB.source !== orig.source) be.source = null;
+    else delete be.source;
+    // 如果 spans/notes 底稿自带（比如预置的），就与底稿比；否则跟当前已存的比
+    if (JSON.stringify(b.spans ?? []) !== JSON.stringify(orig.spans ?? [])) be.spans = b.spans ?? [];
+    else delete be.spans;
+    if (JSON.stringify(b.notes ?? []) !== JSON.stringify(orig.notes ?? [])) be.notes = b.notes ?? [];
+    else delete be.notes;
+    if (Object.keys(be).length) docEdit[String(index)] = be;
+    else delete docEdit[String(index)];
+    const out = { ...prev };
+    if (Object.keys(docEdit).length) out[key] = docEdit;
+    else delete out[key];
+    return out;
+}
+
 export function BoardStage(props: { design: BoardDesign }) {
     const { design } = props;
     const [cards, setCards] = useState<StageCard[]>(buildCards);
@@ -178,6 +213,14 @@ export function BoardStage(props: { design: BoardDesign }) {
         // 恢复完成后再开口，写回 effect 才不会用默认值盖掉存档
         restoredRef.current = true;
     }, []);
+
+    /** 挂载后恢复划线与注释（合并件与文字类原件共用一份） */
+    useEffect(() => {
+        const saved = readPaperEdits();
+        if (Object.keys(saved).length) setPaperEdits(saved);
+    }, []);
+
+    /** 划选/注释改动后写回本机（防抖，不打断连续操作）；恢复那一次不写（补在 paperEdits 声明之后） */
     const [lines, setLines] = useState<BoardLine[]>(INITIAL_LINES);
     const [merged, setMerged] = useState<Record<string, boolean>>({});
     /** 便利贴：直接贴在板上，有作者、有坐标，跟纸和线都无关 */
@@ -215,8 +258,38 @@ export function BoardStage(props: { design: BoardDesign }) {
         /** 工具条出现的位置：跟鼠标/手指松手那个点，不跟句子 */
         point: { x: number; y: number };
     } | null>(null);
-    /** 改后的合并件：按材料存一份改过的，没改的就读原案件包 */
-    const [mergedEdits, setMergedEdits] = useState<Record<string, PaperDoc>>({});
+    /** 划选与注释：上面存的是「对哪份纸改了哪几段」（本机长效保存），合并件与文字类原件共用 */
+    /** key：合并件用证据 id，原件用卡片 key（`持有人:证据id`） */
+    const [paperEdits, setPaperEdits] = useState<PaperEdits>({});
+    /** 划选/注释改动后写回本机（防抖，不打断连续操作）；恢复那一次不写 */
+    const editsRestoredRef = useRef(false);
+    useEffect(() => {
+        if (!editsRestoredRef.current) {
+            editsRestoredRef.current = true;
+            return;
+        }
+        const id = window.setTimeout(() => writePaperEdits(paperEdits), 120);
+        return () => window.clearTimeout(id);
+    }, [paperEdits]);
+    /** 当前打开编辑器的纸：合并件或文字类原件；两个浮层不会同时开，共用一套编辑器状态 */
+    const editRootKey: string | null = consReader ? consReader : reader;
+    const editBaseDoc: PaperDoc | undefined = (() => {
+        if (consReader) {
+            const ev = EV_BY_ID[consReader];
+            return ev?.mergedPaper;
+        }
+        if (reader) {
+            // 用 cards.find 而不是 cardByKey（后者声明在后面，这里不能提前引用）
+            const rc = cards.find((c) => c.key === reader);
+            if (!rc) return undefined;
+            const base = paperFor(rc.evidenceId, rc.owner, overrides);
+            if (!base || !isTextKind(base.kind) || !base.blocks.length) return undefined;
+            return base;
+        }
+        return undefined;
+    })();
+    /** 底稿叠上已存的划线/注释后的纸：渲染用这份 */
+    const editDoc: PaperDoc | undefined = editBaseDoc ? applyPaperEdits(editBaseDoc, paperEdits[editRootKey ?? ""]) : undefined;
     /** 选区工具条：归属变更 / 注释输入各自展开 */
     const [assignOpen, setAssignOpen] = useState(false);
     const [composeOpen, setComposeOpen] = useState(false);
@@ -224,7 +297,7 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
     /** 注释输入框 */
     const [noteDraft, setNoteDraft] = useState("");
-    /** 合并件整块（工具条与虚线都挂在这，不会被纸的滚动裁掉） */
+    /** 编辑器容器（工具条与虚线都挂在这）：合并件与原件阅读层共用同一对 ref（两个浮层不会同时开） */
     const mergeViewRef = useRef<HTMLDivElement | null>(null);
     /** 每张注释卡：量位置画虚线用 */
     const noteCardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -305,9 +378,9 @@ export function BoardStage(props: { design: BoardDesign }) {
         return next;
     };
 
-    /** 注注释栏渲染完、纸滚过、窗口变过之后，重新量一遍虚线 */
+    /** 注释栏渲染完、纸滚过、窗口变过之后，重新量一遍虚线 */
     useEffect(() => {
-        if (!consReader) return;
+        if (!editRootKey) return;
         const run = () => setNoteLinks(measureLinks());
         const id = window.requestAnimationFrame(run);
         const paper = mergedPaperRef.current;
@@ -318,17 +391,15 @@ export function BoardStage(props: { design: BoardDesign }) {
             paper?.removeEventListener("scroll", run);
             window.removeEventListener("resize", run);
         };
-    }, [consReader, mergedEdits, avatars]);
+    }, [editRootKey, paperEdits, avatars]);
 
     /** 选区变化兜底：双击选词 / 跨节点拖选时 mouseup 可能没落在纸上，这里补一次读选区并把工具条亮出来 */
     useEffect(() => {
-        if (!consReader) return;
-        const ev = EV_BY_ID[consReader];
-        if (!ev?.mergedPaper) return;
+        if (!editRootKey) return;
         const onSel = () => {
             const sel = window.getSelection();
             if (!sel || sel.isCollapsed || !sel.rangeCount) return;
-            const pick = readSelection(mergedPaperRef.current, mergedEdits[consReader] ?? ev.mergedPaper);
+            const pick = readSelection(mergedPaperRef.current, editDoc);
             if (pick) {
                 setBlockPick(pick);
                 setAssignOpen(false);
@@ -337,7 +408,7 @@ export function BoardStage(props: { design: BoardDesign }) {
         };
         document.addEventListener("selectionchange", onSel);
         return () => document.removeEventListener("selectionchange", onSel);
-    }, [consReader, mergedEdits]);
+    }, [editRootKey, editDoc]);
 
     /** 制版台在另一个标签页存回后，这边不刷新也要跟着变 */
     useEffect(() => {
@@ -365,7 +436,6 @@ export function BoardStage(props: { design: BoardDesign }) {
     const lastMoved = useRef(false);
     /** 合并件那张纸的容器：划选区时要在这个范围里量字位置 */
     const mergedPaperRef = useRef<HTMLDivElement | null>(null);
-
     /** 屏幕坐标 → 板面坐标（板子被 scale 缩过，得除回去） */
     const toBoard = (clientX: number, clientY: number) => {
         const r = canvasRef.current?.getBoundingClientRect();
@@ -516,6 +586,8 @@ export function BoardStage(props: { design: BoardDesign }) {
             return;
         }
         setUnsealPrompt(null);
+        /** 换了一张纸：上一张残留的选区工具条不要带过来 */
+        setBlockPick(null);
         setReader(key);
     };
 
@@ -591,44 +663,49 @@ export function BoardStage(props: { design: BoardDesign }) {
         setMenu(null);
     };
 
-    /** 合并件里给划中的一段字标来源（只上色这几个字，不动整段） */
-    const setSpanSource = (ev: string, pick: { index: number; start: number; end: number }, source: string | null) => {
-        const base = mergedEdits[ev] ?? EV_BY_ID[ev]?.mergedPaper;
-        if (!base) return;
-        const blocks = base.blocks.map((b, i) => {
-            if (i !== pick.index) return b;
-            const spans = [...(b.spans ?? [])];
-            /** 新标记追加在后面：重叠时后面的盖前面的，和渲染规则一致 */
-            spans.push({ start: pick.start, end: pick.end, source: source ?? undefined });
-            const next = { ...b, spans };
-            /** 整段本来就同色、又被划满整段：直接改整段，省得堆一层重叠 */
-            if (pick.start === 0 && pick.end === b.text.length && !b.spans?.length) {
-                return { ...b, source: source ?? undefined };
-            }
-            return next;
+    /** 给划中的一段字标来源（只上色这几个字，不动整段）；合并件与文字类原件共用 */
+    const setSpanSource = (pick: { index: number; start: number; end: number }, source: string | null) => {
+        const key = editRootKey;
+        const base = editBaseDoc;
+        const cur = editDoc;
+        if (!key || !base || !cur) return;
+        setPaperEdits((prev) => {
+            const next: PaperDoc = {
+                ...cur,
+                blocks: cur.blocks.map((b, i) => {
+                    if (i !== pick.index) return b;
+                    /** 整段本来就同色、又被划满整段：直接改整段，省得堆一层重叠 */
+                    if (pick.start === 0 && pick.end === b.text.length && !b.spans?.length) {
+                        return { ...b, source: source ?? undefined };
+                    }
+                    const spans = [...(b.spans ?? [])];
+                    /** 新标记追加在后面：重叠时后面的盖前面的，和渲染规则一致 */
+                    spans.push({ start: pick.start, end: pick.end, source: source ?? undefined });
+                    return { ...b, spans };
+                }),
+            };
+            return mergeBlockEdit(prev, key, base, cur, next, pick.index);
         });
-        setMergedEdits((prev) => ({ ...prev, [ev]: { ...base, blocks } }));
     };
 
     /** 给划中的一段字写一条便条（挂在字尾的上标上）；返回新便条的 id */
-    const addSpanNote = (ev: string, pick: { index: number; start: number; end: number }, text: string) => {
+    const addSpanNote = (pick: { index: number; start: number; end: number }, text: string) => {
         const body = text.trim();
-        if (!body) return null;
-        const base = mergedEdits[ev] ?? EV_BY_ID[ev]?.mergedPaper;
-        if (!base) return null;
+        const key = editRootKey;
+        const base = editBaseDoc;
+        const cur = editDoc;
+        if (!body || !key || !base || !cur) return null;
         const noteId = `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
-        const blocks = base.blocks.map((b, i) => {
-            if (i !== pick.index) return b;
-            const notes = [...(b.notes ?? []), {
-                id: noteId,
-                start: pick.start,
-                end: pick.end,
-                text: body,
-                author: "我",
-            }];
-            return { ...b, notes };
+        setPaperEdits((prev) => {
+            const next: PaperDoc = {
+                ...cur,
+                blocks: cur.blocks.map((b, i) => {
+                    if (i !== pick.index) return b;
+                    return { ...b, notes: [...(b.notes ?? []), { id: noteId, start: pick.start, end: pick.end, text: body, author: "我" }] };
+                }),
+            };
+            return mergeBlockEdit(prev, key, base, cur, next, pick.index);
         });
-        setMergedEdits((prev) => ({ ...prev, [ev]: { ...base, blocks } }));
         return noteId;
     };
 
@@ -674,6 +751,231 @@ export function BoardStage(props: { design: BoardDesign }) {
         return { index, start: Math.min(start, text.length), end: Math.min(end, text.length), point };
     };
 
+    /** 划选编辑器：合并件与文字类原件共用（纸 + 右栏注释 + 虚线 + 三键工具条） */
+    const renderPaperEditor = (doc: PaperDoc) => {
+        const onUp = (clientX: number, clientY: number) => {
+            const box = mergeViewRef.current?.getBoundingClientRect();
+            if (!box) return;
+            const pick = readSelection(mergedPaperRef.current, doc, { x: clientX - box.left, y: clientY - box.top });
+            /* 没选中就清掉：不留旧工具条 */
+            setBlockPick(pick);
+            setAssignOpen(false);
+            setComposeOpen(false);
+        };
+        const notes = doc.blocks.flatMap((b) => (b.notes ?? []).map((n) => ({ n, quote: b.text.slice(n.start, n.end) })));
+        return (
+            <div className="bst-merge-view" ref={mergeViewRef}>
+                <div
+                    className="bst-read-paper bst-merged-editable"
+                    ref={mergedPaperRef}
+                    onMouseUp={(e) => onUp(e.clientX, e.clientY)}
+                    onTouchEnd={(e) => {
+                        /** 手机上手指抬起后选区要等一瞬才定下来；位置取离开的那个手指 */
+                        const t = e.changedTouches[0];
+                        if (!t) return;
+                        window.setTimeout(() => onUp(t.clientX, t.clientY), 30);
+                    }}
+                >
+                    <PaperSheet doc={doc} onNoteClick={(noteId) => setActiveNoteId(noteId)} />
+                </div>
+                {/* 工具条浮在整块上：不放进会滚动的纸里，否则靠纸顶时会被裁掉 */}
+                {blockPick !== null ? (
+                    <div className="bst-pick-layer">
+                        <div
+                            className="bst-src-pick"
+                            style={{
+                                left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 200)),
+                                /* 一律放在松手点下方：系统选区菜单在选区上方弹出，放下面才不叠 */
+                                top: Math.min(
+                                    blockPick.point.y + 24,
+                                    Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 44),
+                                ),
+                            }}
+                        >
+                            <button
+                                type="button"
+                                className="bst-src-pick-xl"
+                                onClick={() => {
+                                    setSpanSource(blockPick, NAMES.wolinyu);
+                                    setBlockPick(null);
+                                    setAssignOpen(false);
+                                    setComposeOpen(false);
+                                    window.getSelection()?.removeAllRanges();
+                                }}
+                            >
+                                划线
+                            </button>
+                            <button
+                                type="button"
+                                className="bst-src-pick-xl"
+                                onClick={() => {
+                                    setNoteDraft("");
+                                    setAssignOpen(false);
+                                    setComposeOpen(true);
+                                }}
+                            >
+                                注释
+                            </button>
+                            <button
+                                type="button"
+                                className={`bst-src-pick-xl${assignOpen ? " on" : ""}`}
+                                onClick={() => {
+                                    setComposeOpen(false);
+                                    setAssignOpen(!assignOpen);
+                                }}
+                            >
+                                归属变更
+                            </button>
+                        </div>
+
+                        {/* 归属变更：这里没有「我」（「我」归划线管） */}
+                        {assignOpen ? (
+                            <div
+                                className="bst-assign-pop"
+                                style={{
+                                    left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 200)),
+                                    /* 跟在工具条下面，同样留在停留处下方 */
+                                    top: Math.min(
+                                        blockPick.point.y + 62,
+                                        Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 44),
+                                    ),
+                                }}
+                            >
+                                {(["pi", "kim"] as CaseIdentity[]).map((who) => (
+                                    <button
+                                        key={who}
+                                        type="button"
+                                        className={`bst-src-pick-btn ${who}`}
+                                        onClick={() => {
+                                            setSpanSource(blockPick, NAMES[who]);
+                                            setBlockPick(null);
+                                            setAssignOpen(false);
+                                            window.getSelection()?.removeAllRanges();
+                                        }}
+                                    >
+                                        {NAMES[who]}
+                                    </button>
+                                ))}
+                                <button
+                                    type="button"
+                                    className="bst-src-pick-btn none"
+                                    onClick={() => {
+                                        setSpanSource(blockPick, null);
+                                        setBlockPick(null);
+                                        setAssignOpen(false);
+                                        window.getSelection()?.removeAllRanges();
+                                    }}
+                                >
+                                    不标
+                                </button>
+                            </div>
+                        ) : null}
+
+                        {/* 写注释：存下后直接进右边注释栏 */}
+                        {composeOpen ? (
+                            <div
+                                className="bst-note-compose"
+                                style={{
+                                    left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 300)),
+                                    /* 写作框也在下方，不跟系统菜单撞 */
+                                    top: Math.min(
+                                        blockPick.point.y + 62,
+                                        Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 52),
+                                    ),
+                                }}
+                            >
+                                <input
+                                    className="bst-note-input"
+                                    autoFocus
+                                    maxLength={80}
+                                    placeholder="这条想法：一句话"
+                                    value={noteDraft}
+                                    onChange={(e) => setNoteDraft(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Escape") {
+                                            setComposeOpen(false);
+                                            return;
+                                        }
+                                        if (e.key !== "Enter" || e.shiftKey) return;
+                                        e.preventDefault();
+                                        const id = addSpanNote(blockPick, noteDraft);
+                                        if (id) setActiveNoteId(id);
+                                        setComposeOpen(false);
+                                        setBlockPick(null);
+                                        window.getSelection()?.removeAllRanges();
+                                    }}
+                                />
+                                <button
+                                    type="button"
+                                    disabled={!noteDraft.trim()}
+                                    onClick={() => {
+                                        const id = addSpanNote(blockPick, noteDraft);
+                                        if (id) setActiveNoteId(id);
+                                        setComposeOpen(false);
+                                        setBlockPick(null);
+                                        window.getSelection()?.removeAllRanges();
+                                    }}
+                                >
+                                    存下
+                                </button>
+                                <button
+                                    type="button"
+                                    className="bst-src-pick-cancel"
+                                    onClick={() => setComposeOpen(false)}
+                                >
+                                    取消
+                                </button>
+                            </div>
+                        ) : null}
+                    </div>
+                ) : null}
+                {/* 右侧注释栏：每张卡片带头像和名字，虚线指回正文那句 */}
+                <aside className="bst-note-rail">
+                    <div className="bst-note-rail-head">注释</div>
+                    {notes.length === 0 ? (
+                        <p className="bst-note-rail-empty">划中一句话，点「注释」写一句。</p>
+                    ) : (
+                        notes.map(({ n, quote }) => {
+                            /** 便条作者→显示名：默认是「我」，即岳霖玉 */
+                            const who = n.author && n.author !== "我" ? n.author : FULL_NAME.wolinyu;
+                            const face = avatars[who];
+                            return (
+                                <button
+                                    key={n.id}
+                                    ref={(el) => {
+                                        noteCardRefs.current[n.id] = el;
+                                    }}
+                                    type="button"
+                                    className={`bst-note-card${activeNoteId === n.id ? " on" : ""}`}
+                                    onClick={() => setActiveNoteId(activeNoteId === n.id ? null : n.id)}
+                                >
+                                    <span className="bst-note-card-by">
+                                        {face ? (
+                                            <img className="bst-note-card-face" src={face} alt="" />
+                                        ) : (
+                                            <span className="bst-note-card-face is-blank">
+                                                {who.slice(0, 1)}
+                                            </span>
+                                        )}
+                                        <span className="bst-note-card-name">{who}</span>
+                                    </span>
+                                    <span className="bst-note-card-quote">{quote}</span>
+                                    <span className="bst-note-card-text">{n.text}</span>
+                                </button>
+                            );
+                        })
+                    )}
+                </aside>
+                {/* 卡片→正文的虚线：跟在注释栏后面，不挡点击 */}
+                <svg className="bst-note-links" aria-hidden="true">
+                    {noteLinks.map((l) => (
+                        <line key={l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className="bst-note-link" />
+                    ))}
+                </svg>
+            </div>
+        );
+    };
+
     return (
         <div className="bst-wrap">
             <div className="bst-bar">
@@ -716,14 +1018,6 @@ export function BoardStage(props: { design: BoardDesign }) {
                     <div className="bst-tint" style={{ background: bg }} />
                     <div className={`bs-light ${design.light}`} />
                     <div className="bs-grain" style={{ opacity: design.grain }} />
-                    {/* 指印素材：默认贴在右下角的半透明水印（mix-blend screen 让暗底融进板里） */}
-                    {design.fingerprint !== false ? (
-                        <div
-                            className="bst-fingerprint"
-                            aria-hidden="true"
-                            style={{ backgroundImage: `url(${FINGERPRINT_SRC})` }}
-                        />
-                    ) : null}
 
                     {(["wolinyu", "pi", "kim"] as CaseIdentity[]).map((who) => (
                         <div key={who} className="bst-colhead" style={{ left: COL_X[who] }}>
@@ -1090,12 +1384,15 @@ export function BoardStage(props: { design: BoardDesign }) {
                     if (!rc) return null;
                     const rev = EV_BY_ID[rc.evidenceId];
                     const rp = paperFor(rc.evidenceId, rc.owner, overrides);
+                    /** 文字类原件：打开划选编辑（合并件同款）；图片类保持只读 */
+                    const editable = !!rp && isTextKind(rp.kind) && rp.blocks.length > 0 && !!editDoc;
                     return (
                         <div
                             className="bst-read"
                             onPointerDown={() => {
                                 setReader(null);
                                 setSelCard(null);
+                                setBlockPick(null);
                             }}
                         >
                             <div className="bst-read-sheet" onPointerDown={(e) => e.stopPropagation()}>
@@ -1106,13 +1403,15 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         {group.length > 1 ? ` · 同源 ${group.length} 份` : ""}
                                     </span>
                                 </div>
-                                <div className="bst-read-paper">
-                                    {rp ? (
-                                        <PaperSheet doc={rp} />
-                                    ) : (
-                                        <p className="bst-read-note">这张还没有版面（案件包里没配纸）</p>
-                                    )}
-                                </div>
+                                {editable && editDoc ? renderPaperEditor(editDoc) : (
+                                    <div className="bst-read-paper">
+                                        {rp ? (
+                                            <PaperSheet doc={rp} />
+                                        ) : (
+                                            <p className="bst-read-note">这张还没有版面（案件包里没配纸）</p>
+                                        )}
+                                    </div>
+                                )}
                                 <div className="bst-read-acts">
                                     {group.length > 1 && (
                                         <button type="button" onClick={() => toggleMerge(rc.evidenceId)}>
@@ -1154,6 +1453,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                             className="bst-read"
                             onPointerDown={() => {
                                 setConsReader(null);
+                                setBlockPick(null);
                             }}
                         >
                             <div className="bst-read-sheet" onPointerDown={(e) => e.stopPropagation()}>
@@ -1176,263 +1476,15 @@ export function BoardStage(props: { design: BoardDesign }) {
                                             const rp = paperFor(c.evidenceId, c.owner, overrides);
                                             return (
                                                 <div key={`ms-${c.key}`} className="bst-merge-item">
-                                                    <span className="bst-merge-src">【{NAMES[c.owner]}】</span>
+                                                    {/* 图片类不能合并，所以标的是「谁的那份」（持有人），不是内容来源 */}
+                                                    <span className="bst-merge-src">【{NAMES[c.owner]}】持有</span>
                                                     {rp ? <PaperSheet doc={rp} /> : null}
                                                 </div>
                                             );
                                         })}
                                     </div>
                                 ) : ev?.mergedPaper ? (
-                                    <div className="bst-merge-view" ref={mergeViewRef}>
-                                        <div
-                                            className="bst-read-paper bst-merged-editable"
-                                            ref={mergedPaperRef}
-                                            onMouseUp={(e) => {
-                                                const box = mergeViewRef.current?.getBoundingClientRect();
-                                                if (!box) return;
-                                                const pick = readSelection(
-                                                    mergedPaperRef.current,
-                                                    mergedEdits[consReader] ?? ev.mergedPaper,
-                                                    { x: e.clientX - box.left, y: e.clientY - box.top },
-                                                );
-                                                /* 没选中就清掉：不留旧工具条 */
-                                                setBlockPick(pick);
-                                                setAssignOpen(false);
-                                                setComposeOpen(false);
-                                            }}
-                                            onTouchEnd={(e) => {
-                                                /** 手机上手指抬起后选区要等一瞬才定下来；位置取离开的那个手指 */
-                                                const t = e.changedTouches[0];
-                                                if (!t) return;
-                                                window.setTimeout(() => {
-                                                    const box = mergeViewRef.current?.getBoundingClientRect();
-                                                    if (!box) return;
-                                                    const pick = readSelection(
-                                                        mergedPaperRef.current,
-                                                        mergedEdits[consReader] ?? ev.mergedPaper,
-                                                        { x: t.clientX - box.left, y: t.clientY - box.top },
-                                                    );
-                                                    setBlockPick(pick);
-                                                    setAssignOpen(false);
-                                                    setComposeOpen(false);
-                                                }, 30);
-                                            }}
-                                        >
-                                            <PaperSheet
-                                                doc={mergedEdits[consReader] ?? ev.mergedPaper}
-                                                onNoteClick={(noteId) => setActiveNoteId(noteId)}
-                                            />
-                                        </div>
-                                        {/* 工具条浮在整块上：不放进会滚动的纸里，否则靠纸顶时会被裁掉 */}
-                                        {blockPick !== null ? (
-                                            <div className="bst-pick-layer">
-                                                <div
-                                                    className="bst-src-pick"
-                                                    style={{
-                                                        left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 200)),
-                                                        /* 一律放在松手点下方：系统选区菜单在选区上方弹出，放下面才不叠 */
-                                                        top: Math.min(
-                                                            blockPick.point.y + 24,
-                                                            Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 44),
-                                                        ),
-                                                    }}
-                                                >
-                                                        <button
-                                                            type="button"
-                                                            className="bst-src-pick-xl"
-                                                            onClick={() => {
-                                                                setSpanSource(consReader, blockPick, NAMES.wolinyu);
-                                                                setBlockPick(null);
-                                                                setAssignOpen(false);
-                                                                setComposeOpen(false);
-                                                                window.getSelection()?.removeAllRanges();
-                                                            }}
-                                                        >
-                                                            划线
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="bst-src-pick-xl"
-                                                            onClick={() => {
-                                                                setNoteDraft("");
-                                                                setAssignOpen(false);
-                                                                setComposeOpen(true);
-                                                            }}
-                                                        >
-                                                            注释
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className={`bst-src-pick-xl${assignOpen ? " on" : ""}`}
-                                                            onClick={() => {
-                                                                setComposeOpen(false);
-                                                                setAssignOpen(!assignOpen);
-                                                            }}
-                                                        >
-                                                            归属变更
-                                                        </button>
-                                                    </div>
-
-                                                    {/* 归属变更：这里没有「我」（「我」归划线管） */}
-                                                    {assignOpen ? (
-                                                        <div
-                                                            className="bst-assign-pop"
-                                                            style={{
-                                                                left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 200)),
-                                                                /* 跟在工具条下面，同样留在停留处下方 */
-                                                                top: Math.min(
-                                                                    blockPick.point.y + 62,
-                                                                    Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 44),
-                                                                ),
-                                                            }}
-                                                        >
-                                                            {(["pi", "kim"] as CaseIdentity[]).map((who) => (
-                                                                <button
-                                                                    key={who}
-                                                                    type="button"
-                                                                    className={`bst-src-pick-btn ${who}`}
-                                                                    onClick={() => {
-                                                                        setSpanSource(consReader, blockPick, NAMES[who]);
-                                                                        setBlockPick(null);
-                                                                        setAssignOpen(false);
-                                                                        window.getSelection()?.removeAllRanges();
-                                                                    }}
-                                                                >
-                                                                    {NAMES[who]}
-                                                                </button>
-                                                            ))}
-                                                            <button
-                                                                type="button"
-                                                                className="bst-src-pick-btn none"
-                                                                onClick={() => {
-                                                                    setSpanSource(consReader, blockPick, null);
-                                                                    setBlockPick(null);
-                                                                    setAssignOpen(false);
-                                                                    window.getSelection()?.removeAllRanges();
-                                                                }}
-                                                            >
-                                                                不标
-                                                            </button>
-                                                        </div>
-                                                    ) : null}
-
-                                                    {/* 写注释：存下后直接进右边注释栏 */}
-                                                    {composeOpen ? (
-                                                        <div
-                                                            className="bst-note-compose"
-                                                            style={{
-                                                                left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 300)),
-                                                                /* 写作框也在下方，不跟系统菜单撞 */
-                                                                top: Math.min(
-                                                                    blockPick.point.y + 62,
-                                                                    Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 52),
-                                                                ),
-                                                            }}
-                                                        >
-                                                            <input
-                                                                className="bst-note-input"
-                                                                autoFocus
-                                                                maxLength={80}
-                                                                placeholder="这条想法：一句话"
-                                                                value={noteDraft}
-                                                                onChange={(e) => setNoteDraft(e.target.value)}
-                                                                onKeyDown={(e) => {
-                                                                    if (e.key === "Escape") {
-                                                                        setComposeOpen(false);
-                                                                        return;
-                                                                    }
-                                                                    if (e.key !== "Enter" || e.shiftKey) return;
-                                                                    e.preventDefault();
-                                                                    const id = addSpanNote(consReader, blockPick, noteDraft);
-                                                                    if (id) setActiveNoteId(id);
-                                                                    setComposeOpen(false);
-                                                                    setBlockPick(null);
-                                                                    window.getSelection()?.removeAllRanges();
-                                                                }}
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                disabled={!noteDraft.trim()}
-                                                                onClick={() => {
-                                                                    const id = addSpanNote(consReader, blockPick, noteDraft);
-                                                                    if (id) setActiveNoteId(id);
-                                                                    setComposeOpen(false);
-                                                                    setBlockPick(null);
-                                                                    window.getSelection()?.removeAllRanges();
-                                                                }}
-                                                            >
-                                                                存下
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                className="bst-src-pick-cancel"
-                                                                onClick={() => setComposeOpen(false)}
-                                                            >
-                                                                取消
-                                                            </button>
-                                                        </div>
-                                                    ) : null}
-                                                </div>
-                                            ) : null}
-                                        {/* 右侧注释栏：每张卡片带头像和名字，虚线指回正文那句 */}
-                                        {(() => {
-                                            const d = mergedEdits[consReader] ?? ev.mergedPaper;
-                                            const list = d.blocks.flatMap((b) =>
-                                                (b.notes ?? []).map((n) => ({ n, quote: b.text.slice(n.start, n.end) })),
-                                            );
-                                            return (
-                                                <aside className="bst-note-rail">
-                                                    <div className="bst-note-rail-head">注释</div>
-                                                    {list.length === 0 ? (
-                                                        <p className="bst-note-rail-empty">划中一句话，点「注释」写一句。</p>
-                                                    ) : (
-                                                        list.map(({ n, quote }) => {
-                                                            /** 便条作者→显示名：默认是「我」，即岳霖玉 */
-                                                            const who = n.author && n.author !== "我" ? n.author : FULL_NAME.wolinyu;
-                                                            const face = avatars[who];
-                                                            return (
-                                                                <button
-                                                                    key={n.id}
-                                                                    ref={(el) => {
-                                                                        noteCardRefs.current[n.id] = el;
-                                                                    }}
-                                                                    type="button"
-                                                                    className={`bst-note-card${activeNoteId === n.id ? " on" : ""}`}
-                                                                    onClick={() => setActiveNoteId(activeNoteId === n.id ? null : n.id)}
-                                                                >
-                                                                    <span className="bst-note-card-by">
-                                                                        {face ? (
-                                                                            <img className="bst-note-card-face" src={face} alt="" />
-                                                                        ) : (
-                                                                            <span className="bst-note-card-face is-blank">
-                                                                                {who.slice(0, 1)}
-                                                                            </span>
-                                                                        )}
-                                                                        <span className="bst-note-card-name">{who}</span>
-                                                                    </span>
-                                                                    <span className="bst-note-card-quote">{quote}</span>
-                                                                    <span className="bst-note-card-text">{n.text}</span>
-                                                                </button>
-                                                            );
-                                                        })
-                                                    )}
-                                                </aside>
-                                            );
-                                        })()}
-                                        {/* 卡片→正文的虚线：跟在注释栏后面，不挡点击 */}
-                                        <svg className="bst-note-links" aria-hidden="true">
-                                            {noteLinks.map((l) => (
-                                                <line
-                                                    key={l.id}
-                                                    x1={l.x1}
-                                                    y1={l.y1}
-                                                    x2={l.x2}
-                                                    y2={l.y2}
-                                                    className="bst-note-link"
-                                                />
-                                            ))}
-                                        </svg>
-                                    </div>
+                                    renderPaperEditor(editDoc ?? ev.mergedPaper)
                                 ) : (
                                     <p className="bst-read-note">这份材料还没有合并件。</p>
                                 )}

@@ -1,5 +1,5 @@
 import { PaperSeal } from "@/components/paper-studio/paper-seal";
-import { PAPER_ORGS, resolvePaperSeal } from "@/lib/paper-studio/presets";
+import { isFingerprintSign, PAPER_FINGERPRINT_SRC, PAPER_ORGS, resolvePaperSeal } from "@/lib/paper-studio/presets";
 import { handFontClass } from "@/lib/paper-studio/hand-fonts";
 import { formatCaseNo, formatDate, formatLabel, formatPage, formatSign, formatTitle } from "@/lib/paper-studio/format";
 import { formatHeading, NO_SEAL_KINDS } from "@/lib/paper-studio/types";
@@ -298,10 +298,15 @@ export function PaperSheet(props: {
 
                 {doc.signs.length ? (
                     <div className="ps-signs">
-                        {doc.signs.map((sign, index) => (
+                        {doc.signs.map((sign, index) => {
+                            /** 指印：不排字，直接盖那枚指纹图；纸数据里 v 写「（指印）」或 style 标 print 都会自动识别 */
+                            const isPrint = isFingerprintSign(sign);
+                            return (
                             <div className="ps-sign" key={`${sign.k}-${index}`}>
                                 <span className="ps-sign-value">
-                                    {sign.v ? (
+                                    {isPrint ? (
+                                        <img className="ps-sign-print" src={PAPER_FINGERPRINT_SRC} alt="" />
+                                    ) : sign.v ? (
                                         <span
                                             className={
                                                 sign.style === "ink"
@@ -320,7 +325,8 @@ export function PaperSheet(props: {
                                     {sign.kSub ? <span className="ps-k-sub">{sign.kSub}</span> : null}
                                 </span>
                             </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 ) : null}
 

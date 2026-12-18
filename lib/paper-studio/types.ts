@@ -103,13 +103,13 @@ export interface PaperLine {
     v: string;
 }
 
-/** 签名栏一格：字体签名（默认）或手写图（可选） */
+/** 签名栏一格：字体签名（默认）、印刷体，或指印 */
 export interface PaperSign {
     k: string;
     kSub?: string;
     v: string;
-    /** hand = 手写体（楷体栈），ink = 印刷体 */
-    style?: "hand" | "ink";
+    /** hand = 手写体（楷体栈），ink = 印刷体，print = 指印（盖指纹图，不排字） */
+    style?: "hand" | "ink" | "print";
     /** 谁的笔迹，见 hand-fonts.ts；纯展示，不进提示词 */
     font?: HandFontId;
 }

@@ -230,6 +230,9 @@ const E04_PAPER = {
  */
 const E05_PAPER = {
     ...createPaperDoc("photo"),
+    // 当夜 00:07 在警署门口拍的：抬头必须跟本案一致（西大门署），不照搬预设的铜雀署
+    orgName: "西大门警察署",
+    orgKo: "서대문경찰서",
     title: "写字板 · 现场照片",
     titleSub: "현장 사진",
     no: "00:07",

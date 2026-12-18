@@ -77,15 +77,6 @@ export function BoardStudio(props: { onClose?: () => void }) {
                     固定：纸暖白 · 纸歪 2.2° · 图钉暗红 · 线暗红（都是实线）· 光左上
                 </p>
 
-                <label className="bs-row" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", cursor: "pointer" }}>
-                    <span className="bs-row-head" style={{ marginBottom: 0 }}>指印水印</span>
-                    <input
-                        type="checkbox"
-                        checked={d.fingerprint !== false}
-                        onChange={(e) => patch({ fingerprint: e.target.checked })}
-                    />
-                </label>
-
                 <div className="bs-actions">
                     <button type="button" className={`bs-save${dirty ? " dirty" : ""}`} onClick={doSave}>
                         {dirty ? "保存款式" : "已保存"}

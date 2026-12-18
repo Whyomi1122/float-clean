@@ -7,12 +7,13 @@
 // 想永久写进案子：制版台「复制 JSON」复制出来，改源码再发版。
 
 import type { CaseIdentity } from "@/lib/case-engine/types";
-import type { PaperDoc } from "@/lib/paper-studio/types";
+import type { PaperDoc, PaperNote, PaperSpan } from "@/lib/paper-studio/types";
 
 const HANDOFF_KEY = "board-studio:paper-handoff:v1";
 const OVERRIDE_KEY = "board-studio:paper-overrides:v1";
 const UNSEALED_KEY = "board-studio:unsealed:v1";
 const BOARD_STATE_KEY = "board-studio:board-state:v1";
+const PAPER_EDITS_KEY = "board-studio:paper-edits:v1";
 
 export interface PaperHandoff {
     caseId: string;
@@ -155,4 +156,67 @@ export function readBoardState(): BoardState | null {
 
 export function writeBoardState(state: BoardState): void {
     writeJson(BOARD_STATE_KEY, state);
+}
+
+// ── 划线与注释（2026-12-18）：合并件与文字类原件共用，长效保存在本机 ──
+// 只存「在这份纸的哪几段上改了什么」，渲染时套到当前底稿上，不覆盖制版台改过的纸。
+export interface PaperBlockEdit {
+    /** undefined = 不改；null = 明确清掉（原来底稿上的 source 被「不标」掉） */
+    source?: string | null;
+    spans?: PaperSpan[];
+    notes?: PaperNote[];
+}
+export type PaperDocEdit = Record<string, PaperBlockEdit>;
+export type PaperEdits = Record<string, PaperDocEdit>;
+
+export function readPaperEdits(): PaperEdits {
+    const raw = readJson<PaperEdits>(PAPER_EDITS_KEY);
+    if (!raw || typeof raw !== "object") return {};
+    const clean: PaperEdits = {};
+    for (const [key, doc] of Object.entries(raw)) {
+        if (!doc || typeof doc !== "object") continue;
+        const blocks: PaperDocEdit = {};
+        for (const [bi, be] of Object.entries(doc)) {
+            if (!be || typeof be !== "object") continue;
+            const next: PaperBlockEdit = {};
+            if (typeof be.source === "string") next.source = be.source;
+            else if (be.source === null) next.source = null;
+            if (Array.isArray(be.spans)) {
+                next.spans = be.spans.filter(
+                    (sp): sp is PaperSpan =>
+                        !!sp && typeof sp.start === "number" && typeof sp.end === "number",
+                );
+            }
+            if (Array.isArray(be.notes)) {
+                next.notes = be.notes.filter(
+                    (n): n is PaperNote =>
+                        !!n && typeof n.id === "string" && typeof n.text === "string",
+                );
+            }
+            if (Object.keys(next).length) blocks[bi] = next;
+        }
+        if (Object.keys(blocks).length) clean[key] = blocks;
+    }
+    return clean;
+}
+
+export function writePaperEdits(edits: PaperEdits): void {
+    writeJson(PAPER_EDITS_KEY, edits);
+}
+
+/** 把保存的划线/注释套到当前底稿上（按段下标对齐；底稿换版也只覆写存在的段） */
+export function applyPaperEdits(base: PaperDoc | undefined, edit: PaperDocEdit | undefined): PaperDoc | undefined {
+    if (!base || !edit) return base;
+    let touched = false;
+    const blocks = base.blocks.map((b, i) => {
+        const e = edit[String(i)];
+        if (!e) return b;
+        touched = true;
+        const next = { ...b };
+        if (e.source !== undefined) next.source = e.source ?? undefined;
+        if (e.spans !== undefined) next.spans = e.spans;
+        if (e.notes !== undefined) next.notes = e.notes;
+        return next;
+    });
+    return touched ? { ...base, blocks } : base;
 }

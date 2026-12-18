@@ -188,23 +188,6 @@
     mix-blend-mode: overlay;
 }
 
-/* 指印素材：右下角的半透明手帐水印（暗红拼贴素材，screen 混色把黑底融进板里） */
-.bst-fingerprint {
-    position: absolute;
-    right: 18px;
-    bottom: 14px;
-    width: 150px;
-    height: 236px;
-    pointer-events: none;
-    z-index: 3;
-    opacity: 0.32;
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-    mix-blend-mode: screen;
-    border-radius: 2px;
-}
-
 .bs-head {
     position: absolute;
     top: 14px;
@@ -860,25 +843,21 @@
     width: 480px;
     min-height: 0;
     overflow: auto;
-    background: #fff;
+    /* 不铺白底：纸短于容器时会露出一圈白边，看着像图片被塞进白框；透出深底就是装裱 */
+    background: transparent;
 }
 
-/* 图片类纸（相纸照片 104×140、监控截图 126×72）不要被 A4 阅读宽度 480 拉大：*
- * 只按原来的卡面大小（或略放大一点）展示，小图就小图。 */
-.bst-read-paper .ps-sheet.ps-kind-photo,
-.bst-read-paper .ps-sheet.ps-kind-cctv_frame {
-    width: auto;
-    max-width: 248px;
-    margin: 0 auto;
-}
-
-.bst-read-paper .ps-sheet.ps-kind-cctv_frame {
-    max-width: 360px;
-}
-
+/* 阅读层纸宽：文字类纸统一按制版台 480 渲染；监控截图保留 360 上限（你 12-17 要的「改小」）
+   白边已从容器上去掉（.bst-read-paper 透明），所以小图不再被垫一圈白。 */
 .bst-read-paper .ps-sheet {
     margin: 0;
     box-shadow: none;
+}
+
+.bst-read-paper .ps-sheet.ps-kind-cctv_frame {
+    width: auto;
+    max-width: 360px;
+    margin: 0 auto;
 }
 
 .bst-read-note {
@@ -1142,8 +1121,12 @@
 /* ---- 图片类共识：三张竖排，不做合并 ---- */
 .bst-merge-stack {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 18px;
+    min-height: 0;
+    /* 三张竖排会超出卡片：自己滚动，否则会把底下的「撤出共识」顶出可视区 */
+    overflow-y: auto;
     padding: 14px 4px 20px;
 }
 
@@ -1165,6 +1148,7 @@
 }
 
 .bst-read-acts {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1255,6 +1239,18 @@
 /* 合并件可改来源时：留着指示，但不要手型抢过纸张本身的质感 */
 .bst-merged-editable .ps-blocks {
     position: relative;
+}
+
+/* 可划选编辑的纸（合并件与文字类原件共用）：文字可选中，标注层不吃点击 */
+.bst-merged-editable {
+    user-select: text;
+    -webkit-user-select: text;
+}
+.bst-merged-editable .ps-note-anchor {
+    pointer-events: none;
+}
+.bst-merged-editable ::selection {
+    background: rgba(91, 163, 165, 0.28);
 }
 
 /* 阅读层底部：左边写一句便签，右边是这张纸的其它动作 */

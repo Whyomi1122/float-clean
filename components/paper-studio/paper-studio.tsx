@@ -604,7 +604,7 @@ export function PaperStudio() {
                                             setSignAt(index, { font: event.target.value as HandFontId })
                                         }
                                         title="谁的笔迹（只影响样子，署名的韩文才用得上的字）"
-                                        disabled={sign.style === "ink"}
+                                        disabled={sign.style === "ink" || sign.style === "print"}
                                     >
                                         {HAND_FONTS.map((item) => (
                                             <option key={item.id} value={item.id}>
@@ -617,8 +617,23 @@ export function PaperStudio() {
                                         className="studio-mini wide"
                                         onClick={() => setSignAt(index, { style: sign.style === "ink" ? "hand" : "ink" })}
                                         title="手写体＝楷体签，印刷体＝普通字"
+                                        disabled={sign.style === "print"}
                                     >
                                         {sign.style === "ink" ? "印刷体" : "手写体"}
+                                    </button>
+                                    {/* 指印：不用打字，直接盖那枚指纹图；需要指印的格子就切这个 */}
+                                    <button
+                                        type="button"
+                                        className={`studio-mini wide${sign.style === "print" ? " on" : ""}`}
+                                        onClick={() =>
+                                            setSignAt(index, {
+                                                style: sign.style === "print" ? "hand" : "print",
+                                                v: sign.style === "print" ? "" : "（指印）",
+                                            })
+                                        }
+                                        title="指印：这一格不用打字，直接盖指纹"
+                                    >
+                                        {sign.style === "print" ? "指印 ✓" : "指印"}
                                     </button>
                                 </div>
                             </div>
