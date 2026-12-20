@@ -620,8 +620,8 @@
    尺寸够大、不压透明，纹路才看得清（2026-12-20：之前 38×56 + 0.9 透明缩成粉团） */
 .ps-sign-print {
     display: block;
-    width: 76px;
-    height: 114px;
+    width: 60px;
+    height: 90px;
     flex: 0 0 auto;
     object-fit: contain;
     opacity: 1;
