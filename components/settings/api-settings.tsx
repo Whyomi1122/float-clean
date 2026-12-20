@@ -565,7 +565,7 @@ export function ApiSettings() {
                                                     const test = modelTest[testKey];
                                                     return (
                                                         <div key={model} className="api-picked-row">
-                                                            {/* 第一行只放模型名（放宽，尽量一行显示全）+ 删除；测试移到第二行 */}
+                                                            {/* 一行说完：模型名（尽量显示全）+ 测试 + 删除 */}
                                                             <div className="api-picked-head">
                                                                 {index === 0 && <span className="api-picked-dot" aria-label="默认调用" title="默认调用这一个" />}
                                                                 <button
@@ -579,19 +579,9 @@ export function ApiSettings() {
                                                                 </button>
                                                                 <button
                                                                     type="button"
-                                                                    className="api-picked-remove"
-                                                                    aria-label={`移除 ${model}`}
-                                                                    onClick={() => toggleModel(config, model)}
-                                                                >
-                                                                    <X size={13} />
-                                                                </button>
-                                                            </div>
-                                                            <div className="api-picked-actions">
-                                                                <button
-                                                                    type="button"
                                                                     onClick={() => void testSingleModel(config, model)}
                                                                     disabled={test?.state === "testing"}
-                                                                    className="api-pill-btn"
+                                                                    className="api-pill-btn api-picked-test"
                                                                     data-state={test?.state ?? "idle"}
                                                                 >
                                                                     {test?.state === "testing"
@@ -601,6 +591,14 @@ export function ApiSettings() {
                                                                             : test?.state === "fail"
                                                                                 ? "失败"
                                                                                 : "测试"}
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    className="api-picked-remove"
+                                                                    aria-label={`移除 ${model}`}
+                                                                    onClick={() => toggleModel(config, model)}
+                                                                >
+                                                                    <X size={13} />
                                                                 </button>
                                                             </div>
                                                             {test?.message && test.state !== "testing" && (

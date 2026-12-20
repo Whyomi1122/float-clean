@@ -9,8 +9,8 @@ export type LineId = "crimson" | "white" | "yellow";
 
 /** 透明款背后的房间照片（public 下：暗室 + 吊灯 + 桌面） */
 export const SCENE_SRC = "/board-scene.jpg";
-/** 纸上的指印素材（public 下：从用户的手帐指印拼贴里取出的一枚，透明底、暗红墨） */
-export const PAPER_FINGERPRINT_SRC = "/paper-fingerprint.png";
+/** 纸上的指印素材（public 下：整枚完整椭圆指纹，透明底、暗红墨；v2 换过文件，避开旧图缓存） */
+export const PAPER_FINGERPRINT_SRC = "/paper-fingerprint-v2.png";
 
 export interface BoardDesign {
     preset: BoardPresetId;

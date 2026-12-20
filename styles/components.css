@@ -6871,11 +6871,11 @@
   gap: 8px;
 }
 
-/* 第二行：测试 靠右排（手机端不再挤占模型名） */
-.api-picked-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+/* 第二行：已收掉（2026-12-20 用户要求把「测试」挪回模型名这一行） */
+
+/* 测试胶囊：挤在模型名与删除之间，收窄一点给模型名让位 */
+.api-pill-btn.api-picked-test {
+  padding: 5px 9px;
 }
 
 .api-picked-name {

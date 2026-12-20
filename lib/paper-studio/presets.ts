@@ -126,8 +126,8 @@ export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
 
 const FICTION_NOTE = "本文件为虚构创作素材，不指向任何真实机构与人物。";
 
-/** 纸上盖指印用的素材（public 下：从手帐指印拼贴里取出的一枚，透明底） */
-export const PAPER_FINGERPRINT_SRC = "/paper-fingerprint.png";
+/** 纸上盖指印用的素材（public 下：整枚完整椭圆指纹，透明底、暗红墨；v2 换过文件，避开旧图缓存） */
+export const PAPER_FINGERPRINT_SRC = "/paper-fingerprint-v2.png";
 
 /** 签名栏里写这些字（且没标字体）就当成指印：盖图不排字 */
 export function isFingerprintSign(sign: { v: string; style?: "hand" | "ink" | "print" }): boolean {
