@@ -101,16 +101,17 @@ export type SimpleLLMRequest = {
 };
 
 /**
- * 模型级流式开关（2026-12-18）：流不流式跟「模型」走，不跟 App 走。
- * 只有列在该配置 streamModels 名单里的模型（按模型名精确匹配）才返回 true；
- * 没配名单、名单为空、或模型不在名单里，一律 false —— 保持原有的整段返回行为。
+ * 流式开关（2026-12-18 模型级 → 2026-12-20 站点级，用户定稿）：流不流式跟「站点」走。
+ * 1) 设过 streamEnabled：直接按它来，整站所有模型一个开关；
+ * 2) 没设过（旧数据）：回退看旧的 streamModels 名单（按模型名精确匹配），保持原行为。
  * 调用方传 config.defaultModel 即可（slot/剧本级覆盖都已经写进 defaultModel）。
  */
 export function isModelStreamingEnabled(
-    config: Pick<ApiConfig, "streamModels"> & { defaultModel?: string } | null | undefined,
+    config: (Pick<ApiConfig, "streamModels"> & { defaultModel?: string; streamEnabled?: boolean }) | null | undefined,
     model?: string | null,
 ): boolean {
     if (!config) return false;
+    if (typeof config.streamEnabled === "boolean") return config.streamEnabled;
     const name = (model ?? config.defaultModel ?? "").trim();
     if (!name) return false;
     const list = config.streamModels;

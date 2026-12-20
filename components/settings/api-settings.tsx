@@ -153,7 +153,9 @@ export function ApiSettings() {
                     ...c,
                     models,
                     defaultModel: c.defaultModel || models[0] || "",
-                    // 合并时流式名单取并集：两张卡各自的流式模型都保留
+                    // 合并时流式开关取或（站点级 streamEnabled 优先，旧数据按 streamModels 名单折算）
+                    streamEnabled: (c.streamEnabled ?? ((c.streamModels?.length ?? 0) > 0))
+                        || (absorb.streamEnabled ?? ((absorb.streamModels?.length ?? 0) > 0)),
                     streamModels: Array.from(new Set([...(c.streamModels ?? []), ...(absorb.streamModels ?? [])])),
                     enableImageRecognition: c.enableImageRecognition || absorb.enableImageRecognition,
                     enableImageGeneration: c.enableImageGeneration || absorb.enableImageGeneration,
@@ -178,18 +180,7 @@ export function ApiSettings() {
         const list = selectedModelsOf(config);
         const selected = list.includes(model);
         const nextList = selected ? list.filter(item => item !== model) : [...list, model];
-        // 移除模型时顺手把它从流式名单里拿掉，避免名单残留已不在的模型名
-        const nextStreamModels = selected
-            ? (config.streamModels ?? []).filter(name => name !== model)
-            : config.streamModels;
-        updateConfig(config.id, { models: nextList, defaultModel: nextList[0] ?? "", streamModels: nextStreamModels });
-    };
-
-    /** 模型级流式开关（2026-12-18）：点一下把模型名记进/移出 streamModels 名单 */
-    const toggleModelStreaming = (config: ApiConfig, model: string) => {
-        const list = config.streamModels ?? [];
-        const next = list.includes(model) ? list.filter(name => name !== model) : [...list, model];
-        updateConfig(config.id, { streamModels: next });
+        updateConfig(config.id, { models: nextList, defaultModel: nextList[0] ?? "" });
     };
 
     const removeConfig = (id: string) => {
@@ -497,6 +488,20 @@ export function ApiSettings() {
                                             )}
                                         </div>
 
+                                        {/* 站点级流式输出（2026-12-20 用户定稿）：一个开关管这个站点的所有模型 */}
+                                        <div className="flex items-center justify-between gap-3 py-1">
+                                            <span className="flex flex-col gap-0.5">
+                                                <span className="api-field-label">流式输出</span>
+                                                <span className="text-[11px] text-[var(--c-text)] opacity-55">
+                                                    管整个站点：开着时这里的模型都优先边生成边返回，关掉就等整段回来
+                                                </span>
+                                            </span>
+                                            <Toggle
+                                                checked={config.streamEnabled ?? ((config.streamModels?.length ?? 0) > 0)}
+                                                onChange={(next) => updateConfig(config.id, { streamEnabled: next })}
+                                            />
+                                        </div>
+
                                         {/* 仅作工具调用（2026-11-30）：勾上后收进群像「模型切换 → 工具调用」组 */}
                                         <div className="flex items-center justify-between gap-3 py-1">
                                             <span className="flex flex-col gap-0.5">
@@ -558,10 +563,9 @@ export function ApiSettings() {
                                                 {selectedModelsOf(config).map((model, index) => {
                                                     const testKey = `${config.id}::${model}`;
                                                     const test = modelTest[testKey];
-                                                    const streaming = (config.streamModels ?? []).includes(model);
                                                     return (
                                                         <div key={model} className="api-picked-row">
-                                                            {/* 第一行只放模型名（放宽，尽量一行显示全）+ 删除；按钮移到第二行 */}
+                                                            {/* 第一行只放模型名（放宽，尽量一行显示全）+ 删除；测试移到第二行 */}
                                                             <div className="api-picked-head">
                                                                 {index === 0 && <span className="api-picked-dot" aria-label="默认调用" title="默认调用这一个" />}
                                                                 <button
@@ -583,16 +587,6 @@ export function ApiSettings() {
                                                                 </button>
                                                             </div>
                                                             <div className="api-picked-actions">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => toggleModelStreaming(config, model)}
-                                                                    className="api-pill-btn api-stream-btn"
-                                                                    data-state={streaming ? "ok" : "idle"}
-                                                                    title={model + (streaming ? " 流式输出：已开启（绿底）" : " 流式输出：已关闭，点一下开启")}
-                                                                    aria-pressed={streaming}
-                                                                >
-                                                                    流式
-                                                                </button>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => void testSingleModel(config, model)}

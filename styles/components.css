@@ -6871,17 +6871,11 @@
   gap: 8px;
 }
 
-/* 第二行：流式 / 测试 靠右排（手机端不再挤占模型名） */
+/* 第二行：测试 靠右排（手机端不再挤占模型名） */
 .api-picked-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-}
-
-/* 流式开关：文字固定「流式」，开 = 绿底白字，关 = 默认灰底 */
-.api-pill-btn.api-stream-btn[data-state="ok"] {
-  background: var(--c-success);
-  color: #fff;
 }
 
 .api-picked-name {

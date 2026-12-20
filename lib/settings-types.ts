@@ -157,11 +157,16 @@ export type ApiConfig = {
      */
     models?: string[];
     /**
-     * 走流式输出的模型名单（2026-12-18 用户定稿：流不流式按「模型」分，不按 App 分）。
-     * 只有列在这里的模型（按模型名精确匹配 defaultModel）才打开流式；没列的一律整段返回。
-     * 只影响正文生成的传输方式；后台小任务（记忆总结/归档/向量等）不吃这份名单。
+     * 旧的模型级流式名单（2026-12-18）：只有列在这里的模型（按模型名精确匹配 defaultModel）才打开流式。
+     * 2026-12-20 用户改为站点级开关（streamEnabled），这份名单只作旧数据兼容：没设过 streamEnabled 时仍按它判断。
+     * 只影响正文生成的传输方式；后台小任务（记忆总结/归档/向量等）不吃这份开关。
      */
     streamModels?: string[];
+    /**
+     * 站点级流式开关（2026-12-20 用户定稿）：流不流式跟「站点」走，一个开关管这个 API 下所有模型。
+     * true = 全站走流式；false = 全站整段返回；没设过（undefined）= 旧数据，回退看 streamModels 名单。
+     */
+    streamEnabled?: boolean;
     enableNativeTools?: boolean;
     enableImageRecognition: boolean;
     enableImageGeneration: boolean;
