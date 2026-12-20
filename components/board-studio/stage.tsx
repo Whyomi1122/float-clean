@@ -90,6 +90,71 @@ function paperFor(evidenceId: string, owner: CaseIdentity, overrides: PaperOverr
     return ev?.paperByOwner?.[owner] ?? ev?.paper;
 }
 
+/**
+ * 图片类共识：几份纸按内容对齐合并——相同的项合成一份，不同的项逐条按来源标注；
+ * 签名栏例外：不同的签名各留一格并排（不标来源），相同的只留一格。
+ */
+function mergePictureDocs(items: Array<{ owner: CaseIdentity; doc: PaperDoc }>): PaperDoc | null {
+    if (!items.length) return null;
+    const base = items[0].doc;
+    const tag = (owner: CaseIdentity) => `【${NAMES[owner]}持有】`;
+    const allSame = (vals: string[]) => vals.every((v) => v === vals[0]);
+
+    const meta: PaperDoc["meta"] = [];
+    const metaKeys: string[] = [];
+    for (const it of items) for (const line of it.doc.meta) if (!metaKeys.includes(line.k)) metaKeys.push(line.k);
+    for (const k of metaKeys) {
+        const lines = items.map((it) => it.doc.meta.find((line) => line.k === k));
+        const first = lines.find(Boolean);
+        if (!first) continue;
+        const vals = lines.map((line) => line?.v ?? "");
+        meta.push({
+            ...first,
+            v: allSame(vals)
+                ? vals[0]
+                : lines
+                      .map((line, i) => (line ? `${tag(items[i].owner)}${line.v}` : ""))
+                      .filter(Boolean)
+                      .join("　"),
+        });
+    }
+
+    const blocks: PaperDoc["blocks"] = [];
+    const maxBlocks = Math.max(...items.map((it) => it.doc.blocks.length));
+    for (let i = 0; i < maxBlocks; i++) {
+        const parts = items.map((it) => it.doc.blocks[i]);
+        const vals = parts.map((b) => (b ? `${b.type}\u0001${b.text}\u0001${b.sub ?? ""}` : ""));
+        const first = parts.find(Boolean);
+        if (!first) continue;
+        if (allSame(vals) && vals[0]) {
+            blocks.push(first);
+            continue;
+        }
+        parts.forEach((b, i2) => {
+            if (b) blocks.push({ type: "p", text: `${tag(items[i2].owner)}${b.text}` });
+        });
+    }
+
+    const signs: PaperDoc["signs"] = [];
+    const signKeys: string[] = [];
+    for (const it of items) for (const s of it.doc.signs) if (!signKeys.includes(s.k)) signKeys.push(s.k);
+    for (const k of signKeys) {
+        const entries = items.map((it) => it.doc.signs.find((s) => s.k === k));
+        const seen = new Set<string>();
+        let firstSlot = true;
+        for (const s of entries) {
+            if (!s) continue;
+            const sig = JSON.stringify([s.v, s.style ?? "", s.font ?? "", s.kSub ?? ""]);
+            if (seen.has(sig)) continue;
+            seen.add(sig);
+            signs.push(firstSlot ? s : { ...s, k: "", kSub: undefined });
+            firstSlot = false;
+        }
+    }
+
+    return { ...base, meta, blocks, signs };
+}
+
 /** 卡片尺寸由纸种推导；给了人就看这个人手里那张（改过纸种，尺寸跟着变） */
 function cardSize(evidenceId: string, owner?: CaseIdentity, overrides: PaperOverrides = {}): { w: number; h: number } {
     const kind = owner ? paperFor(evidenceId, owner, overrides)?.kind : EV_BY_ID[evidenceId]?.paper?.kind;
@@ -1470,18 +1535,29 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         正在处理：核对三份材料的缺失页……
                                     </div>
                                 ) : isPicture ? (
-                                    // 图片类：不做合并，三张竖排看
+                                    // 图片类：相同内容合成一张；有出入的按来源标注，签名并排
                                     <div className="bst-merge-stack">
-                                        {srcs.map((c) => {
-                                            const rp = paperFor(c.evidenceId, c.owner, overrides);
+                                        {(() => {
+                                            const picDocs = srcs
+                                                .map((c) => ({ owner: c.owner, doc: paperFor(c.evidenceId, c.owner, overrides) }))
+                                                .filter((x): x is { owner: CaseIdentity; doc: PaperDoc } => !!x.doc);
+                                            const mergedPic = mergePictureDocs(picDocs);
+                                            if (!mergedPic) {
+                                                return srcs.map((c) => (
+                                                    <div key={`ms-${c.key}`} className="bst-merge-item">
+                                                        {/* 图片类不能合并，所以标的是「谁的那份」（持有人），不是内容来源 */}
+                                                        <span className="bst-merge-src">【{NAMES[c.owner]}】持有</span>
+                                                    </div>
+                                                ));
+                                            }
+                                            const holders = Array.from(new Set(srcs.map((c) => NAMES[c.owner])));
                                             return (
-                                                <div key={`ms-${c.key}`} className="bst-merge-item">
-                                                    {/* 图片类不能合并，所以标的是「谁的那份」（持有人），不是内容来源 */}
-                                                    <span className="bst-merge-src">【{NAMES[c.owner]}】持有</span>
-                                                    {rp ? <PaperSheet doc={rp} /> : null}
+                                                <div className="bst-merge-item">
+                                                    <span className="bst-merge-src">【{holders.join("、")}】持有</span>
+                                                    <PaperSheet doc={mergedPic} />
                                                 </div>
                                             );
-                                        })}
+                                        })()}
                                     </div>
                                 ) : ev?.mergedPaper ? (
                                     renderPaperEditor(editDoc ?? ev.mergedPaper)

@@ -558,8 +558,10 @@ export function ApiSettings() {
                                                 {selectedModelsOf(config).map((model, index) => {
                                                     const testKey = `${config.id}::${model}`;
                                                     const test = modelTest[testKey];
+                                                    const streaming = (config.streamModels ?? []).includes(model);
                                                     return (
                                                         <div key={model} className="api-picked-row">
+                                                            {/* 第一行只放模型名（放宽，尽量一行显示全）+ 删除；按钮移到第二行 */}
                                                             <div className="api-picked-head">
                                                                 {index === 0 && <span className="api-picked-dot" aria-label="默认调用" title="默认调用这一个" />}
                                                                 <button
@@ -573,13 +575,23 @@ export function ApiSettings() {
                                                                 </button>
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => toggleModelStreaming(config, model)}
-                                                                    className="api-pill-btn"
-                                                                    data-state={(config.streamModels ?? []).includes(model) ? "ok" : "idle"}
-                                                                    title={model + " 流式输出：点亮则此模型走流式，否则整段返回"}
-                                                                    aria-pressed={(config.streamModels ?? []).includes(model)}
+                                                                    className="api-picked-remove"
+                                                                    aria-label={`移除 ${model}`}
+                                                                    onClick={() => toggleModel(config, model)}
                                                                 >
-                                                                    {(config.streamModels ?? []).includes(model) ? "流式 开" : "流式 关"}
+                                                                    <X size={13} />
+                                                                </button>
+                                                            </div>
+                                                            <div className="api-picked-actions">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => toggleModelStreaming(config, model)}
+                                                                    className="api-pill-btn api-stream-btn"
+                                                                    data-state={streaming ? "ok" : "idle"}
+                                                                    title={model + (streaming ? " 流式输出：已开启（绿底）" : " 流式输出：已关闭，点一下开启")}
+                                                                    aria-pressed={streaming}
+                                                                >
+                                                                    流式
                                                                 </button>
                                                                 <button
                                                                     type="button"
@@ -595,14 +607,6 @@ export function ApiSettings() {
                                                                             : test?.state === "fail"
                                                                                 ? "失败"
                                                                                 : "测试"}
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    className="api-picked-remove"
-                                                                    aria-label={`移除 ${model}`}
-                                                                    onClick={() => toggleModel(config, model)}
-                                                                >
-                                                                    <X size={13} />
                                                                 </button>
                                                             </div>
                                                             {test?.message && test.state !== "testing" && (
