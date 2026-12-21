@@ -18,9 +18,16 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.20-139",
+    version: "2026.12.20-140",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.20-140",
+            title: "指印再缩三成",
+            items: [
+                "签名栏的指印 60×90 → 42×63（再缩 30%）：还是整枚椭圆，只是更像一枚真按上去的印子",
+            ],
+        },
         {
             version: "2026.12.20-139",
             title: "指印缩小一点",
