@@ -1080,6 +1080,24 @@
     cursor: text;
 }
 
+/* 卡片右上角「×」：删掉这条注释（先问一句再删） */
+.bst-note-del {
+    margin-left: auto;
+    padding: 0 2px;
+    font-size: 12px;
+    line-height: 1;
+    color: rgba(80, 74, 58, 0.42);
+    background: none;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+.bst-note-del:hover {
+    color: #a5453a;
+    background: rgba(165, 69, 58, 0.10);
+}
+
 /* 改字中：卡片样式不变，正文那行换成输入框 */
 .bst-note-card.is-editing {
     cursor: default;

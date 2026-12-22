@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import "@/components/paper-studio/paper-studio.css";
 import { createPaperDoc } from "@/lib/paper-studio/presets";
@@ -819,6 +819,36 @@ export function BoardStage(props: { design: BoardDesign }) {
         setPaperEdits((prev) => mergeBlockEdit(prev, key, base, cur, next, index));
     };
 
+    /** 删掉一条已存便条：只从所在段去掉这一条，别段的都没事 */
+    const removeSpanNote = (noteId: string) => {
+        const key = editRootKey;
+        const base = editBaseDoc;
+        const cur = editDoc;
+        if (!key || !base || !cur) return;
+        const index = cur.blocks.findIndex((b) => (b.notes ?? []).some((n) => n.id === noteId));
+        if (index < 0) return;
+        const next: PaperDoc = {
+            ...cur,
+            blocks: cur.blocks.map((b, i) =>
+                i === index ? { ...b, notes: (b.notes ?? []).filter((n) => n.id !== noteId) } : b,
+            ),
+        };
+        setPaperEdits((prev) => mergeBlockEdit(prev, key, base, cur, next, index));
+        setActiveNoteId((active) => (active === noteId ? null : active));
+    };
+
+    /** 删注释：先问一句，确认了再删 */
+    const askDeleteNote = (noteId: string) => {
+        if (!window.confirm("删掉这条注释？")) return;
+        if (editingNoteId === noteId) {
+            noteEditDoneRef.current = true;
+            editNoteAiSeq.current += 1;
+            setEditNoteAiBusy(false);
+            setEditingNoteId(null);
+        }
+        removeSpanNote(noteId);
+    };
+
     /** 注释卡进入改字状态（点正文那行触发） */
     const startNoteEdit = (noteId: string, text: string) => {
         noteEditDoneRef.current = false;
@@ -1129,7 +1159,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                             /** 便条作者→显示名：默认是「我」，即岳霖玉 */
                             const who = n.author && n.author !== "我" ? n.author : FULL_NAME.wolinyu;
                             const face = avatars[who];
-                            const byRow = (
+                            const byRow = (extra?: ReactNode) => (
                                 <span className="bst-note-card-by">
                                     {face ? (
                                         <img className="bst-note-card-face" src={face} alt="" />
@@ -1139,6 +1169,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         </span>
                                     )}
                                     <span className="bst-note-card-name">{who}</span>
+                                    {extra}
                                 </span>
                             );
                             /** 改字中：同一张卡片，只把正文那行换成输入框 */
@@ -1151,7 +1182,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         }}
                                         className={`bst-note-card is-editing${activeNoteId === n.id ? " on" : ""}`}
                                     >
-                                        {byRow}
+                                        {byRow()}
                                         <span className="bst-note-card-quote">{quote}</span>
                                         <input
                                             className="bst-note-edit-input"
@@ -1193,16 +1224,40 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 );
                             }
                             return (
-                                <button
+                                <div
                                     key={n.id}
                                     ref={(el) => {
                                         noteCardRefs.current[n.id] = el;
                                     }}
-                                    type="button"
+                                    role="button"
+                                    tabIndex={0}
                                     className={`bst-note-card${activeNoteId === n.id ? " on" : ""}`}
                                     onClick={() => setActiveNoteId(activeNoteId === n.id ? null : n.id)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                            e.preventDefault();
+                                            setActiveNoteId(activeNoteId === n.id ? null : n.id);
+                                        }
+                                    }}
                                 >
-                                    {byRow}
+                                    {byRow(
+                                        <button
+                                            type="button"
+                                            className="bst-note-del"
+                                            title="删掉这条注释"
+                                            onMouseDown={(e) => {
+                                                /* 别抢焦点/别触发卡片高亮 */
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                            }}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                askDeleteNote(n.id);
+                                            }}
+                                        >
+                                            ×
+                                        </button>,
+                                    )}
                                     <span className="bst-note-card-quote">{quote}</span>
                                     <span
                                         className="bst-note-card-text"
@@ -1215,7 +1270,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     >
                                         {n.text}
                                     </span>
-                                </button>
+                                </div>
                             );
                         })
                     )}

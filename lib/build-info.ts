@@ -18,9 +18,16 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.22-143",
+    version: "2026.12.22-144",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.22-144",
+            title: "注释能删了",
+            items: [
+                "注释卡右上角多了个小「×」：点了先问「删掉这条注释？」，确认才删；只删这一条，别处不动",
+            ],
+        },
         {
             version: "2026.12.22-143",
             title: "改注释时也能喊 AI 补一句",
