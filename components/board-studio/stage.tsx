@@ -374,6 +374,9 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [editNoteDraft, setEditNoteDraft] = useState("");
     /** 同一次编辑只提交一次（回车后输入框卸载还会补一个 blur） */
     const noteEditDoneRef = useRef(true);
+    /** 改字时也喊 AI 补一句：一次只跑一条，旧请求回来对不上号就丢 */
+    const [editNoteAiBusy, setEditNoteAiBusy] = useState(false);
+    const editNoteAiSeq = useRef(0);
     /** 编辑器容器（工具条与虚线都挂在这）：合并件与原件阅读层共用同一对 ref（两个浮层不会同时开） */
     const mergeViewRef = useRef<HTMLDivElement | null>(null);
     /** 每张注释卡：量位置画虚线用 */
@@ -473,6 +476,8 @@ export function BoardStage(props: { design: BoardDesign }) {
     /** 换了一份纸（合并件↔原件 / 关掉重开）：把改字状态收掉，别把输入框带过去 */
     useEffect(() => {
         noteEditDoneRef.current = true;
+        editNoteAiSeq.current += 1;
+        setEditNoteAiBusy(false);
         setEditingNoteId(null);
     }, [editRootKey]);
 
@@ -817,19 +822,39 @@ export function BoardStage(props: { design: BoardDesign }) {
     /** 注释卡进入改字状态（点正文那行触发） */
     const startNoteEdit = (noteId: string, text: string) => {
         noteEditDoneRef.current = false;
+        editNoteAiSeq.current += 1;
+        setEditNoteAiBusy(false);
+        setNoteAiOk(hasNoteAi());
         setEditNoteDraft(text);
         setEditingNoteId(noteId);
+    };
+    /** 改字时让 AI 就这句补一条：只覆盖输入框里的字，点空白/回车才真改进去 */
+    const fillEditNoteWithAi = async (quote: string, paragraph: string) => {
+        if (editNoteAiBusy) return;
+        const title = editDoc?.title ?? "";
+        const seq = ++editNoteAiSeq.current;
+        setEditNoteAiBusy(true);
+        try {
+            const text = await draftNoteWithAi({ title, quote, paragraph });
+            if (seq === editNoteAiSeq.current && text) setEditNoteDraft(text);
+        } finally {
+            if (seq === editNoteAiSeq.current) setEditNoteAiBusy(false);
+        }
     };
     /** 改完提交：空文本当没改，原样留着 */
     const commitNoteEdit = (noteId: string, raw: string) => {
         if (noteEditDoneRef.current) return;
         noteEditDoneRef.current = true;
+        editNoteAiSeq.current += 1;
+        setEditNoteAiBusy(false);
         const body = raw.trim();
         if (body) updateSpanNote(noteId, body);
         setEditingNoteId(null);
     };
     const cancelNoteEdit = () => {
         noteEditDoneRef.current = true;
+        editNoteAiSeq.current += 1;
+        setEditNoteAiBusy(false);
         setEditingNoteId(null);
     };
 
@@ -903,7 +928,9 @@ export function BoardStage(props: { design: BoardDesign }) {
             setAssignOpen(false);
             setComposeOpen(false);
         };
-        const notes = doc.blocks.flatMap((b) => (b.notes ?? []).map((n) => ({ n, quote: b.text.slice(n.start, n.end) })));
+        const notes = doc.blocks.flatMap((b) =>
+            (b.notes ?? []).map((n) => ({ n, quote: b.text.slice(n.start, n.end), paragraph: b.text })),
+        );
         return (
             <div className="bst-merge-view" ref={mergeViewRef}>
                 <div
@@ -1098,7 +1125,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                     {notes.length === 0 ? (
                         <p className="bst-note-rail-empty">划中一句话，点「注释」写一句。</p>
                     ) : (
-                        notes.map(({ n, quote }) => {
+                        notes.map(({ n, quote, paragraph }) => {
                             /** 便条作者→显示名：默认是「我」，即岳霖玉 */
                             const who = n.author && n.author !== "我" ? n.author : FULL_NAME.wolinyu;
                             const face = avatars[who];
@@ -1145,6 +1172,23 @@ export function BoardStage(props: { design: BoardDesign }) {
                                                 }
                                             }}
                                         />
+                                        <button
+                                            type="button"
+                                            className="bst-note-ai"
+                                            disabled={editNoteAiBusy || !noteAiOk}
+                                            title={
+                                                noteAiOk
+                                                    ? "让 AI 顺着这句补一条（会替换框里的字，回车/点空白才存）"
+                                                    : "没配辅助 API，先去设置里绑定"
+                                            }
+                                            onMouseDown={(e) => {
+                                                /* 别抢输入框焦点：不然先触发失焦把旧字存了 */
+                                                e.preventDefault();
+                                            }}
+                                            onClick={() => void fillEditNoteWithAi(quote, paragraph)}
+                                        >
+                                            {editNoteAiBusy ? "补…" : "AI 补一句"}
+                                        </button>
                                     </div>
                                 );
                             }

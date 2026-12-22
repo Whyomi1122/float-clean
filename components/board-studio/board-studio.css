@@ -1099,6 +1099,23 @@
     outline: none;
 }
 
+/* 改字卡片里的「AI 补一句」：浅底上的次要按钮，靠右不抢输入框 */
+.bst-note-card > button.bst-note-ai {
+    align-self: flex-end;
+    padding: 2px 8px;
+    font-size: 10px;
+    color: #6b6550;
+    background: rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+.bst-note-card > button.bst-note-ai:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
 /* ---- 共识合并：处理中 ---- */
 .bst-merge-wait {
     display: flex;

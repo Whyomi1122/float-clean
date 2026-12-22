@@ -18,9 +18,16 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.22-142",
+    version: "2026.12.22-143",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.22-143",
+            title: "改注释时也能喊 AI 补一句",
+            items: [
+                "点开一条已存注释改字时，输入框下面也有「AI 补一句」：补出来的字替换框里的字，回车或点空白才存，Esc 不改",
+            ],
+        },
         {
             version: "2026.12.22-142",
             title: "已存的注释能改字了",
