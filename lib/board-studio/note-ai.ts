@@ -41,8 +41,8 @@ export function cleanNoteReply(raw: string): string | null {
         .replace(/^(?:\d+[.、)]|批注[:：]|注[:：]|注释[:：])\s*/, "")
         .trim();
     if (!line) return null;
-    // 输入框上限 80 字，超了就在这里截断
-    line = line.slice(0, 80);
+    // 输入框上限 100 字，超了就在这里截断
+    line = line.slice(0, 100);
     return line;
 }
 

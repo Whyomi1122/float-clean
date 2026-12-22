@@ -369,10 +369,15 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [noteAiOk, setNoteAiOk] = useState(true);
     /** 每次开注释框/取消都 +1：旧请求回来时对不上号就丢掉，别填进新框 */
     const noteAiSeq = useRef(0);
+    /** 已存注释改字：点卡片正文那行变输入框，点空白/回车覆盖，Esc 放弃 */
+    const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+    const [editNoteDraft, setEditNoteDraft] = useState("");
+    /** 同一次编辑只提交一次（回车后输入框卸载还会补一个 blur） */
+    const noteEditDoneRef = useRef(true);
     /** 编辑器容器（工具条与虚线都挂在这）：合并件与原件阅读层共用同一对 ref（两个浮层不会同时开） */
     const mergeViewRef = useRef<HTMLDivElement | null>(null);
     /** 每张注释卡：量位置画虚线用 */
-    const noteCardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+    const noteCardRefs = useRef<Record<string, HTMLElement | null>>({});
     /** 卡片→那句的虚线坐标（渲染后量出来的） */
     const [noteLinks, setNoteLinks] = useState<Array<{ id: string; x1: number; y1: number; x2: number; y2: number }>>([]);
     /** 角色头像：按名字去角色库找，找不到就退成首字色块 */
@@ -464,6 +469,12 @@ export function BoardStage(props: { design: BoardDesign }) {
             window.removeEventListener("resize", run);
         };
     }, [editRootKey, paperEdits, avatars]);
+
+    /** 换了一份纸（合并件↔原件 / 关掉重开）：把改字状态收掉，别把输入框带过去 */
+    useEffect(() => {
+        noteEditDoneRef.current = true;
+        setEditingNoteId(null);
+    }, [editRootKey]);
 
     /** 选区变化兜底：双击选词 / 跨节点拖选时 mouseup 可能没落在纸上，这里补一次读选区并把工具条亮出来 */
     useEffect(() => {
@@ -781,6 +792,47 @@ export function BoardStage(props: { design: BoardDesign }) {
         return noteId;
     };
 
+    /** 改一条已存便条的文字：只换 text，段位置/引的那句/作者都不动 */
+    const updateSpanNote = (noteId: string, text: string) => {
+        const body = text.trim();
+        const key = editRootKey;
+        const base = editBaseDoc;
+        const cur = editDoc;
+        if (!body || !key || !base || !cur) return;
+        const index = cur.blocks.findIndex((b) => (b.notes ?? []).some((n) => n.id === noteId));
+        if (index < 0) return;
+        const old = (cur.blocks[index].notes ?? []).find((n) => n.id === noteId);
+        if (!old || old.text === body) return;
+        const next: PaperDoc = {
+            ...cur,
+            blocks: cur.blocks.map((b, i) =>
+                i === index
+                    ? { ...b, notes: (b.notes ?? []).map((n) => (n.id === noteId ? { ...n, text: body } : n)) }
+                    : b,
+            ),
+        };
+        setPaperEdits((prev) => mergeBlockEdit(prev, key, base, cur, next, index));
+    };
+
+    /** 注释卡进入改字状态（点正文那行触发） */
+    const startNoteEdit = (noteId: string, text: string) => {
+        noteEditDoneRef.current = false;
+        setEditNoteDraft(text);
+        setEditingNoteId(noteId);
+    };
+    /** 改完提交：空文本当没改，原样留着 */
+    const commitNoteEdit = (noteId: string, raw: string) => {
+        if (noteEditDoneRef.current) return;
+        noteEditDoneRef.current = true;
+        const body = raw.trim();
+        if (body) updateSpanNote(noteId, body);
+        setEditingNoteId(null);
+    };
+    const cancelNoteEdit = () => {
+        noteEditDoneRef.current = true;
+        setEditingNoteId(null);
+    };
+
     /** 让 AI 顺着划中的那句补一条批注：只填进输入框（可改可重补），点「存下」才落库 */
     const fillNoteWithAi = async (pick: { index: number; start: number; end: number }) => {
         const doc = editDoc;
@@ -979,7 +1031,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 <input
                                     className="bst-note-input"
                                     autoFocus
-                                    maxLength={80}
+                                    maxLength={100}
                                     placeholder="这条想法：一句话"
                                     value={noteDraft}
                                     onChange={(e) => setNoteDraft(e.target.value)}
@@ -1050,6 +1102,52 @@ export function BoardStage(props: { design: BoardDesign }) {
                             /** 便条作者→显示名：默认是「我」，即岳霖玉 */
                             const who = n.author && n.author !== "我" ? n.author : FULL_NAME.wolinyu;
                             const face = avatars[who];
+                            const byRow = (
+                                <span className="bst-note-card-by">
+                                    {face ? (
+                                        <img className="bst-note-card-face" src={face} alt="" />
+                                    ) : (
+                                        <span className="bst-note-card-face is-blank">
+                                            {who.slice(0, 1)}
+                                        </span>
+                                    )}
+                                    <span className="bst-note-card-name">{who}</span>
+                                </span>
+                            );
+                            /** 改字中：同一张卡片，只把正文那行换成输入框 */
+                            if (editingNoteId === n.id) {
+                                return (
+                                    <div
+                                        key={n.id}
+                                        ref={(el) => {
+                                            noteCardRefs.current[n.id] = el;
+                                        }}
+                                        className={`bst-note-card is-editing${activeNoteId === n.id ? " on" : ""}`}
+                                    >
+                                        {byRow}
+                                        <span className="bst-note-card-quote">{quote}</span>
+                                        <input
+                                            className="bst-note-edit-input"
+                                            autoFocus
+                                            maxLength={100}
+                                            value={editNoteDraft}
+                                            onChange={(e) => setEditNoteDraft(e.target.value)}
+                                            onBlur={() => commitNoteEdit(n.id, editNoteDraft)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Escape") {
+                                                    e.preventDefault();
+                                                    cancelNoteEdit();
+                                                    return;
+                                                }
+                                                if (e.key === "Enter" && !e.shiftKey) {
+                                                    e.preventDefault();
+                                                    commitNoteEdit(n.id, editNoteDraft);
+                                                }
+                                            }}
+                                        />
+                                    </div>
+                                );
+                            }
                             return (
                                 <button
                                     key={n.id}
@@ -1060,18 +1158,19 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     className={`bst-note-card${activeNoteId === n.id ? " on" : ""}`}
                                     onClick={() => setActiveNoteId(activeNoteId === n.id ? null : n.id)}
                                 >
-                                    <span className="bst-note-card-by">
-                                        {face ? (
-                                            <img className="bst-note-card-face" src={face} alt="" />
-                                        ) : (
-                                            <span className="bst-note-card-face is-blank">
-                                                {who.slice(0, 1)}
-                                            </span>
-                                        )}
-                                        <span className="bst-note-card-name">{who}</span>
-                                    </span>
+                                    {byRow}
                                     <span className="bst-note-card-quote">{quote}</span>
-                                    <span className="bst-note-card-text">{n.text}</span>
+                                    <span
+                                        className="bst-note-card-text"
+                                        title="点这里改这条注释"
+                                        onClick={(e) => {
+                                            /* 点正文那行＝改字，不切换高亮 */
+                                            e.stopPropagation();
+                                            startNoteEdit(n.id, n.text);
+                                        }}
+                                    >
+                                        {n.text}
+                                    </span>
                                 </button>
                             );
                         })
