@@ -13,6 +13,7 @@ import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/li
 import type { CaseIdentity } from "@/lib/case-engine/types";
 import { applyPaperEdits, markUnsealed, overrideKey, readBoardState, readOverrides, readPaperEdits, readUnsealed, writeBoardState, writeHandoff, writePaperEdits, type BoardStickyState, type PaperDocEdit, type PaperEdits, type PaperOverrides } from "@/lib/board-studio/paper-edit";
 import { loadCharacters } from "@/lib/character-storage";
+import { draftNoteWithAi, hasNoteAi } from "@/lib/board-studio/note-ai";
 
 /** 板子尺寸 */
 const W = 1000;
@@ -362,6 +363,12 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
     /** 注释输入框 */
     const [noteDraft, setNoteDraft] = useState("");
+    /** 「AI 补一句」正在等回话（手动触发，一次只跑一条） */
+    const [noteAiBusy, setNoteAiBusy] = useState(false);
+    /** 打开注释框时探一次：有没有配辅助 API（没配就把按钮置灰） */
+    const [noteAiOk, setNoteAiOk] = useState(true);
+    /** 每次开注释框/取消都 +1：旧请求回来时对不上号就丢掉，别填进新框 */
+    const noteAiSeq = useRef(0);
     /** 编辑器容器（工具条与虚线都挂在这）：合并件与原件阅读层共用同一对 ref（两个浮层不会同时开） */
     const mergeViewRef = useRef<HTMLDivElement | null>(null);
     /** 每张注释卡：量位置画虚线用 */
@@ -774,6 +781,23 @@ export function BoardStage(props: { design: BoardDesign }) {
         return noteId;
     };
 
+    /** 让 AI 顺着划中的那句补一条批注：只填进输入框（可改可重补），点「存下」才落库 */
+    const fillNoteWithAi = async (pick: { index: number; start: number; end: number }) => {
+        const doc = editDoc;
+        if (!doc || noteAiBusy) return;
+        const block = doc.blocks[pick.index];
+        const quote = block?.text.slice(pick.start, pick.end).trim();
+        if (!block || !quote) return;
+        const seq = ++noteAiSeq.current;
+        setNoteAiBusy(true);
+        try {
+            const text = await draftNoteWithAi({ title: doc.title, quote, paragraph: block.text });
+            if (seq === noteAiSeq.current && text) setNoteDraft(text);
+        } finally {
+            if (seq === noteAiSeq.current) setNoteAiBusy(false);
+        }
+    };
+
     /** 从浏览器选区算出「哪段 + 第几个字到第几个字」；at = 松手那个点（工具条出现在这里） */
     const readSelection = (
         root: HTMLElement | null,
@@ -874,7 +898,10 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 type="button"
                                 className="bst-src-pick-xl"
                                 onClick={() => {
+                                    noteAiSeq.current += 1;
                                     setNoteDraft("");
+                                    setNoteAiBusy(false);
+                                    setNoteAiOk(hasNoteAi());
                                     setAssignOpen(false);
                                     setComposeOpen(true);
                                 }}
@@ -941,7 +968,7 @@ export function BoardStage(props: { design: BoardDesign }) {
                             <div
                                 className="bst-note-compose"
                                 style={{
-                                    left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 300)),
+                                    left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 390)),
                                     /* 写作框也在下方，不跟系统菜单撞 */
                                     top: Math.min(
                                         blockPick.point.y + 62,
@@ -958,6 +985,8 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     onChange={(e) => setNoteDraft(e.target.value)}
                                     onKeyDown={(e) => {
                                         if (e.key === "Escape") {
+                                            noteAiSeq.current += 1;
+                                            setNoteAiBusy(false);
                                             setComposeOpen(false);
                                             return;
                                         }
@@ -965,6 +994,8 @@ export function BoardStage(props: { design: BoardDesign }) {
                                         e.preventDefault();
                                         const id = addSpanNote(blockPick, noteDraft);
                                         if (id) setActiveNoteId(id);
+                                        noteAiSeq.current += 1;
+                                        setNoteAiBusy(false);
                                         setComposeOpen(false);
                                         setBlockPick(null);
                                         window.getSelection()?.removeAllRanges();
@@ -972,10 +1003,21 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 />
                                 <button
                                     type="button"
+                                    className="bst-note-ai"
+                                    disabled={noteAiBusy || !noteAiOk}
+                                    title={noteAiOk ? "让 AI 顺着这句补一条，补完可改" : "没配辅助 API，先去设置里绑定"}
+                                    onClick={() => void fillNoteWithAi(blockPick)}
+                                >
+                                    {noteAiBusy ? "补…" : "AI 补一句"}
+                                </button>
+                                <button
+                                    type="button"
                                     disabled={!noteDraft.trim()}
                                     onClick={() => {
                                         const id = addSpanNote(blockPick, noteDraft);
                                         if (id) setActiveNoteId(id);
+                                        noteAiSeq.current += 1;
+                                        setNoteAiBusy(false);
                                         setComposeOpen(false);
                                         setBlockPick(null);
                                         window.getSelection()?.removeAllRanges();
@@ -986,7 +1028,11 @@ export function BoardStage(props: { design: BoardDesign }) {
                                 <button
                                     type="button"
                                     className="bst-src-pick-cancel"
-                                    onClick={() => setComposeOpen(false)}
+                                    onClick={() => {
+                                        noteAiSeq.current += 1;
+                                        setNoteAiBusy(false);
+                                        setComposeOpen(false);
+                                    }}
                                 >
                                     取消
                                 </button>

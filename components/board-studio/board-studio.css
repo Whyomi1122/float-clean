@@ -1236,6 +1236,13 @@
     cursor: default;
 }
 
+/* 「AI 补一句」：次要按钮，描边不抢「存下」；点了才调 API */
+.bst-note-compose > button.bst-note-ai {
+    color: #d9d3c4;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
 /* 合并件可改来源时：留着指示，但不要手型抢过纸张本身的质感 */
 .bst-merged-editable .ps-blocks {
     position: relative;
