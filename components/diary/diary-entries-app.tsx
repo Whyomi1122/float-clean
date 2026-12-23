@@ -702,18 +702,6 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
           >
             <SquarePen size={20} />
           </button>
-          <button
-            type="button"
-            className="note-wall-menu-btn diary-font-upload-btn"
-            onClick={() => setFontPanelOpen(true)}
-            aria-label="日记字体设置"
-            title="日记字体设置"
-          >
-            <span className="diary-font-upload-mark" aria-hidden="true">Aa</span>
-          </button>
-          <button type="button" className="note-wall-menu-btn" onClick={() => setTimerSettingsOpen(true)} aria-label="日记设置">
-            <DotsThree size={28} weight="bold" />
-          </button>
         </span>
       </header>
 
@@ -804,33 +792,12 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
         )}
       </main>
 
-      {timerSettingsOpen ? (
-        <DiaryEntryTimerSettingsPanel
-          characters={characters}
-          settings={settings}
-          generatingCharacterIds={generatingCharacterIds}
-          onChange={setSettings}
-          onClose={() => setTimerSettingsOpen(false)}
-        />
-      ) : null}
-
       {writePanelOpen ? (
         <DiaryEntryWritePanel
           characters={characters}
           generatingCharacterIds={generatingCharacterIds}
           onGenerateMany={generateForCharacters}
           onClose={() => setWritePanelOpen(false)}
-        />
-      ) : null}
-
-      {fontPanelOpen ? (
-        <DiaryEntryFontPanel
-          hasCustomFont={Boolean(diaryFontDataUrl)}
-          scale={diaryFontScale}
-          onUpload={() => fontFileRef.current?.click()}
-          onScaleChange={handleDiaryFontScaleChange}
-          onReset={handleDiaryFontReset}
-          onClose={() => setFontPanelOpen(false)}
         />
       ) : null}
 
