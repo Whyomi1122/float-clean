@@ -765,46 +765,233 @@
     text-align: center;
 }
 
-/* 现场照片 */
-.ps-photo {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 10px 10px 14px;
-    background: #fff;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+/* ───────── 现场照片（2026-12-23 改版：整张就是一张照片）─────────
+   白边相纸里一张画面，要写的字直接写在画面上（手写体）。
+   抬头 / 拍摄信息表格 / 正文排版一律不出来，底边只留一行小字。
+   字号都用 cqw 跟着照片宽度走：板上缩到 120px 宽时字也还认得出。 */
+.ps-sheet.ps-kind-photo .ps-frame {
+    padding: 0;
+    min-height: 0;
+    gap: 0;
+    display: block;
 }
 
-.ps-tone-dark .ps-photo {
+.ps-photo-body {
+    container-type: inline-size;
+    padding: 9px 9px 0;
+    background: #f6f4ee;
+}
+
+.ps-tone-dark .ps-photo-body {
     background: #23282f;
 }
 
-.ps-photo-frame {
+.ps-photo-scene {
     position: relative;
-    aspect-ratio: 3 / 2;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+}
+
+/* 画不出来的画面：灰色斜杠底 */
+.ps-photo-scene.ps-scene-plain {
     background:
-        repeating-linear-gradient(135deg, rgba(120, 128, 138, 0.1) 0 2px, transparent 2px 8px),
+        repeating-linear-gradient(135deg, rgba(120, 128, 138, 0.16) 0 2px, transparent 2px 8px),
         #d7dbe0;
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-start;
-    padding: 8px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
-.ps-photo-stamp {
-    font-family: var(--ps-mono);
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    color: rgba(255, 255, 255, 0.9);
-    background: rgba(0, 0, 0, 0.45);
-    padding: 2px 6px;
+/* 写字板：夜里拍的，地面接缝 + 闪光灯亮斑 + 四角压暗 */
+.ps-photo-scene.ps-scene-clipboard {
+    background:
+        radial-gradient(80% 60% at 42% 38%, rgba(176, 190, 196, 0.2), transparent 70%),
+        linear-gradient(180deg, #39424a 0%, #2f373e 46%, #232a30 100%);
 }
 
-.ps-photo-caption {
+.ps-photo-scene.ps-scene-clipboard::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 20cqw),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 25cqw);
+    transform: rotate(-4deg) scale(1.15);
+    opacity: 0.8;
+}
+
+.ps-photo-scene.ps-scene-clipboard::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(46% 40% at 46% 40%, rgba(255, 250, 235, 0.13), transparent 72%),
+        radial-gradient(120% 100% at 50% 50%, transparent 52%, rgba(4, 8, 10, 0.62) 100%);
+}
+
+/* 画面里那块写字板：下缘故意伸出画面（照片没拍全） */
+.ps-photo-board {
+    position: absolute;
+    left: 12.6%;
+    top: 13.8%;
+    width: 74.6%;
+    height: 86%;
+    transform: rotate(-1.6deg);
+    transform-origin: 50% 0;
+    overflow: hidden;
+    background: linear-gradient(180deg, #f2efe6 0%, #e7e3d7 100%);
+    border-radius: 1.8cqw;
+    box-shadow: 0 0.5cqw 0 #b9b4a4, 0 2.6cqw 5cqw rgba(0, 0, 0, 0.5);
+}
+
+/* 板夹上的金属夹 */
+.ps-photo-board::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    top: -2.2cqw;
+    width: 25cqw;
+    height: 5cqw;
+    transform: translateX(-50%);
+    border-radius: 0.8cqw 0.8cqw 1.3cqw 1.3cqw;
+    background: linear-gradient(180deg, #a9aeb4 0%, #7b8087 55%, #5c6066 100%);
+    box-shadow: 0 0.3cqw 0.6cqw rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.ps-photo-board::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    top: -0.7cqw;
+    width: 11.6cqw;
+    height: 1.3cqw;
+    transform: translateX(-50%);
+    border-radius: 0.6cqw;
+    background: #565a60;
+}
+
+/* 手写字：纸上的正文块直接用手的笔迹写，位置当它是写上去的 */
+.ps-photo-hand {
+    position: absolute;
+    left: 6cqw;
+    right: 4.7cqw;
+    top: 6.3cqw;
+    z-index: 1;
+    color: #1b2530;
+    font-size: 4.4cqw;
+    line-height: 1.72;
+    letter-spacing: 0.02em;
+}
+
+/* 没有写字板的照片：字直接盖在画面中间 */
+.ps-photo-scene > .ps-photo-hand {
+    left: 9%;
+    right: 9%;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #232a30;
+}
+
+/* 面上的正文块：去掉纸张那套排版（缩进、左边线、段距），只留笔迹 */
+.ps-photo-hand .ps-p,
+.ps-photo-hand .ps-q,
+.ps-photo-hand .ps-gap,
+.ps-photo-hand .ps-time,
+.ps-photo-hand .ps-hl {
     margin: 0;
-    font-size: 11px;
-    color: var(--ps-ink-2);
+    padding: 0;
+    border: none;
+    font: inherit;
+    color: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+}
+
+/* 半截没拍全的那行：贴着画面底边，被裁掉下半截 */
+.ps-photo-board .ps-photo-hand {
+    bottom: 0;
+}
+
+.ps-photo-board .ps-gap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3.2cqw;
+    display: block;
+    white-space: nowrap;
+}
+
+.ps-photo-hand .ps-gap-line {
+    display: none;
+}
+
+.ps-photo-hand .ps-gap-text {
+    display: block;
+    font-style: normal;
+    letter-spacing: inherit;
+}
+
+/* 烧在画面里的字：时间码 / 日期 */
+.ps-photo-tc,
+.ps-photo-date {
+    position: absolute;
+    z-index: 3;
+    font-family: var(--ps-mono);
+    letter-spacing: 0.08em;
+    color: rgba(240, 244, 240, 0.92);
+    text-shadow: 0 0 0.8cqw rgba(0, 0, 0, 0.85);
+}
+
+.ps-photo-tc {
+    left: 2.2cqw;
+    top: 2cqw;
+    font-size: 3.4cqw;
+    font-weight: 600;
+}
+
+.ps-photo-date {
+    right: 2.2cqw;
+    top: 2.4cqw;
+    font-size: 2.1cqw;
+    color: rgba(240, 244, 240, 0.74);
+}
+
+.ps-scene-plain .ps-photo-tc,
+.ps-scene-plain .ps-photo-date {
+    color: rgba(40, 44, 50, 0.58);
+    text-shadow: none;
+}
+
+/* 底边一行小字：左标本名，右标机关 · 拍摄人 · 时间码 */
+.ps-photo-cap {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 2cqw;
+    padding: 1.6cqw 0.5cqw 2cqw;
+    font-size: clamp(7px, 2.3cqw, 12px);
+    line-height: 1.45;
     letter-spacing: 0.04em;
+    color: #6b6550;
+}
+
+/* 板上卡片很窄时：本名不让位，右边那串（机关 · 拍摄人 · 时间码）省略收尾，不折行 */
+.ps-photo-cap span {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ps-photo-cap span:first-child {
+    flex: 0 0 auto;
+}
+
+.ps-photo-cap span:last-child {
+    color: #8a8578;
+    text-align: right;
 }
 
 /* ───────── 工作台 ───────── */

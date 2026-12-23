@@ -214,7 +214,7 @@ export function PaperSheet(props: {
     /** 抬头按纸覆盖：纸自己说属于哪个机关，不再一律照抄预设机构 */
     const orgName = doc.orgName ?? org.name;
     const orgKo = doc.orgKo ?? org.ko;
-    const isPhoto = doc.kind === "photo";
+    
     const showHead = orgName.trim().length > 0 || doc.no.trim().length > 0;
     const showSeal = !NO_SEAL_KINDS.includes(doc.kind);
 
@@ -229,6 +229,52 @@ export function PaperSheet(props: {
                         <i className="ps-shot-fig" />
                         {doc.title ? <span className="ps-shot-cap">{doc.title}</span> : null}
                         <span className="ps-shot-tc">{tc || "--:--:--"}</span>
+                    </div>
+                </div>
+            </article>
+        );
+    }
+
+    /**
+     * 现场照片（2026-12-23 改版）：整张就是一张照片 —— 白边相纸里一张画面，
+     * 要写的字直接写在画面上（手写体）。抬头 / 拍摄信息表格 / 正文排版一律不出来，
+     * 底边只留一行小字：左边标本名，右边机关 · 拍摄人 · 时间码。
+     * scene="clipboard" 画写字板；画不出来的退回灰色斜杠底，手写直接盖上去。
+     */
+    if (doc.kind === "photo") {
+        const photographer = doc.meta.find((line) => line.k === "拍摄人")?.v.trim() ?? "";
+        const capRight = [orgName, photographer ? `拍摄人 ${photographer}` : "", doc.no].filter(Boolean).join(" · ");
+        const handBlocks = doc.blocks.length ? (
+            <div className={`ps-photo-hand ${handFontClass("other")}`}>
+                {doc.blocks.map((block, index) => (
+                    <Block
+                        block={block}
+                        key={`${block.type}-${index}`}
+                        blockIndex={index}
+                        onClick={props.onBlockClick && block.type !== "gap" ? () => props.onBlockClick!(index) : undefined}
+                        selected={props.selectedBlock === index}
+                        onNoteClick={props.onNoteClick}
+                    />
+                ))}
+            </div>
+        ) : null;
+        return (
+            <article className={`ps-sheet ps-tone-${doc.tone} ps-layout-${doc.layout} ps-kind-photo`}>
+                <div className="ps-frame">
+                    <div className="ps-photo-body">
+                        <div
+                            className={`ps-photo-scene ${
+                                doc.scene === "clipboard" ? "ps-scene-clipboard" : "ps-scene-plain"
+                            }`}
+                        >
+                            <span className="ps-photo-tc">{doc.no || "--:--"}</span>
+                            <span className="ps-photo-date">{formatDate(doc.date)}</span>
+                            {doc.scene === "clipboard" ? <div className="ps-photo-board">{handBlocks}</div> : handBlocks}
+                        </div>
+                        <div className="ps-photo-cap">
+                            <span>{formatTitle(doc.title)}</span>
+                            <span>{capRight}</span>
+                        </div>
                     </div>
                 </div>
             </article>
@@ -255,19 +301,8 @@ export function PaperSheet(props: {
                 </header>
                 ) : null}
 
-                {isPhoto ? (
-                    <div className="ps-photo">
-                        <div className="ps-photo-frame">
-                            <span className="ps-photo-stamp">{doc.no || "CAM —"}</span>
-                        </div>
-                        <p className="ps-photo-caption">{doc.title}</p>
-                    </div>
-                ) : (
-                    <>
-                        <h1 className="ps-title">{formatTitle(doc.title)}</h1>
-                        {doc.titleSub ? <p className="ps-title-sub">{doc.titleSub}</p> : null}
-                    </>
-                )}
+                <h1 className="ps-title">{formatTitle(doc.title)}</h1>
+                {doc.titleSub ? <p className="ps-title-sub">{doc.titleSub}</p> : null}
 
                 {doc.kind === "general_id" ? (
                     <div className="ps-id-photo" aria-hidden="true">

@@ -160,7 +160,7 @@ function mergePictureDocs(items: Array<{ owner: CaseIdentity; doc: PaperDoc }>):
 function cardSize(evidenceId: string, owner?: CaseIdentity, overrides: PaperOverrides = {}): { w: number; h: number } {
     const kind = owner ? paperFor(evidenceId, owner, overrides)?.kind : EV_BY_ID[evidenceId]?.paper?.kind;
     if (kind === "cctv_frame") return { w: 126, h: 72 };
-    if (kind === "photo") return { w: 104, h: 140 };
+    if (kind === "photo") return { w: 122, h: 101 };
     if (kind === "general_sticky") return { w: 64, h: 64 };
     if (kind === "general_clipping") return { w: 96, h: 115 };
     if (kind === "general_id") return { w: 96, h: 119 };
@@ -215,9 +215,9 @@ function tiltOf(index: number, tilt: number): number {
     return index % 2 === 0 ? tilt : -tilt;
 }
 
-/** 图片类不能划选（图片没有文字）：除这两类外都是文字类纸 */
+/** 监控截图不能划选（纯画面）。现场照片上的字是手写盖上去的真文字，2026-12-23 起可划选/注释 */
 function isTextKind(kind: string): boolean {
-    return kind !== "cctv_frame" && kind !== "photo";
+    return kind !== "cctv_frame";
 }
 
 /** 划选范围：单段时 index…start..end；跨段时再带末段下标与末段里的终点（起段 end 收到段尾） */

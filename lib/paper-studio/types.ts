@@ -168,6 +168,11 @@ export interface PaperDoc {
     footer: string;
     tone: PaperTone;
     layout: PaperLayout;
+    /**
+     * 照片类画面（只对 kind === "photo" 生效，可选）：
+     * "clipboard"＝照片里是一块写字板；不给就当画不出来，退回灰色斜杠底。
+     */
+    scene?: "clipboard";
 }
 
 export const PAPER_KIND_LABEL: Record<PaperKind, string> = {

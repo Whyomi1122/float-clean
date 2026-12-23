@@ -249,6 +249,7 @@ const E05_PAPER = {
     ],
     signs: [],
     footer: "",
+    scene: "clipboard" as const,
 };
 
 /** E-03 第一次讯问录像：套「监控截图」模板（画面就是纸，机位与时间码烧在画面里） */
