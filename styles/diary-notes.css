@@ -897,11 +897,18 @@
   color: var(--c-text, #797e85);
 }
 
-/* 空态「让TA写一篇」：位置对齐「我的手记」空态（贴上，不垂直居中），按钮保持深色胶囊 */
+/* 空态「让TA写一篇」：位置/字体都对齐「我的手记」空态，按钮保持深色胶囊 */
 .diary-entry-app .diary-entry-empty {
   min-height: 0;
   justify-content: flex-start;
   padding: 48px 24px;
+  font-family: var(--app-font-family);
+}
+
+.diary-entry-app .diary-entry-empty h2,
+.diary-entry-app .diary-entry-empty p,
+.diary-entry-app .diary-entry-empty button {
+  font-family: var(--app-font-family);
 }
 
 .diary-entry-app .diary-entry-empty button {
