@@ -247,15 +247,6 @@ export function DiaryNoteEditor({ entry, onClose, onSaved, onDelete, onNotice }:
           <div className="dn-blocks dn-editor-blocks">
             {blocks.map((block, index) => (
               <div key={`${block.type}-${index}`} className="dn-block dn-editor-block">
-                <button
-                  type="button"
-                  className="dn-block-remove"
-                  aria-label="删除这一块"
-                  onClick={() => removeBlock(index)}
-                >
-                  <X size={14} />
-                </button>
-
                 {block.type === "paragraph" ? (
                   <AutoTextarea
                     className="dn-para-input"

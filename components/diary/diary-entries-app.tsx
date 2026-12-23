@@ -682,6 +682,17 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
           onChange={handleDiaryFontUpload}
         />
         <span className="diary-entry-header-actions">
+          {activeTab === "character" ? (
+            <button
+              type="button"
+              className="note-wall-menu-btn"
+              onClick={() => setWritePanelOpen(true)}
+              aria-label="让TA写一篇"
+              title="让TA写一篇"
+            >
+              <WandSparkles size={20} strokeWidth={1.7} />
+            </button>
+          ) : null}
           <button
             type="button"
             className="note-wall-menu-btn"
@@ -792,18 +803,6 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
           </div>
         )}
       </main>
-
-      {activeTab === "mine" ? (
-        <button type="button" className="diary-entry-write-btn dn-new-btn" onClick={openCreateNote}>
-          <SquarePen size={18} strokeWidth={1.7} />
-          <span>写一篇</span>
-        </button>
-      ) : (
-        <button type="button" className="diary-entry-write-btn" onClick={() => setWritePanelOpen(true)}>
-          <WandSparkles size={18} strokeWidth={1.7} />
-          <span>让TA写</span>
-        </button>
-      )}
 
       {timerSettingsOpen ? (
         <DiaryEntryTimerSettingsPanel
