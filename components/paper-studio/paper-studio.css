@@ -971,7 +971,7 @@
     align-items: baseline;
     gap: 2cqw;
     padding: 1.6cqw 0.5cqw 2cqw;
-    font-size: clamp(7px, 2.3cqw, 12px);
+    font-size: clamp(7px, 2.5cqw, 13px);
     line-height: 1.45;
     letter-spacing: 0.04em;
     color: #6b6550;
