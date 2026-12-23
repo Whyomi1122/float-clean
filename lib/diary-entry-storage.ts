@@ -97,11 +97,23 @@ function normalizeBlocks(value: unknown, fallbackBody = ""): DiaryEntryBlock[] {
       }
       if (type === "image" || type === "picture" || type === "photo") {
         const description = cleanMultilineText(record.description ?? record.prompt ?? record.text ?? record.alt, 420);
-        if (!description) return null;
+        const mediaId = cleanText(record.mediaId ?? record.media_id, 120);
+        if (!description && !mediaId) return null;
         return {
           type: "image",
           caption: cleanText(record.caption ?? record.title, 80),
-          description,
+          description: description || cleanText(record.caption ?? record.title, 80) || "图片",
+          ...(mediaId ? { mediaId } : {}),
+        };
+      }
+      if (type === "video") {
+        const mediaId = cleanText(record.mediaId ?? record.media_id, 120);
+        if (!mediaId) return null;
+        return {
+          type: "video",
+          caption: cleanText(record.caption ?? record.title, 80),
+          description: cleanMultilineText(record.description ?? record.text ?? record.alt, 200) || undefined,
+          mediaId,
         };
       }
       if (type === "quote") {
@@ -184,6 +196,7 @@ export function normalizeDiaryEntry(raw: unknown): DiaryEntry | null {
     id,
     characterId,
     characterName: cleanText(record.characterName ?? record.character_name, 80) || "角色",
+    author: record.author === "user" ? "user" : "character",
     title,
     dateLabel: cleanText(record.dateLabel ?? record.date_label, 40) || formatDateLabel(createdAt),
     mood: cleanText(record.mood, 60),
@@ -234,6 +247,7 @@ export function createDiaryEntry(input: DiaryEntryInput): DiaryEntry {
     id: generateId("diary_entry"),
     characterId: cleanText(input.characterId, 120),
     characterName: cleanText(input.characterName, 80) || "角色",
+    author: input.author === "user" ? "user" : "character",
     title: cleanText(input.title, 80) || body.slice(0, 20) || "未命名日记",
     dateLabel: cleanText(input.dateLabel, 40) || formatDateLabel(now),
     mood: cleanText(input.mood, 60),
@@ -247,6 +261,30 @@ export function createDiaryEntry(input: DiaryEntryInput): DiaryEntry {
   };
   saveDiaryEntries([entry, ...loadDiaryEntries()]);
   return entry;
+}
+
+/** 只更新「我的手记」：保留原 id / createdAt，刷新 updatedAt 等内容字段。 */
+export function updateDiaryEntry(id: string, input: Partial<DiaryEntryInput>): DiaryEntry | null {
+  if (!id) return null;
+  const all = loadDiaryEntries();
+  const existing = all.find(entry => entry.id === id);
+  if (!existing) return null;
+  const now = new Date().toISOString();
+  const body = cleanMultilineText(input.body ?? existing.body, 6000);
+  const mergedBlocks = input.blocks ?? existing.blocks;
+  const next: DiaryEntry = {
+    ...existing,
+    title: cleanText(input.title ?? existing.title, 80) || body.slice(0, 20) || "未命名日记",
+    dateLabel: cleanText(input.dateLabel ?? existing.dateLabel, 40) || formatDateLabel(existing.createdAt),
+    mood: cleanText(input.mood ?? existing.mood, 60),
+    weather: cleanText(input.weather ?? existing.weather, 60),
+    tags: input.tags !== undefined ? normalizeTags(input.tags) : existing.tags,
+    body,
+    blocks: normalizeBlocks(mergedBlocks, body),
+    updatedAt: now,
+  };
+  saveDiaryEntries(all.map(entry => (entry.id === id ? next : entry)));
+  return next;
 }
 
 export function deleteDiaryEntry(id: string): void {

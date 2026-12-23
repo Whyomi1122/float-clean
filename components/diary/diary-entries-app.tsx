@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
-import { Bot, ChevronLeft, Clock3, NotebookPen, Trash2, WandSparkles, X } from "lucide-react";
+import { Bot, ChevronLeft, ChevronRight, Clock3, NotebookPen, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
 import { DotsThree } from "@phosphor-icons/react";
 
+import { DiaryNoteEditor } from "./diary-note-editor";
+import { DiaryNoteView } from "./diary-note-view";
 import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
 import { generateDiaryEntryForCharacter } from "@/lib/diary-entry-engine";
@@ -23,6 +25,8 @@ import {
   saveDiaryEntryFontScale,
   saveDiaryEntryTimerSettings,
 } from "@/lib/diary-entry-storage";
+import { collectDiaryMediaIds, deleteDiaryMediaRecord, revokeDiaryMediaObjectUrl } from "@/lib/diary-media-storage";
+import { formatDiaryNoteDate } from "@/lib/diary-entry-utils";
 import type { DiaryEntry, DiaryEntryBlock, DiaryEntryTimerSettings, DiaryEntryTrigger } from "@/lib/diary-entry-types";
 import { getThemeAssetDataUrl, saveThemeAssetFromBlob } from "@/lib/theme-storage";
 
@@ -88,6 +92,7 @@ function blockPlainText(block: DiaryEntryBlock): string {
   if (block.type === "paragraph" || block.type === "quote") return block.text;
   if (block.type === "correction") return block.replacement || block.text;
   if (block.type === "image") return block.caption || block.description;
+  if (block.type === "video") return block.caption || block.description || "视频";
   if (block.type === "todo") return block.items.map(item => item.text).join(" / ");
   return "";
 }
@@ -123,6 +128,11 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
   const [activeEntry, setActiveEntry] = useState<DiaryEntry | null>(null);
   const [deleteCandidateEntry, setDeleteCandidateEntry] = useState<DiaryEntry | null>(null);
   const [activeCharacterId, setActiveCharacterId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"mine" | "character">("character");
+  const [searchText, setSearchText] = useState("");
+  const [editorEntry, setEditorEntry] = useState<DiaryEntry | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const tabAutoSelectedRef = useRef(false);
   const [localGeneratingIds, setGeneratingCharacterIds] = useState<string[]>([]);
   const [diaryFontAssetId, setDiaryFontAssetId] = useState<string | null>(() => loadDiaryEntryFontAssetId());
   const [diaryFontDataUrl, setDiaryFontDataUrl] = useState<string | null>(null);
@@ -234,10 +244,14 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
 
   const deleteEntry = useCallback((entry: DiaryEntry) => {
     deleteDiaryEntry(entry.id);
+    for (const mediaId of collectDiaryMediaIds(entry.blocks)) {
+      revokeDiaryMediaObjectUrl(mediaId);
+      void deleteDiaryMediaRecord(mediaId);
+    }
     setActiveEntry(current => current?.id === entry.id ? null : current);
     setDeleteCandidateEntry(current => current?.id === entry.id ? null : current);
     refreshEntries();
-    notify(`已删除 ${entry.characterName} 的日记。`);
+    notify(entry.author === "user" ? "已删除这篇手记。" : `已删除 ${entry.characterName} 的日记。`);
   }, [notify, refreshEntries]);
 
   useEffect(() => {
@@ -493,7 +507,6 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
   }, [resetEntryDrag, unlockEntryDragScroll]);
 
   const handleEntryPointerDown = useCallback((event: PointerEvent<HTMLButtonElement>, entry: DiaryEntry) => {
-    if (!activeCharacterId) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     clearEntryDragTimer();
     const rect = event.currentTarget.getBoundingClientRect();
@@ -529,7 +542,7 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
       }, 430),
       dragging: false,
     };
-  }, [activeCharacterId, clearEntryDragTimer, isEntryOverTrash, lockEntryDragScroll, suppressEntryClick]);
+  }, [clearEntryDragTimer, isEntryOverTrash, lockEntryDragScroll, suppressEntryClick]);
 
   const handleEntryPointerMove = useCallback((event: PointerEvent<HTMLButtonElement>) => {
     const session = entryDragRef.current;
@@ -590,6 +603,56 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
   );
   const activeBookBusy = Boolean(activeBook && generatingCharacterIds.includes(activeBook.characterId));
 
+  useEffect(() => {
+    if (tabAutoSelectedRef.current || entries.length === 0) return;
+    tabAutoSelectedRef.current = true;
+    setActiveTab(entries.some(entry => entry.author === "user") ? "mine" : "character");
+  }, [entries]);
+
+  const normalizedSearch = searchText.trim().toLowerCase();
+  const matchesSearch = useCallback((entry: DiaryEntry): boolean => {
+    if (!normalizedSearch) return true;
+    const haystack = [entry.title, entry.body, ...entry.blocks.map(blockPlainText)].join(" ").toLowerCase();
+    return haystack.includes(normalizedSearch);
+  }, [normalizedSearch]);
+
+  const mineEntries = useMemo(
+    () => entries.filter(entry => entry.author === "user" && matchesSearch(entry)),
+    [entries, matchesSearch],
+  );
+  const characterEntries = useMemo(
+    () => entries.filter(entry => entry.author !== "user" && matchesSearch(entry)),
+    [entries, matchesSearch],
+  );
+  const hasUserEntries = useMemo(() => entries.some(entry => entry.author === "user"), [entries]);
+
+  const openCreateNote = useCallback(() => {
+    setEditorEntry(null);
+    setEditorOpen(true);
+  }, []);
+
+  const openEntry = useCallback((entry: DiaryEntry) => {
+    if (entryDragClickSuppressedRef.current) return;
+    if (entry.author === "user") {
+      setEditorEntry(entry);
+      setEditorOpen(true);
+    } else {
+      setActiveEntry(entry);
+    }
+  }, []);
+
+  const handleEditorSaved = useCallback(() => {
+    refreshEntries();
+    setEditorEntry(null);
+    setEditorOpen(false);
+  }, [refreshEntries]);
+
+  const handleEditorDelete = useCallback((entry: DiaryEntry) => {
+    setEditorOpen(false);
+    setEditorEntry(null);
+    setDeleteCandidateEntry(entry);
+  }, []);
+
   return (
     <section className={`diary-app diary-entry-app ${entryDrag ? "is-entry-dragging" : ""}`} style={diaryEntryStyle}>
       {generatingCharacterIds.length > 0 && (
@@ -602,14 +665,14 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
         <button
           type="button"
           className="diary-icon-btn"
-          onClick={() => (activeBook ? setActiveCharacterId(null) : onBack())}
+          onClick={onBack}
           aria-label="返回"
         >
           <ChevronLeft size={20} />
         </button>
         <div>
-          <h1>{activeBook ? `${activeBook.characterName} 的日记` : "日记"}</h1>
-          <p>{activeBook ? `共 ${activeBook.entries.length} 篇手写日常` : "每个角色一本，点开翻阅"}</p>
+          <h1>手记</h1>
+          <p>{activeTab === "mine" ? "我的手记，只有自己能看" : "角色写下的纸页和片段"}</p>
         </div>
         <input
           ref={fontFileRef}
@@ -619,6 +682,15 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
           onChange={handleDiaryFontUpload}
         />
         <span className="diary-entry-header-actions">
+          <button
+            type="button"
+            className="note-wall-menu-btn"
+            onClick={openCreateNote}
+            aria-label="新建手记"
+            title="新建手记"
+          >
+            <SquarePen size={20} />
+          </button>
           <button
             type="button"
             className="note-wall-menu-btn diary-font-upload-btn"
@@ -634,74 +706,104 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
         </span>
       </header>
 
-      <main ref={entryMainRef} className="diary-entry-main">
-        {entries.length === 0 ? (
-          <div className="diary-entry-empty">
-            <NotebookPen size={34} strokeWidth={1.5} />
-            <h2>还没有日记</h2>
-            <p>让角色先写一篇，纸面会从这里开始铺开。</p>
-            <button type="button" onClick={() => setWritePanelOpen(true)}>让TA写一篇</button>
-          </div>
-        ) : activeBook ? (
-          <div className="diary-entry-list">
-            {activeBook.entries.map(entry => (
-              <DiaryEntryCard
+      <main ref={entryMainRef} className="diary-entry-main dn-main">
+        <div className="dn-tabs" role="tablist" aria-label="手记分类">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "mine"}
+            className={`dn-tab ${activeTab === "mine" ? "is-active" : ""}`}
+            onClick={() => setActiveTab("mine")}
+          >
+            我的手记
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "character"}
+            className={`dn-tab ${activeTab === "character" ? "is-active" : ""}`}
+            onClick={() => setActiveTab("character")}
+          >
+            TA 写的
+          </button>
+        </div>
+
+        <label className="dn-search">
+          <Search size={16} />
+          <input
+            value={searchText}
+            onChange={event => setSearchText(event.target.value)}
+            placeholder="搜索手记或内容…"
+            aria-label="搜索手记"
+          />
+        </label>
+
+        {activeTab === "mine" ? (
+          mineEntries.length > 0 ? (
+            <div className="dn-list">
+              {mineEntries.map(entry => (
+                <DiaryNoteCard
+                  key={entry.id}
+                  entry={entry}
+                  isMine
+                  isDragSource={entryDrag?.entry.id === entry.id}
+                  onPointerDown={(event) => handleEntryPointerDown(event, entry)}
+                  onPointerMove={handleEntryPointerMove}
+                  onPointerUp={handleEntryPointerUp}
+                  onPointerCancel={handleEntryPointerCancel}
+                  onPointerLeave={handleEntryPointerLeave}
+                  onClick={() => openEntry(entry)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="dn-empty">
+              <NotebookPen size={34} strokeWidth={1.5} />
+              <h2>{hasUserEntries ? "没找到相关手记" : "还没有我的手记"}</h2>
+              <p>{hasUserEntries ? "换个关键词试试。" : "写点自己的东西，只有自己能看。"}</p>
+              {hasUserEntries ? null : (
+                <button type="button" onClick={openCreateNote}>写第一篇</button>
+              )}
+            </div>
+          )
+        ) : characterEntries.length > 0 ? (
+          <div className="dn-list">
+            {characterEntries.map(entry => (
+              <DiaryNoteCard
                 key={entry.id}
                 entry={entry}
+                isMine={false}
                 isDragSource={entryDrag?.entry.id === entry.id}
                 onPointerDown={(event) => handleEntryPointerDown(event, entry)}
                 onPointerMove={handleEntryPointerMove}
                 onPointerUp={handleEntryPointerUp}
                 onPointerCancel={handleEntryPointerCancel}
                 onPointerLeave={handleEntryPointerLeave}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  if (entryDragClickSuppressedRef.current) {
-                    event.preventDefault();
-                    return;
-                  }
-                  setActiveEntry(entry);
-                }}
+                onClick={() => openEntry(entry)}
               />
             ))}
           </div>
         ) : (
-          <div className="diary-shelf">
-            {[0, 1].map(column => (
-              <div className="diary-shelf-column" key={column}>
-                {books.filter((_, index) => index % 2 === column).map(book => (
-                  <DiaryBookCover
-                    key={book.characterId}
-                    book={book}
-                    busy={generatingCharacterIds.includes(book.characterId)}
-                    onOpen={() => setActiveCharacterId(book.characterId)}
-                  />
-                ))}
-              </div>
-            ))}
+          <div className="diary-entry-empty">
+            <NotebookPen size={34} strokeWidth={1.5} />
+            <h2>还没有日记</h2>
+            <p>让角色先写一篇，纸面会从这里开始铺开。</p>
+            <button type="button" onClick={() => setWritePanelOpen(true)}>让TA写一篇</button>
           </div>
         )}
       </main>
 
-      {entries.length > 0 ? (
-        activeBook ? (
-          <button
-            type="button"
-            className="diary-entry-write-btn"
-            disabled={activeBookBusy}
-            aria-busy={activeBookBusy}
-            onClick={() => generateForCharacters([activeBook.characterId])}
-          >
-            <WandSparkles size={18} strokeWidth={1.7} />
-            {activeBookBusy ? <DiaryWritingStatus /> : <span>让TA写</span>}
-          </button>
-        ) : (
-          <button type="button" className="diary-entry-write-btn" onClick={() => setWritePanelOpen(true)}>
-            <WandSparkles size={18} strokeWidth={1.7} />
-            <span>让TA写</span>
-          </button>
-        )
-      ) : null}
+      {activeTab === "mine" ? (
+        <button type="button" className="diary-entry-write-btn dn-new-btn" onClick={openCreateNote}>
+          <SquarePen size={18} strokeWidth={1.7} />
+          <span>写一篇</span>
+        </button>
+      ) : (
+        <button type="button" className="diary-entry-write-btn" onClick={() => setWritePanelOpen(true)}>
+          <WandSparkles size={18} strokeWidth={1.7} />
+          <span>让TA写</span>
+        </button>
+      )}
 
       {timerSettingsOpen ? (
         <DiaryEntryTimerSettingsPanel
@@ -734,7 +836,25 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
       ) : null}
 
       {activeEntry ? (
-        <DiaryEntryDetail entry={activeEntry} onClose={() => setActiveEntry(null)} />
+        <DiaryNoteView
+          entry={activeEntry}
+          onClose={() => setActiveEntry(null)}
+          onDelete={setDeleteCandidateEntry}
+        />
+      ) : null}
+
+      {editorOpen ? (
+        <DiaryNoteEditor
+          key={editorEntry?.id ?? "new"}
+          entry={editorEntry}
+          onClose={() => {
+            setEditorOpen(false);
+            setEditorEntry(null);
+          }}
+          onSaved={handleEditorSaved}
+          onDelete={handleEditorDelete}
+          onNotice={notify}
+        />
       ) : null}
 
       {deleteCandidateEntry ? (
@@ -749,8 +869,8 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
             <div className="nw-delete-confirm-icon">
               <Trash2 size={24} strokeWidth={1.8} />
             </div>
-            <h2 id="diary-entry-delete-title">删除日记</h2>
-            <p>这篇日记会被删除，对应的短期记忆事件也会消失。</p>
+            <h2 id="diary-entry-delete-title">删除手记</h2>
+            <p>{deleteCandidateEntry.author === "user" ? "这篇手记会被删除，手记里的图片和视频也会一起清掉。" : "这篇日记会被删除，对应的短期记忆事件也会消失。"}</p>
             <div>
               <button type="button" className="nw-secondary-btn" onClick={() => setDeleteCandidateEntry(null)}>取消</button>
               <button type="button" className="nw-danger-btn" onClick={() => deleteEntry(deleteCandidateEntry)}>
@@ -843,6 +963,58 @@ function DiaryEntryCardContent({ entry }: { entry: DiaryEntry }) {
         <time>{formatEntryTime(entry.createdAt)}</time>
       </span>
     </>
+  );
+}
+
+function DiaryNoteCard({
+  entry,
+  isMine,
+  isDragSource,
+  onClick,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+  onPointerLeave,
+}: {
+  entry: DiaryEntry;
+  isMine: boolean;
+  isDragSource: boolean;
+  onClick: () => void;
+  onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
+  onPointerMove: (event: PointerEvent<HTMLButtonElement>) => void;
+  onPointerUp: (event: PointerEvent<HTMLButtonElement>) => void;
+  onPointerCancel: (event: PointerEvent<HTMLButtonElement>) => void;
+  onPointerLeave: (event: PointerEvent<HTMLButtonElement>) => void;
+}) {
+  const preview = entry.blocks.map(blockPlainText).filter(Boolean).join(" ");
+  return (
+    <button
+      type="button"
+      className={`dn-card ${isDragSource ? "is-drag-source" : ""}`}
+      draggable={false}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onPointerLeave={onPointerLeave}
+      onContextMenu={event => event.preventDefault()}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
+    >
+      <span className="dn-card-body">
+        <strong className="dn-card-title">{entry.title}</strong>
+        <span className="dn-card-preview">{clipText(preview || entry.body, 90)}</span>
+        <span className="dn-card-meta">
+          <em className={`dn-tag ${isMine ? "is-mine" : "is-char"}`}>{isMine ? "我写的" : "TA 写的"}</em>
+          {!isMine ? <span className="dn-card-author">{entry.characterName}</span> : null}
+          <time>{formatDiaryNoteDate(entry.createdAt)}</time>
+        </span>
+      </span>
+      <ChevronRight size={16} className="dn-card-chevron" aria-hidden="true" />
+    </button>
   );
 }
 
@@ -1183,6 +1355,13 @@ function DiaryBlockView({ block }: { block: DiaryEntryBlock }) {
       <figure className="diary-entry-image-block">
         <div>{block.description}</div>
         {block.caption ? <figcaption>{block.caption}</figcaption> : null}
+      </figure>
+    );
+  }
+  if (block.type === "video") {
+    return (
+      <figure className="diary-entry-image-block">
+        <div>{block.caption || block.description || "视频"}</div>
       </figure>
     );
   }

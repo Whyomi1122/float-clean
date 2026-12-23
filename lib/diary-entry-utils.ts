@@ -167,8 +167,15 @@ export function parseDiaryEntryContent(content: string): ParsedDiaryEntry {
   };
 }
 
+export function formatDiaryNoteDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getMonth() + 1}月${date.getDate()}日 ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
 export function formatDiaryEntryContext(entries: Array<{
   characterName: string;
+  author?: string;
   title: string;
   dateLabel: string;
   mood: string;
@@ -177,7 +184,9 @@ export function formatDiaryEntryContext(entries: Array<{
   body: string;
   createdAt: string;
 }>): string {
+  // 我的手记默认私密，不进角色的日记生成上下文。
   const active = [...entries]
+    .filter(entry => entry.author !== "user")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 12);
   if (active.length === 0) return "暂无日记";

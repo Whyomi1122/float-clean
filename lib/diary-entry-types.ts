@@ -1,5 +1,11 @@
 export type DiaryEntryTrigger = "manual" | "timer";
 
+/** 手记作者：不填按 character 归一化（旧手记全是 TA 写的）。 */
+export type DiaryEntryAuthor = "user" | "character";
+
+/** 我的手的记统一挂在 "user" 这个虚拟角色 id 下，不参与任何角色注入。 */
+export const USER_DIARY_OWNER_ID = "user";
+
 export type DiaryEntryTodoItem = {
   text: string;
   done: boolean;
@@ -10,12 +16,14 @@ export type DiaryEntryBlock =
   | { type: "quote"; text: string }
   | { type: "correction"; text: string; replacement?: string }
   | { type: "todo"; title?: string; items: DiaryEntryTodoItem[] }
-  | { type: "image"; caption?: string; description: string };
+  | { type: "image"; caption?: string; description: string; mediaId?: string }
+  | { type: "video"; caption?: string; description?: string; mediaId: string };
 
 export type DiaryEntry = {
   id: string;
   characterId: string;
   characterName: string;
+  author?: DiaryEntryAuthor;
   title: string;
   dateLabel: string;
   mood: string;
@@ -31,6 +39,7 @@ export type DiaryEntry = {
 export type DiaryEntryInput = {
   characterId: string;
   characterName: string;
+  author?: DiaryEntryAuthor;
   title: string;
   dateLabel?: string;
   mood?: string;

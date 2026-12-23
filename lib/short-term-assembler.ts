@@ -132,6 +132,7 @@ function formatDiaryBlockForTimeline(block: DiaryEntryBlock): string {
     if (block.type === "paragraph" || block.type === "quote") return block.text;
     if (block.type === "correction") return block.replacement || block.text;
     if (block.type === "image") return block.caption || block.description;
+    if (block.type === "video") return block.caption || block.description || "视频";
     if (block.type === "todo") return [
         block.title,
         block.items.map(item => `${item.done ? "完成" : "待办"}:${item.text}`).join(" / "),
@@ -649,7 +650,8 @@ export function loadNativeTimeline(
 
     // ── Diary entries ──
     const diaryEntries = loadDiaryEntries().filter(entry =>
-        entry.characterId === characterId
+        entry.author !== "user"
+        && entry.characterId === characterId
         && (!options?.afterTimestamp || entry.createdAt > options.afterTimestamp)
     );
     for (const diaryEntry of diaryEntries) {

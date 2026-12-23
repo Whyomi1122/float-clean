@@ -240,6 +240,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
       { type: "indexeddb", dbName: "reading-raw-files", label: "阅读原始文件" },
       { type: "indexeddb", dbName: "reading-appearance-assets", label: "阅读外观素材" },
       { type: "indexeddb", dbName: "ai_phone_music_db_v1", label: "本地音乐" },
+      { type: "indexeddb", dbName: "ai_phone_diary_media_db_v1", label: "手记图片与视频" },
       {
         type: "kv",
         label: "内容应用配置与缓存",
