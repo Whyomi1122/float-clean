@@ -4,10 +4,11 @@
 // 改完写回 OVERRIDE，板面立刻换成改后的样子。
 //
 // 覆盖层只存在这台电脑的浏览器里，**不进案件包**。
-// 想永久写进案子：制版台「复制 JSON」复制出来，改源码再发版。
+// 想永久写进案子：板面「互通 → 导出改过的纸」导出 JSON，把内容写进 paper-seed.ts 再发版。
 
 import type { CaseIdentity } from "@/lib/case-engine/types";
 import type { PaperDoc, PaperNote, PaperSpan } from "@/lib/paper-studio/types";
+import { BOARD_SYNC_SEED } from "./paper-seed";
 
 const HANDOFF_KEY = "board-studio:paper-handoff:v1";
 const OVERRIDE_KEY = "board-studio:paper-overrides:v1";
@@ -204,6 +205,28 @@ export function writePaperEdits(edits: PaperEdits): void {
     writeJson(PAPER_EDITS_KEY, edits);
 }
 
+// ── 永久入库（2026-12-23）：仓库自带一份改过的纸 + 划线注释（paper-seed.ts），垫在本机数据下面 ──
+/** 本机改过的纸 + 仓库自带的（同一张纸本机优先） */
+export function withSeedOverrides(local: PaperOverrides): PaperOverrides {
+    return { ...BOARD_SYNC_SEED.overrides, ...local };
+}
+
+/** 本机的划线/注释 + 仓库自带的（同一张纸按段合并：本机有的字段覆盖仓库那份） */
+export function withSeedEdits(local: PaperEdits): PaperEdits {
+    const out: PaperEdits = {};
+    const keys = new Set([...Object.keys(BOARD_SYNC_SEED.edits), ...Object.keys(local)]);
+    for (const key of keys) {
+        const blocks: PaperDocEdit = {};
+        const seedDoc = BOARD_SYNC_SEED.edits[key] ?? {};
+        const localDoc = local[key] ?? {};
+        for (const bi of new Set([...Object.keys(seedDoc), ...Object.keys(localDoc)])) {
+            blocks[bi] = { ...(seedDoc[bi] ?? {}), ...(localDoc[bi] ?? {}) };
+        }
+        if (Object.keys(blocks).length) out[key] = blocks;
+    }
+    return out;
+}
+
 // ── 互通包（2026-12-23）：把「改过的纸 + 划线注释」打成一个文件，电脑 ↔ 手机互相搬 ──
 // 只带这两样（板面布局/便利贴/线/拆封状态都不带，免得两边互相覆盖）。
 export const BOARD_SYNC_TAG = "float-board-sync";
@@ -220,14 +243,14 @@ export interface BoardSyncPack {
     edits: PaperEdits;
 }
 
-/** 导出：本机改过的纸 + 划线注释（没改过就两样都是空，照样给个空包） */
+/** 导出：本机改过的纸 + 划线注释，连仓库自带那份（永久入库）一起给，换设备拿到就是完整的一份 */
 export function buildBoardSyncPack(): BoardSyncPack {
     return {
         tag: BOARD_SYNC_TAG,
         version: BOARD_SYNC_VERSION,
         exportedAt: Date.now(),
-        overrides: readOverrides(),
-        edits: readPaperEdits(),
+        overrides: withSeedOverrides(readOverrides()),
+        edits: withSeedEdits(readPaperEdits()),
     };
 }
 

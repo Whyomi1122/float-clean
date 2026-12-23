@@ -11,7 +11,7 @@ import { CASES } from "@/lib/case-engine/cases";
 import { boardColor, boardInk, lineColor, paperColor, pinColor, SCENE_SRC, type BoardDesign } from "@/lib/board-design";
 import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
-import { applyPaperEdits, markUnsealed, overrideKey, readBoardState, readOverrides, readPaperEdits, readUnsealed, writeBoardState, writeHandoff, writePaperEdits, type BoardStickyState, type PaperDocEdit, type PaperEdits, type PaperOverrides } from "@/lib/board-studio/paper-edit";
+import { applyPaperEdits, markUnsealed, overrideKey, readBoardState, readOverrides, readPaperEdits, readUnsealed, withSeedEdits, withSeedOverrides, writeBoardState, writeHandoff, writePaperEdits, type BoardStickyState, type PaperDocEdit, type PaperEdits, type PaperOverrides } from "@/lib/board-studio/paper-edit";
 import { loadCharacters } from "@/lib/character-storage";
 import { draftNoteWithAi, hasNoteAi } from "@/lib/board-studio/note-ai";
 
@@ -402,8 +402,8 @@ export function BoardStage(props: { design: BoardDesign }) {
         }
         return undefined;
     })();
-    /** 底稿叠上已存的划线/注释后的纸：渲染用这份 */
-    const editDoc: PaperDoc | undefined = editBaseDoc ? applyPaperEdits(editBaseDoc, paperEdits[editRootKey ?? ""]) : undefined;
+    /** 底稿叠上已存的划线/注释后的纸：渲染用这份（仓库自带那份垫在下面，本机改的优先） */
+    const editDoc: PaperDoc | undefined = editBaseDoc ? applyPaperEdits(editBaseDoc, withSeedEdits(paperEdits)[editRootKey ?? ""]) : undefined;
     /** 选区工具条：归属变更 / 注释输入各自展开 */
     const [assignOpen, setAssignOpen] = useState(false);
     const [composeOpen, setComposeOpen] = useState(false);
@@ -551,7 +551,7 @@ export function BoardStage(props: { design: BoardDesign }) {
 
     /** 制版台在另一个标签页存回后，这边不刷新也要跟着变 */
     useEffect(() => {
-        const sync = () => setOverrides(readOverrides());
+        const sync = () => setOverrides(withSeedOverrides(readOverrides()));
         sync();
         const onStorage = (e: StorageEvent) => {
             if (!e.key || e.key === "board-studio:paper-overrides:v1") sync();
