@@ -1,34 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { BookOpenText, ChevronLeft, StickyNote } from "lucide-react";
-
 import { DiaryEntriesApp } from "./diary-entries-app";
-import { NoteWallApp } from "./note-wall-app";
 
 type DiaryAppProps = {
   onClose: () => void;
   onNotice?: (message: string) => void;
 };
 
-type DiaryView = "home" | "entries" | "notewall";
-
-const NOTE_WALL_UI_ENABLED = false;
-
 export function DiaryApp({ onClose, onNotice }: DiaryAppProps) {
-  const [view, setView] = useState<DiaryView>("home");
-  const todayLabel = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "2-digit",
-  }).format(new Date()).toUpperCase();
+  return <DiaryEntriesApp onBack={onClose} onNotice={onNotice} />;
+}
 
-  if (NOTE_WALL_UI_ENABLED && view === "notewall") {
-    return <NoteWallApp onBack={() => setView("home")} onNotice={onNotice} />;
-  }
-
-  if (view === "entries") {
-    return <DiaryEntriesApp onBack={() => setView("home")} onNotice={onNotice} />;
-  }
+/* 以下为旧版首页（DIARY 封面卡）备份，2026-12-23 起不再渲染。
+type DiaryView = "home" | "entries" | "notewall";
 
   return (
     <section className="diary-app">
@@ -93,3 +77,4 @@ export function DiaryApp({ onClose, onNotice }: DiaryAppProps) {
     </section>
   );
 }
+*/

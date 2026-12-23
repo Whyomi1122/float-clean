@@ -120,6 +120,25 @@ export function DiaryNoteEditor({ entry, onClose, onSaved, onDelete, onNotice }:
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMediaTargetRef = useRef<number | null>(null);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const apply = () => {
+      const el = overlayRef.current;
+      if (!el) return;
+      const overlap = Math.max(0, window.innerHeight - vv.height);
+      el.style.bottom = `${overlap}px`;
+    };
+    apply();
+    vv.addEventListener("resize", apply);
+    vv.addEventListener("scroll", apply);
+    return () => {
+      vv.removeEventListener("resize", apply);
+      vv.removeEventListener("scroll", apply);
+    };
+  }, []);
 
   const dateText = formatDiaryNoteDate(entry?.createdAt ?? new Date().toISOString());
 
@@ -210,7 +229,7 @@ export function DiaryNoteEditor({ entry, onClose, onSaved, onDelete, onNotice }:
   };
 
   return (
-    <div className="dn-paper-overlay dn-editor-overlay" role="dialog" aria-modal="true">
+    <div ref={overlayRef} className="dn-paper-overlay dn-editor-overlay" role="dialog" aria-modal="true">
       <section className="dn-paper dn-editor-paper">
         <header className="dn-topbar">
           <button type="button" className="dn-back" onClick={onClose} aria-label="返回">
@@ -271,6 +290,7 @@ export function DiaryNoteEditor({ entry, onClose, onSaved, onDelete, onNotice }:
                   <TodoEditor
                     block={block}
                     onChange={next => updateBlock(index, next)}
+                    onRemove={() => removeBlock(index)}
                   />
                 ) : null}
 
@@ -375,9 +395,11 @@ export function DiaryNoteEditor({ entry, onClose, onSaved, onDelete, onNotice }:
 function TodoEditor({
   block,
   onChange,
+  onRemove,
 }: {
   block: TodoBlock;
   onChange: (block: TodoBlock) => void;
+  onRemove: () => void;
 }) {
   const setItem = (index: number, patch: { text?: string; done?: boolean }) => {
     onChange({
@@ -387,6 +409,10 @@ function TodoEditor({
   };
 
   const removeItem = (index: number) => {
+    if (block.items.length <= 1) {
+      onRemove();
+      return;
+    }
     onChange({ ...block, items: block.items.filter((_, i) => i !== index) });
   };
 
