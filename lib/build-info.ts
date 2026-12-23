@@ -18,9 +18,16 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.23-156",
+    version: "2026.12.23-157",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.23-157",
+            title: "手记空态位置统一",
+            items: [
+                "「TA 写的」空态上移到与「我的手记」空态相同的位置，按钮颜色不变",
+            ],
+        },
         {
             version: "2026.12.23-156",
             title: "手记修复",
