@@ -204,6 +204,100 @@ export function writePaperEdits(edits: PaperEdits): void {
     writeJson(PAPER_EDITS_KEY, edits);
 }
 
+// ── 互通包（2026-12-23）：把「改过的纸 + 划线注释」打成一个文件，电脑 ↔ 手机互相搬 ──
+// 只带这两样（板面布局/便利贴/线/拆封状态都不带，免得两边互相覆盖）。
+export const BOARD_SYNC_TAG = "float-board-sync";
+export const BOARD_SYNC_VERSION = 1;
+
+export interface BoardSyncPack {
+    /** 固定标记：导入时先认这个，认不出就不动 */
+    tag: typeof BOARD_SYNC_TAG;
+    version: typeof BOARD_SYNC_VERSION;
+    exportedAt: number;
+    /** 改过的纸：key = `材料::人`（和 overrideKey 一样） */
+    overrides: PaperOverrides;
+    /** 划线/注释：key = 纸的 key（和 paperEdits 的 key 一样） */
+    edits: PaperEdits;
+}
+
+/** 导出：本机改过的纸 + 划线注释（没改过就两样都是空，照样给个空包） */
+export function buildBoardSyncPack(): BoardSyncPack {
+    return {
+        tag: BOARD_SYNC_TAG,
+        version: BOARD_SYNC_VERSION,
+        exportedAt: Date.now(),
+        overrides: readOverrides(),
+        edits: readPaperEdits(),
+    };
+}
+
+/**
+ * 读一份互通包（从 JSON 文本或已解析的对象都行）。
+ * 只认本格式；缺字段的旧包/坏包返回 null，调用方不许拿它动数据。
+ */
+export function parseBoardSyncPack(input: unknown): BoardSyncPack | null {
+    let raw: unknown = input;
+    if (typeof input === "string") {
+        try {
+            raw = JSON.parse(input);
+        } catch {
+            return null;
+        }
+    }
+    if (!raw || typeof raw !== "object") return null;
+    const obj = raw as Partial<BoardSyncPack>;
+    if (obj.tag !== BOARD_SYNC_TAG) return null;
+    const overrides: PaperOverrides = {};
+    if (obj.overrides && typeof obj.overrides === "object") {
+        for (const [key, doc] of Object.entries(obj.overrides)) {
+            if (doc && doc.version === 1 && doc.kind) overrides[key] = doc;
+        }
+    }
+    const edits: PaperEdits = {};
+    if (obj.edits && typeof obj.edits === "object") {
+        for (const [key, doc] of Object.entries(obj.edits)) {
+            if (!doc || typeof doc !== "object") continue;
+            const blocks: PaperDocEdit = {};
+            for (const [bi, be] of Object.entries(doc)) {
+                if (!be || typeof be !== "object") continue;
+                const next: PaperBlockEdit = {};
+                if (typeof be.source === "string") next.source = be.source;
+                else if (be.source === null) next.source = null;
+                if (Array.isArray(be.spans)) {
+                    next.spans = be.spans.filter(
+                        (sp): sp is PaperSpan => !!sp && typeof sp.start === "number" && typeof sp.end === "number",
+                    );
+                }
+                if (Array.isArray(be.notes)) {
+                    next.notes = be.notes.filter(
+                        (n): n is PaperNote => !!n && typeof n.id === "string" && typeof n.text === "string",
+                    );
+                }
+                if (Object.keys(next).length) blocks[bi] = next;
+            }
+            if (Object.keys(blocks).length) edits[key] = blocks;
+        }
+    }
+    return {
+        tag: BOARD_SYNC_TAG,
+        version: BOARD_SYNC_VERSION,
+        exportedAt: typeof obj.exportedAt === "number" ? obj.exportedAt : 0,
+        overrides,
+        edits,
+    };
+}
+
+/** 导入：并进本机（同一张纸两边都有改动时，导入的这份覆盖本机这份；没提到的保持不动） */
+export function importBoardSyncPack(pack: BoardSyncPack): { overrides: number; edits: number } {
+    const ov = readOverrides();
+    for (const [key, doc] of Object.entries(pack.overrides)) ov[key] = doc;
+    writeJson(OVERRIDE_KEY, ov);
+    const ed = readPaperEdits();
+    for (const [key, doc] of Object.entries(pack.edits)) ed[key] = doc;
+    writeJson(PAPER_EDITS_KEY, ed);
+    return { overrides: Object.keys(pack.overrides).length, edits: Object.keys(pack.edits).length };
+}
+
 /** 把保存的划线/注释套到当前底稿上（按段下标对齐；底稿换版也只覆写存在的段） */
 export function applyPaperEdits(base: PaperDoc | undefined, edit: PaperDocEdit | undefined): PaperDoc | undefined {
     if (!base || !edit) return base;

@@ -3,7 +3,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     DEFAULT_DESIGN,
     PRESETS,
@@ -12,6 +12,7 @@ import {
     type BoardDesign,
     type BoardPresetId,
 } from "@/lib/board-design";
+import { buildBoardSyncPack, importBoardSyncPack, parseBoardSyncPack } from "@/lib/board-studio/paper-edit";
 import { BoardStage } from "./stage";
 import "./board-studio.css";
 
@@ -39,6 +40,46 @@ export function BoardStudio(props: { onClose?: () => void }) {
         setDirty(false);
         const now = new Date();
         setSavedAt(`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
+    };
+
+    /** 互通：导出改过的纸 + 划线注释成一个文件；导入时先认格式，认不出就不动 */
+    const fileRef = useRef<HTMLInputElement | null>(null);
+    const [syncMsg, setSyncMsg] = useState("");
+    const exportSync = () => {
+        const pack = buildBoardSyncPack();
+        const n = Object.keys(pack.overrides).length;
+        const m = Object.keys(pack.edits).length;
+        if (!n && !m) {
+            setSyncMsg("这台机器还没有改过的纸或划线注释");
+            return;
+        }
+        const text = JSON.stringify(pack, null, 2);
+        const blob = new Blob([text], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `float-board-sync-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setSyncMsg(`已导出：改过的纸 ${n} 张 · 划线注释 ${m} 张纸`);
+    };
+    const importSync = async (file: File) => {
+        try {
+            const text = await file.text();
+            const pack = parseBoardSyncPack(text);
+            if (!pack) {
+                setSyncMsg("这个文件不是互通包（认不出格式），没有动本机数据");
+                return;
+            }
+            const got = importBoardSyncPack(pack);
+            // 板面那边监听 localStorage 变化不会自己刷新，直接重新读一遍
+            window.dispatchEvent(new StorageEvent("storage", { key: "board-studio:paper-overrides:v1" }));
+            setSyncMsg(`已导入：改过的纸 ${got.overrides} 张 · 划线注释 ${got.edits} 张纸（同一张纸本机有的会被这份覆盖）`);
+        } catch {
+            setSyncMsg("读不了这个文件");
+        }
     };
 
     return (
@@ -88,6 +129,31 @@ export function BoardStudio(props: { onClose?: () => void }) {
 
                 <div className="bs-foot">
                     <span className={dirty ? "dirty" : ""}>{dirty ? "有改动未保存" : savedAt ? `已存本地 · ${savedAt}` : "已存本地"}</span>
+                </div>
+
+                <div className="bs-sync">
+                    <b>互通</b>
+                    <p>把这台机器上「改过的纸 + 划线注释」打成一个文件；另一台（手机 / 电脑）点导入就搬过去。板面布局、便利贴、线不带。</p>
+                    <div className="bs-sync-row">
+                        <button type="button" className="bs-sync-btn" onClick={exportSync}>
+                            导出改过的纸
+                        </button>
+                        <button type="button" className="bs-sync-btn" onClick={() => fileRef.current?.click()}>
+                            导入
+                        </button>
+                        <input
+                            ref={fileRef}
+                            type="file"
+                            accept="application/json,.json"
+                            style={{ display: "none" }}
+                            onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                e.target.value = "";
+                                if (f) void importSync(f);
+                            }}
+                        />
+                    </div>
+                    {syncMsg ? <p className="bs-sync-msg">{syncMsg}</p> : null}
                 </div>
             </div>
 
