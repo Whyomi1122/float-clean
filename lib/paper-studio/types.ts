@@ -86,6 +86,12 @@ export interface PaperNote {
     text: string;
     /** 谁写的（我 / 皮韩宇 / 金成帝） */
     author?: string;
+    /**
+     * 跨段注释（可选）：起段用 start…end（end 收到起段段尾），末段下标与末段里的终点放这里。
+     * 单段注释不给这两个字段，旧数据照常读。
+     */
+    endBlock?: number;
+    endOffset?: number;
 }
 
 /** 一段字里的字符级标记：start/end 是 text 里的下标，左闭右开 */

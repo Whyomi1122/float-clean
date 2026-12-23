@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import "@/components/paper-studio/paper-studio.css";
 import { createPaperDoc } from "@/lib/paper-studio/presets";
-import type { PaperDoc } from "@/lib/paper-studio/types";
+import type { PaperDoc, PaperNote } from "@/lib/paper-studio/types";
 import { CASES } from "@/lib/case-engine/cases";
 import { boardColor, boardInk, lineColor, paperColor, pinColor, SCENE_SRC, type BoardDesign } from "@/lib/board-design";
 import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
@@ -220,6 +220,51 @@ function isTextKind(kind: string): boolean {
     return kind !== "cctv_frame" && kind !== "photo";
 }
 
+/** 划选范围：单段时 index…start..end；跨段时再带末段下标与末段里的终点（起段 end 收到段尾） */
+type SpanPick = { index: number; start: number; end: number; toIndex?: number; toEnd?: number };
+
+/** 划选范围拼成引用的字：单段就是原样那截，跨段时段间用「……」接上 */
+function pickQuoteOf(doc: PaperDoc, pick: SpanPick): string {
+    const b0 = doc.blocks[pick.index];
+    if (!b0) return "";
+    if (pick.toIndex === undefined || pick.toIndex <= pick.index) return b0.text.slice(pick.start, pick.end).trim();
+    const parts: string[] = [];
+    const head = b0.text.slice(pick.start).trim();
+    if (head) parts.push(head);
+    for (let i = pick.index + 1; i < pick.toIndex; i += 1) {
+        const t = doc.blocks[i]?.text?.trim();
+        if (t) parts.push(t);
+    }
+    const tail = (doc.blocks[pick.toIndex]?.text ?? "").slice(0, pick.toEnd ?? 0).trim();
+    if (tail) parts.push(tail);
+    return parts.join(" …… ");
+}
+
+/** 划选范围盖到的整段原文（逐段换行）：给 AI 补注当上下文用 */
+function pickParagraphOf(doc: PaperDoc, pick: SpanPick): string {
+    const to = pick.toIndex ?? pick.index;
+    const parts: string[] = [];
+    for (let i = pick.index; i <= to; i += 1) {
+        const t = doc.blocks[i]?.text?.trim();
+        if (t) parts.push(t);
+    }
+    return parts.join("\n");
+}
+
+/** 便条→划选范围：跨段便条靠 endBlock/endOffset 还原（起段 end 收到段尾） */
+function notePickOf(doc: PaperDoc, bi: number, n: PaperNote): SpanPick {
+    if (n.endBlock !== undefined) {
+        return {
+            index: bi,
+            start: n.start,
+            end: doc.blocks[bi]?.text.length ?? n.end,
+            toIndex: n.endBlock,
+            toEnd: n.endOffset ?? 0,
+        };
+    }
+    return { index: bi, start: n.start, end: n.end };
+}
+
 /** 把某次改动合进「按段存」的编辑记录：只存与底稿不同的字段，全部改回底稿就删掉该段记录 */
 function mergeBlockEdit(
     prev: PaperEdits,
@@ -316,11 +361,14 @@ export function BoardStage(props: { design: BoardDesign }) {
     const [dragKey, setDragKey] = useState<string | null>(null);
     /** 本机改过的纸：只存这台电脑的浏览器里，不进案件包 */
     const [overrides, setOverrides] = useState<PaperOverrides>({});
-    /** 合并件里划中的一段字：块下标 + 字起点/终点 + 松手那个点；null＝没选 */
+    /** 合并件里划中的一段字：块下标 + 字起点/终点 + 松手那个点；跨段再带末段下标与终点；null＝没选 */
     const [blockPick, setBlockPick] = useState<{
         index: number;
         start: number;
         end: number;
+        /** 跨段划选：末段下标 + 末段里的终点（起段 end 收到段尾） */
+        toIndex?: number;
+        toEnd?: number;
         /** 工具条出现的位置：跟鼠标/手指松手那个点，不跟句子 */
         point: { x: number; y: number };
     } | null>(null);
@@ -754,45 +802,71 @@ export function BoardStage(props: { design: BoardDesign }) {
         setMenu(null);
     };
 
-    /** 给划中的一段字标来源（只上色这几个字，不动整段）；合并件与文字类原件共用 */
-    const setSpanSource = (pick: { index: number; start: number; end: number }, source: string | null) => {
+    /** 给划中的字标来源（只上色这几个字，不动整段）；跨段时起段划到段尾、中间整段、末段划到终点 */
+    const setSpanSource = (pick: SpanPick, source: string | null) => {
         const key = editRootKey;
         const base = editBaseDoc;
         const cur = editDoc;
         if (!key || !base || !cur) return;
+        const toIndex = pick.toIndex ?? pick.index;
+        const indexes: number[] = [];
+        for (let i = pick.index; i <= toIndex; i += 1) indexes.push(i);
         setPaperEdits((prev) => {
             const next: PaperDoc = {
                 ...cur,
                 blocks: cur.blocks.map((b, i) => {
-                    if (i !== pick.index) return b;
-                    /** 整段本来就同色、又被划满整段：直接改整段，省得堆一层重叠 */
-                    if (pick.start === 0 && pick.end === b.text.length && !b.spans?.length) {
+                    if (i < pick.index || i > toIndex) return b;
+                    /** 只有正文类段落能上字级色（hl / gap / time / table 没有字级标记） */
+                    if (b.type !== "p" && b.type !== "q") return b;
+                    const from = i === pick.index ? pick.start : 0;
+                    const rawTo = i === toIndex ? (pick.toIndex !== undefined ? pick.toEnd ?? 0 : pick.end) : b.text.length;
+                    const end = Math.max(0, Math.min(rawTo, b.text.length));
+                    const start = Math.max(0, Math.min(from, end));
+                    if (end <= start) return b;
+                    /** 单段且整段本来就同色、又被划满整段：直接改整段，省得堆一层重叠 */
+                    if (pick.toIndex === undefined && start === 0 && end === b.text.length && !b.spans?.length) {
                         return { ...b, source: source ?? undefined };
                     }
                     const spans = [...(b.spans ?? [])];
                     /** 新标记追加在后面：重叠时后面的盖前面的，和渲染规则一致 */
-                    spans.push({ start: pick.start, end: pick.end, source: source ?? undefined });
+                    spans.push({ start, end, source: source ?? undefined });
                     return { ...b, spans };
                 }),
             };
-            return mergeBlockEdit(prev, key, base, cur, next, pick.index);
+            /** 范围内每段各自合进「按段存」的记录（没改到的段 mergeBlockEdit 会自己跳过） */
+            let out = prev;
+            for (const index of indexes) out = mergeBlockEdit(out, key, base, cur, next, index);
+            return out;
         });
     };
 
-    /** 给划中的一段字写一条便条（挂在字尾的上标上）；返回新便条的 id */
-    const addSpanNote = (pick: { index: number; start: number; end: number }, text: string) => {
+    /** 给划中的字写一条便条（挂在字尾的上标上）；返回新便条的 id。跨段：起段 end 收到段尾，末段位置记在 endBlock/endOffset */
+    const addSpanNote = (pick: SpanPick, text: string) => {
         const body = text.trim();
         const key = editRootKey;
         const base = editBaseDoc;
         const cur = editDoc;
         if (!body || !key || !base || !cur) return null;
         const noteId = `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+        const cross = pick.toIndex !== undefined && pick.toIndex > pick.index;
+        const startBlock = cur.blocks[pick.index];
+        const note: PaperNote = cross
+            ? {
+                  id: noteId,
+                  start: pick.start,
+                  end: startBlock?.text.length ?? pick.end,
+                  endBlock: pick.toIndex,
+                  endOffset: pick.toEnd ?? 0,
+                  text: body,
+                  author: "我",
+              }
+            : { id: noteId, start: pick.start, end: pick.end, text: body, author: "我" };
         setPaperEdits((prev) => {
             const next: PaperDoc = {
                 ...cur,
                 blocks: cur.blocks.map((b, i) => {
                     if (i !== pick.index) return b;
-                    return { ...b, notes: [...(b.notes ?? []), { id: noteId, start: pick.start, end: pick.end, text: body, author: "我" }] };
+                    return { ...b, notes: [...(b.notes ?? []), note] };
                 }),
             };
             return mergeBlockEdit(prev, key, base, cur, next, pick.index);
@@ -894,24 +968,24 @@ export function BoardStage(props: { design: BoardDesign }) {
         setEditingNoteId(null);
     };
 
-    /** 让 AI 顺着划中的那句补一条批注：只填进输入框（可改可重补），点「存下」才落库 */
-    const fillNoteWithAi = async (pick: { index: number; start: number; end: number }) => {
+    /** 让 AI 顺着划中的那句补一条批注（跨段就用整段引文）：只填进输入框，点「存下」才落库 */
+    const fillNoteWithAi = async (pick: SpanPick) => {
         const doc = editDoc;
         if (!doc || noteAiBusy) return;
-        const block = doc.blocks[pick.index];
-        const quote = block?.text.slice(pick.start, pick.end).trim();
-        if (!block || !quote) return;
+        const quote = pickQuoteOf(doc, pick);
+        const paragraph = pickParagraphOf(doc, pick);
+        if (!quote || !paragraph) return;
         const seq = ++noteAiSeq.current;
         setNoteAiBusy(true);
         try {
-            const text = await draftNoteWithAi({ title: doc.title, quote, paragraph: block.text });
+            const text = await draftNoteWithAi({ title: doc.title, quote, paragraph });
             if (seq === noteAiSeq.current && text) setNoteDraft(text);
         } finally {
             if (seq === noteAiSeq.current) setNoteAiBusy(false);
         }
     };
 
-    /** 从浏览器选区算出「哪段 + 第几个字到第几个字」；at = 松手那个点（工具条出现在这里） */
+    /** 从浏览器选区算出范围：单段＝哪段+第几个字到第几个字；跨段＝起段/末段各量一半。at = 松手那个点 */
     const readSelection = (
         root: HTMLElement | null,
         doc: PaperDoc | undefined,
@@ -921,28 +995,32 @@ export function BoardStage(props: { design: BoardDesign }) {
         const sel = window.getSelection();
         if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
         const range = sel.getRangeAt(0);
-        /** 选区必须整段落在同一段里：跨段不管（先做出来看效果） */
-        const p = (() => {
-            let n: Node | null = range.commonAncestorContainer;
+        /** 从节点往上找 data-block-index 所在的段元素 */
+        const blockElOf = (node: Node | null): HTMLElement | null => {
+            let n: Node | null = node;
             while (n && n !== root) {
                 if (n.nodeType === 1 && (n as HTMLElement).dataset.blockIndex !== undefined) return n as HTMLElement;
                 n = n.parentNode;
             }
             return null;
-        })();
-        if (!p) return null;
-        const index = Number(p.dataset.blockIndex);
-        const block = doc.blocks[index];
-        if (!block) return null;
-        const text = block.text;
-        /** 从段首到选区起点走一遍，量出字偏移；上标数字用 ::after 生成，不进文字，不会撑歪 */
-        const startRange = document.createRange();
-        startRange.setStart(p, 0);
-        startRange.setEnd(range.startContainer, range.startOffset);
-        const start = startRange.toString().length;
-        const end = start + range.toString().length;
-        startRange.detach?.();
-        if (end <= start) return null;
+        };
+        /** 从段首到容器某点走一遍，量出字偏移；上标数字用 ::after 生成，不进文字，不会撑歪 */
+        const offsetIn = (blockEl: HTMLElement, container: Node, offset: number) => {
+            const r = document.createRange();
+            r.setStart(blockEl, 0);
+            r.setEnd(container, offset);
+            const len = r.toString().length;
+            r.detach?.();
+            return len;
+        };
+        const startP = blockElOf(range.startContainer);
+        const endP = blockElOf(range.endContainer);
+        if (!startP || !endP) return null;
+        const si = Number(startP.dataset.blockIndex);
+        const ei = Number(endP.dataset.blockIndex);
+        const startBlock = doc.blocks[si];
+        const endBlock = doc.blocks[ei];
+        if (!startBlock || !endBlock) return null;
         /** 没给鼠标点（selectionchange 兜底时）：用选区自己尾巴的位置当工具条落点 */
         let point = at;
         if (!point) {
@@ -950,7 +1028,25 @@ export function BoardStage(props: { design: BoardDesign }) {
             const box = mergeViewRef.current?.getBoundingClientRect();
             point = box ? { x: r.right - box.left, y: r.bottom - box.top } : { x: 0, y: 0 };
         }
-        return { index, start: Math.min(start, text.length), end: Math.min(end, text.length), point };
+        if (si === ei) {
+            /** 同一段：起点量出来，终点＝起点 + 选区长度（老算法，不动） */
+            const start = offsetIn(startP, range.startContainer, range.startOffset);
+            const end = start + range.toString().length;
+            if (end <= start) return null;
+            return {
+                index: si,
+                start: Math.min(start, startBlock.text.length),
+                end: Math.min(end, startBlock.text.length),
+                point,
+            };
+        }
+        /** 跨段：起段从选区起点划到段尾，末段从段头划到选区终点 */
+        const start = Math.min(offsetIn(startP, range.startContainer, range.startOffset), startBlock.text.length);
+        const toEnd = Math.min(offsetIn(endP, range.endContainer, range.endOffset), endBlock.text.length);
+        /** 反向拖选（极少见）不好处理，直接放弃：不亮工具条，原样不动 */
+        if (ei < si) return null;
+        if (start >= startBlock.text.length && toEnd <= 0) return null;
+        return { index: si, start, end: startBlock.text.length, toIndex: ei, toEnd, point };
     };
 
     /** 划选编辑器：合并件与文字类原件共用（纸 + 右栏注释 + 虚线 + 三键工具条） */
@@ -964,8 +1060,11 @@ export function BoardStage(props: { design: BoardDesign }) {
             setAssignOpen(false);
             setComposeOpen(false);
         };
-        const notes = doc.blocks.flatMap((b) =>
-            (b.notes ?? []).map((n) => ({ n, quote: b.text.slice(n.start, n.end), paragraph: b.text })),
+        const notes = doc.blocks.flatMap((b, bi) =>
+            (b.notes ?? []).map((n) => {
+                const pick = notePickOf(doc, bi, n);
+                return { n, quote: pickQuoteOf(doc, pick), paragraph: pickParagraphOf(doc, pick) };
+            }),
         );
         return (
             <div className="bst-merge-view" ref={mergeViewRef}>
