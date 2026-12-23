@@ -1098,6 +1098,34 @@
     background: rgba(165, 69, 58, 0.10);
 }
 
+/* 点 × 后就地变成「删 / 取消」两个小按钮（不走浏览器弹窗） */
+.bst-note-del-confirm {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.bst-note-del-confirm > button {
+    padding: 1px 5px;
+    font-size: 10px;
+    line-height: 1.4;
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+.bst-note-del-confirm > button.bst-note-del-yes {
+    color: #fffdf7;
+    background: #a5453a;
+    border: 1px solid #a5453a;
+}
+
+.bst-note-del-confirm > button.bst-note-del-no {
+    color: #6b6550;
+    background: rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(0, 0, 0, 0.16);
+}
+
 /* 改字中：卡片样式不变，正文那行换成输入框 */
 .bst-note-card.is-editing {
     cursor: default;

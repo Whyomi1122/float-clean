@@ -377,6 +377,8 @@ export function BoardStage(props: { design: BoardDesign }) {
     /** 改字时也喊 AI 补一句：一次只跑一条，旧请求回来对不上号就丢 */
     const [editNoteAiBusy, setEditNoteAiBusy] = useState(false);
     const editNoteAiSeq = useRef(0);
+    /** 哪条注释在等「删 / 取消」二选一：点 × 后卡片上就地展开，不走浏览器弹窗 */
+    const [delConfirmId, setDelConfirmId] = useState<string | null>(null);
     /** 编辑器容器（工具条与虚线都挂在这）：合并件与原件阅读层共用同一对 ref（两个浮层不会同时开） */
     const mergeViewRef = useRef<HTMLDivElement | null>(null);
     /** 每张注释卡：量位置画虚线用 */
@@ -478,6 +480,7 @@ export function BoardStage(props: { design: BoardDesign }) {
         noteEditDoneRef.current = true;
         editNoteAiSeq.current += 1;
         setEditNoteAiBusy(false);
+        setDelConfirmId(null);
         setEditingNoteId(null);
     }, [editRootKey]);
 
@@ -837,9 +840,11 @@ export function BoardStage(props: { design: BoardDesign }) {
         setActiveNoteId((active) => (active === noteId ? null : active));
     };
 
-    /** 删注释：先问一句，确认了再删 */
-    const askDeleteNote = (noteId: string) => {
-        if (!window.confirm("删掉这条注释？")) return;
+    /** 删注释：点 × 先就地变成「删 / 取消」两个小按钮，不走浏览器弹窗 */
+    const askDeleteNote = (noteId: string) => setDelConfirmId(noteId);
+    /** 真删（已确认） */
+    const confirmDeleteNote = (noteId: string) => {
+        setDelConfirmId(null);
         if (editingNoteId === noteId) {
             noteEditDoneRef.current = true;
             editNoteAiSeq.current += 1;
@@ -851,6 +856,7 @@ export function BoardStage(props: { design: BoardDesign }) {
 
     /** 注释卡进入改字状态（点正文那行触发） */
     const startNoteEdit = (noteId: string, text: string) => {
+        setDelConfirmId(null);
         noteEditDoneRef.current = false;
         editNoteAiSeq.current += 1;
         setEditNoteAiBusy(false);
@@ -1232,7 +1238,10 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     role="button"
                                     tabIndex={0}
                                     className={`bst-note-card${activeNoteId === n.id ? " on" : ""}`}
-                                    onClick={() => setActiveNoteId(activeNoteId === n.id ? null : n.id)}
+                                    onClick={() => {
+                                        setDelConfirmId(null);
+                                        setActiveNoteId(activeNoteId === n.id ? null : n.id);
+                                    }}
                                     onKeyDown={(e) => {
                                         if (e.key === "Enter" || e.key === " ") {
                                             e.preventDefault();
@@ -1241,22 +1250,57 @@ export function BoardStage(props: { design: BoardDesign }) {
                                     }}
                                 >
                                     {byRow(
-                                        <button
-                                            type="button"
-                                            className="bst-note-del"
-                                            title="删掉这条注释"
-                                            onMouseDown={(e) => {
-                                                /* 别抢焦点/别触发卡片高亮 */
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                            }}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                askDeleteNote(n.id);
-                                            }}
-                                        >
-                                            ×
-                                        </button>,
+                                        delConfirmId === n.id ? (
+                                            <span className="bst-note-del-confirm">
+                                                <button
+                                                    type="button"
+                                                    className="bst-note-del-yes"
+                                                    title="确认删掉这条注释"
+                                                    onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        e.stopPropagation();
+                                                    }}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        confirmDeleteNote(n.id);
+                                                    }}
+                                                >
+                                                    删
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="bst-note-del-no"
+                                                    title="不删了"
+                                                    onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        e.stopPropagation();
+                                                    }}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setDelConfirmId(null);
+                                                    }}
+                                                >
+                                                    取消
+                                                </button>
+                                            </span>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className="bst-note-del"
+                                                title="删掉这条注释"
+                                                onMouseDown={(e) => {
+                                                    /* 别抢焦点/别触发卡片高亮 */
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                }}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    askDeleteNote(n.id);
+                                                }}
+                                            >
+                                                ×
+                                            </button>
+                                        ),
                                     )}
                                     <span className="bst-note-card-quote">{quote}</span>
                                     <span
