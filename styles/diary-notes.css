@@ -897,11 +897,15 @@
   color: var(--c-text, #797e85);
 }
 
-/* 空态「让TA写一篇」按钮：全局深色胶囊 */
+/* 空态「让TA写一篇」按钮：与「写第一篇」同款蓝色胶囊（妹妹指定按图1统一） */
 .diary-entry-app .diary-entry-empty button {
+  margin-top: 10px;
+  padding: 9px 20px;
   border: 0;
   border-radius: 999px;
-  background: var(--c-text-title, #2c3440);
+  background: #3a73cc;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(20, 24, 32, 0.18);
+  font-weight: 600;
+  font-size: calc(13px * var(--app-text-scale, 1));
+  cursor: pointer;
 }

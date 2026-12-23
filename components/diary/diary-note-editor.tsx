@@ -128,7 +128,9 @@ export function DiaryNoteEditor({ entry, onClose, onSaved, onDelete, onNotice }:
     const apply = () => {
       const el = overlayRef.current;
       if (!el) return;
-      const overlap = Math.max(0, window.innerHeight - vv.height);
+      // 只抬高编辑器实际被键盘遮住的部分，避免把整张纸压扁
+      const rect = el.getBoundingClientRect();
+      const overlap = Math.max(0, rect.bottom - vv.height);
       el.style.bottom = `${overlap}px`;
     };
     apply();

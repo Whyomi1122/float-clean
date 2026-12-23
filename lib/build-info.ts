@@ -18,9 +18,17 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.23-155",
+    version: "2026.12.23-156",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.23-156",
+            title: "手记修复",
+            items: [
+                "「TA 写的」空态按钮与「写第一篇」统一为同款蓝色",
+                "修复输入法弹出时编辑页被压扁成一条的问题",
+            ],
+        },
         {
             version: "2026.12.23-155",
             title: "手记修复与简化",
