@@ -8,7 +8,7 @@
  * 没有日期标题、没有水印，纸本来就是空白的。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ImagePlus, Sticker, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ImagePlus, Sticker, Trash2, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 
 import {
@@ -291,6 +291,12 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
   const [materialsOpen, setMaterialsOpen] = useState(false);
   const [materialCategory, setMaterialCategory] = useState<JournalMaterialCategory>("tape");
   const paperRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * 纸页的基准尺寸（像素）。贴纸按基准尺寸定位，纸页因为键盘弹出/工具栏出现而
+   * 变矮时贴纸不会跟着按比例跑位（妹妹实机反馈：输入法一升，素材就被挤走）。
+   * 取历史上量到的最大尺寸，键盘收起后自动回到最大尺寸。
+   */
+  const [paperBase, setPaperBase] = useState<{ w: number; h: number } | null>(null);
   const dragRef = useRef<{
     id: string;
     pointerId: number;
@@ -319,6 +325,28 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
     });
     return () => {
       cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const paper = paperRef.current;
+    if (!paper) return;
+    const measure = () => {
+      const rect = paper.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return;
+      setPaperBase(current => {
+        if (!current) return { w: rect.width, h: rect.height };
+        if (rect.width <= current.w + 0.5 && rect.height <= current.h + 0.5) return current;
+        return { w: Math.max(current.w, rect.width), h: Math.max(current.h, rect.height) };
+      });
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(paper);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
     };
   }, []);
 
@@ -358,9 +386,8 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
     if (event.button !== undefined && event.button !== 0) return;
     event.stopPropagation();
     setSelectedStickerId(sticker.id);
-    const paper = paperRef.current;
-    if (!paper) return;
-    const rect = paper.getBoundingClientRect();
+    const base = paperBase;
+    if (!base) return;
     dragRef.current = {
       id: sticker.id,
       pointerId: event.pointerId,
@@ -368,15 +395,15 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
       startY: event.clientY,
       origX: sticker.x,
       origY: sticker.y,
-      rectW: rect.width || 1,
-      rectH: rect.height || 1,
+      rectW: base.w,
+      rectH: base.h,
     };
     try {
       (event.currentTarget as Element).setPointerCapture(event.pointerId);
     } catch {
       /* 忽略：个别浏览器不支持捕获 */
     }
-  }, []);
+  }, [paperBase]);
 
   const handleStickerPointerMove = useCallback((event: React.PointerEvent) => {
     const drag = dragRef.current;
@@ -543,18 +570,6 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
             type="button"
             className="note-wall-menu-btn"
             onClick={() => {
-              if (!page) return;
-              setDeleteOpen(true);
-            }}
-            aria-label="撕掉这一页"
-            title="撕掉这一页"
-          >
-            <Trash2 size={20} strokeWidth={1.7} />
-          </button>
-          <button
-            type="button"
-            className="note-wall-menu-btn"
-            onClick={() => {
               setMaterialsOpen(open => !open);
               setSelectedStickerId(null);
             }}
@@ -623,9 +638,9 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
                   key={sticker.id}
                   className={`journal-sticker${isSelected ? " is-selected" : ""}`}
                   style={{
-                    left: `${sticker.x * 100}%`,
-                    top: `${sticker.y * 100}%`,
-                    width: `${sticker.w * 100}%`,
+                    left: paperBase ? `${sticker.x * paperBase.w}px` : `${sticker.x * 100}%`,
+                    top: paperBase ? `${sticker.y * paperBase.h}px` : `${sticker.y * 100}%`,
+                    width: paperBase ? `${sticker.w * paperBase.w}px` : `${sticker.w * 100}%`,
                     transform: `translate(-50%, -50%) rotate(${sticker.rot}deg)`,
                     zIndex: index + 1,
                   }}
@@ -668,9 +683,29 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
               </button>
             </div>
           ) : null}
-          <button type="button" className="journal-save-btn" onClick={handleSave}>
-            保存
-          </button>
+          <div className="journal-editor-footer-actions">
+            <button
+              type="button"
+              className="journal-icon-action is-danger"
+              onClick={() => {
+                if (!page) return;
+                setDeleteOpen(true);
+              }}
+              aria-label="撕掉这一页"
+              title="撕掉这一页"
+            >
+              <Trash2 size={18} strokeWidth={1.7} />
+            </button>
+            <button
+              type="button"
+              className="journal-icon-action journal-save-icon"
+              onClick={handleSave}
+              aria-label="保存并返回"
+              title="保存并返回"
+            >
+              <Check size={18} strokeWidth={2} />
+            </button>
+          </div>
         </div>
       </main>
 

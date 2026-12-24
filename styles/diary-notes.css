@@ -1578,6 +1578,38 @@
   gap: 10px;
 }
 
+.journal-editor-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.journal-icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(111, 148, 196, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #3c4756;
+  cursor: pointer;
+}
+
+.journal-icon-action.is-danger {
+  border-color: rgba(178, 92, 92, 0.4);
+  color: #b25c5c;
+}
+
+.journal-icon-action.journal-save-icon {
+  border-color: transparent;
+  background: var(--c-text-title, #2c3440);
+  color: #ffffff;
+}
+
 .journal-sticker-toolbar {
   display: flex;
   align-items: center;
