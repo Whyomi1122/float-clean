@@ -18,9 +18,16 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.23-158",
+    version: "2026.12.23-159",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.23-159",
+            title: "手记空态样式强制生效",
+            items: [
+                "「TA 写的」空态的位置和字体改为强制覆盖（部分环境普通覆盖不生效）",
+            ],
+        },
         {
             version: "2026.12.23-158",
             title: "手记空态字体统一",
