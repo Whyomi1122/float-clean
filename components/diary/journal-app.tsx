@@ -40,6 +40,8 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
   const [book, setBook] = useState<JournalBook>({ pages: [] });
   const [opened, setOpened] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
+  /** 翻页动画方向：翻页时短暂持有，动画结束清空。 */
+  const [flipDir, setFlipDir] = useState<"back" | "fwd" | null>(null);
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
   const notify = useCallback((message: string) => {
     onNotice?.(message);
@@ -60,6 +62,17 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
   const openBook = useCallback(() => {
     setOpened(true);
   }, []);
+
+  const handleFlip = useCallback((dir: -1 | 1) => {
+    if (flipDir) return;
+    const next = pageIndex + dir;
+    if (next < 0 || next > book.pages.length - 1) return;
+    setFlipDir(dir === 1 ? "fwd" : "back");
+    window.setTimeout(() => {
+      setPageIndex(next);
+      setFlipDir(null);
+    }, 240);
+  }, [book.pages.length, flipDir, pageIndex]);
 
   const handleCreatePage = useCallback(() => {
     const page = createJournalPage();
@@ -104,23 +117,35 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
 
       <main className="journal-main">
         {!opened ? (
-          <button type="button" className="journal-cover" onClick={openBook} aria-label="翻开手账本">
-            <span className="journal-cover-spine" aria-hidden="true" />
-            <span className="journal-cover-label">
-              <strong>手账本</strong>
-              <em>{book.pages.length > 0 ? `${book.pages.length} 页` : "空白的"}</em>
-            </span>
-          </button>
+          <div className="journal-shelf">
+            <button type="button" className="journal-cover" onClick={openBook} aria-label="翻开手账本">
+              <span className="journal-cover-pages" aria-hidden="true" />
+              <span className="journal-cover-spine" aria-hidden="true" />
+              <span className="journal-cover-ribbon" aria-hidden="true" />
+              <span className="journal-cover-label">
+                <strong>手账本</strong>
+                <em>{book.pages.length > 0 ? `${book.pages.length} 页` : "空白的"}</em>
+              </span>
+            </button>
+            <div className="journal-shelf-caption">
+              <strong>我的手账</strong>
+              <em>点一下，翻开这本手账</em>
+            </div>
+          </div>
         ) : (
           <div className="journal-book-view">
-            {currentPage ? (
-              <div className="journal-page-stack">
-                <button
-                  type="button"
-                  className="journal-paper"
-                  onClick={() => setEditingPageId(currentPage.id)}
-                  aria-label="编辑这一页"
-                >
+            <div className="journal-book-shell">
+              <span className="journal-book-binding" aria-hidden="true" />
+              <span className="journal-book-ribbon" aria-hidden="true" />
+              {currentPage ? (
+                <div className="journal-page-stack">
+                  <button
+                    type="button"
+                    key={currentPage.id}
+                    className={`journal-paper${flipDir ? ` journal-flip-${flipDir}` : ""}`}
+                    onClick={() => setEditingPageId(currentPage.id)}
+                    aria-label="编辑这一页"
+                  >
                   {currentPage.images.length > 0 ? (
                     <span className="journal-paper-images">
                       {currentPage.images.map(image => (
@@ -138,8 +163,8 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                   <button
                     type="button"
                     className="journal-nav-btn"
-                    disabled={pageIndex <= 0}
-                    onClick={() => setPageIndex(index => Math.max(0, index - 1))}
+                    disabled={pageIndex <= 0 || flipDir !== null}
+                    onClick={() => handleFlip(-1)}
                     aria-label="上一页"
                   >
                     <ChevronLeft size={18} />
@@ -150,8 +175,8 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                   <button
                     type="button"
                     className="journal-nav-btn"
-                    disabled={pageIndex >= book.pages.length - 1}
-                    onClick={() => setPageIndex(index => Math.min(book.pages.length - 1, index + 1))}
+                    disabled={pageIndex >= book.pages.length - 1 || flipDir !== null}
+                    onClick={() => handleFlip(1)}
                     aria-label="下一页"
                   >
                     <ChevronRight size={18} />
@@ -172,6 +197,7 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                 <p>这本子还是空白的。</p>
               </div>
             )}
+            </div>
             <button type="button" className="journal-new-page-btn" onClick={handleCreatePage}>
               新的一页
             </button>

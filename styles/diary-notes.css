@@ -1256,3 +1256,158 @@
   font-size: calc(13px * var(--app-text-scale, 1));
   cursor: pointer;
 }
+
+/* ===== 手账拟物化升级（书架态 + 摊开本子容器 + 翻页动画） ===== */
+
+/* 书架态：米白桌面底 + 居中书名说明 */
+.journal-shelf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.journal-shelf-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--app-font-family);
+}
+
+.journal-shelf-caption strong {
+  font-size: calc(17px * var(--app-text-scale, 1));
+  font-weight: 600;
+  letter-spacing: 4px;
+  text-indent: 4px;
+  color: rgba(76, 66, 46, 0.9);
+}
+
+.journal-shelf-caption em {
+  font-style: normal;
+  font-size: calc(12px * var(--app-text-scale, 1));
+  color: rgba(76, 66, 46, 0.45);
+}
+
+/* 封面底部露出的白书页边 */
+.journal-cover-pages {
+  position: absolute;
+  left: 7px;
+  right: -5px;
+  bottom: -6px;
+  height: 12px;
+  border-radius: 0 0 10px 4px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      #fffdf6 0px,
+      #fffdf6 2px,
+      #e9e1cf 2px,
+      #e9e1cf 3px
+    );
+  box-shadow: 0 3px 6px rgba(70, 56, 24, 0.18);
+}
+
+/* 封面右侧书签绳 */
+.journal-cover-ribbon {
+  position: absolute;
+  right: 16px;
+  bottom: -14px;
+  width: 10px;
+  height: 26px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, #d98f6c, #c97a56);
+  box-shadow: 0 2px 4px rgba(70, 56, 24, 0.25);
+}
+
+.journal-cover-ribbon::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  width: 10px;
+  height: 8px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* 摊开的本子容器：深色封面边 + 装订线 + 丝带书签 */
+.journal-book-shell {
+  position: relative;
+  width: 100%;
+  padding: 14px 14px 14px 20px;
+  border-radius: 10px 16px 16px 10px;
+  background: linear-gradient(160deg, #4c3d2a 0%, #3e3221 60%, #342a1c 100%);
+  box-shadow:
+    0 18px 38px rgba(52, 42, 28, 0.28),
+    0 2px 6px rgba(52, 42, 28, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 中央装订线（贴在纸页左缘） */
+.journal-book-binding {
+  position: absolute;
+  left: 20px;
+  top: 14px;
+  bottom: 14px;
+  width: 14px;
+  border-radius: 4px 0 0 4px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.28),
+    rgba(0, 0, 0, 0.1) 55%,
+    rgba(255, 255, 255, 0.06)
+  );
+  pointer-events: none;
+}
+
+/* 本子左下露出的丝带书签角 */
+.journal-book-ribbon {
+  position: absolute;
+  left: 34px;
+  bottom: -12px;
+  width: 14px;
+  height: 22px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(180deg, #d98f6c, #c97a56);
+  box-shadow: 0 2px 4px rgba(52, 42, 28, 0.3);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+/* 翻页动画：翻出 240ms（跟手账 JS 时序一致），换页后纸页重新挂载淡入 */
+@keyframes journal-flip-out-fwd {
+  from { transform: perspective(1200px) rotateY(0deg); opacity: 1; }
+  to { transform: perspective(1200px) rotateY(-86deg); opacity: 0.35; }
+}
+
+@keyframes journal-flip-out-back {
+  from { transform: perspective(1200px) rotateY(0deg); opacity: 1; }
+  to { transform: perspective(1200px) rotateY(86deg); opacity: 0.35; }
+}
+
+@keyframes journal-paper-in {
+  from { transform: translateY(4px); opacity: 0.4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.journal-flip-fwd {
+  animation: journal-flip-out-fwd 0.24s ease-in forwards;
+  transform-origin: left center;
+}
+
+.journal-flip-back {
+  animation: journal-flip-out-back 0.24s ease-in forwards;
+  transform-origin: right center;
+}
+
+.journal-page-stack .journal-paper {
+  animation: journal-paper-in 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journal-flip-fwd,
+  .journal-flip-back,
+  .journal-page-stack .journal-paper {
+    animation: none;
+  }
+}
