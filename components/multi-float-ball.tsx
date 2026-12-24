@@ -68,38 +68,75 @@ export default function MultiFloatBall({ hidden }: Props) {
     // 初始化位置(右侧偏上,避开底栏)
     // 2026-12-24：位置存的是像素坐标，横屏拖到右边（x≈738）再转回竖屏（宽只有 360）时
     // 球就跑到屏幕外面"消失"了 —— 所以读出来先夹回可视区，窗口尺寸/方向一变也再夹一次。
+    // 2026-12-24 补：有些手机转屏时 window.innerWidth 还是旧值（或 resize 只来一次），
+    // 所以可视尺寸优先读 visualViewport（它跟着真实可视区走），并在转屏后补几次延迟夹取。
     useEffect(() => {
         if (typeof window === "undefined") return;
-        const clampTo = (p: { x: number; y: number }) => ({
-            x: Math.min(Math.max(p.x, 4), Math.max(4, window.innerWidth - 48 - 4)),
-            y: Math.min(Math.max(p.y, 4), Math.max(4, window.innerHeight - 48 - 4)),
-        });
+        const readViewport = () => {
+            const vv = window.visualViewport;
+            return {
+                w: Math.round(vv?.width || window.innerWidth),
+                h: Math.round(vv?.height || window.innerHeight),
+            };
+        };
+        const clampTo = (p: { x: number; y: number }) => {
+            const { w, h } = readViewport();
+            return {
+                x: Math.min(Math.max(p.x, 4), Math.max(4, w - 48 - 4)),
+                y: Math.min(Math.max(p.y, 4), Math.max(4, h - 48 - 4)),
+            };
+        };
         try {
             const saved = localStorage.getItem(POS_KEY);
             if (saved) { setPos(clampTo(JSON.parse(saved))); return; }
         } catch { /* ignore */ }
-        setPos({ x: window.innerWidth - 62, y: Math.round(window.innerHeight * 0.28) });
+        const { w, h } = readViewport();
+        setPos({ x: Math.max(4, w - 62), y: Math.round(h * 0.28) });
     }, []);
 
     // 屏幕旋转 / 窗口尺寸变化时把球夹回可视区（否则横屏的位置在竖屏里会跑到屏幕外）
     useEffect(() => {
         if (typeof window === "undefined") return;
-        const onResize = () => {
+        const readViewport = () => {
+            const vv = window.visualViewport;
+            return {
+                w: Math.round(vv?.width || window.innerWidth),
+                h: Math.round(vv?.height || window.innerHeight),
+            };
+        };
+        const clampNow = () => {
+            const { w, h } = readViewport();
             setPos((p) => {
                 if (!p) return p;
-                const nx = Math.min(Math.max(p.x, 4), Math.max(4, window.innerWidth - 48 - 4));
-                const ny = Math.min(Math.max(p.y, 4), Math.max(4, window.innerHeight - 48 - 4));
+                const nx = Math.min(Math.max(p.x, 4), Math.max(4, w - 48 - 4));
+                const ny = Math.min(Math.max(p.y, 4), Math.max(4, h - 48 - 4));
                 if (nx === p.x && ny === p.y) return p;
                 try { localStorage.setItem(POS_KEY, JSON.stringify({ x: nx, y: ny })); } catch { /* ignore */ }
                 return { x: nx, y: ny };
             });
         };
-        onResize();
+        const timers: number[] = [];
+        const onResize = () => {
+            clampNow();
+            // 转屏后视口尺寸可能晚一两帧才更新：补几次延迟夹取，保证一定夹回屏内
+            timers.push(window.setTimeout(clampNow, 120));
+            timers.push(window.setTimeout(clampNow, 400));
+            timers.push(window.setTimeout(clampNow, 800));
+        };
+        clampNow();
         window.addEventListener("resize", onResize);
         window.addEventListener("orientationchange", onResize);
+        window.visualViewport?.addEventListener("resize", onResize);
+        const orientation = window.screen?.orientation;
+        orientation?.addEventListener?.("change", onResize);
+        document.addEventListener("visibilitychange", onResize);
         return () => {
+            timers.forEach((t) => window.clearTimeout(t));
             window.removeEventListener("resize", onResize);
             window.removeEventListener("orientationchange", onResize);
+            window.visualViewport?.removeEventListener("resize", onResize);
+            orientation?.removeEventListener?.("change", onResize);
+            document.removeEventListener("visibilitychange", onResize);
         };
     }, []);
 
@@ -132,8 +169,11 @@ export default function MultiFloatBall({ hidden }: Props) {
         const now = performance.now();
         if (now - d.lastT > 16) { d.vx = (e.clientX - d.lastX) / (now - d.lastT); d.lastX = e.clientX; d.lastT = now; }
         const w = 48, h = 48;
-        const nx = Math.min(Math.max(dx + d.origX, 4), window.innerWidth - w - 4);
-        const ny = Math.min(Math.max(dy + d.origY, 4), window.innerHeight - h - 4);
+        const vv = window.visualViewport;
+        const vw = vv?.width || window.innerWidth;
+        const vh = vv?.height || window.innerHeight;
+        const nx = Math.min(Math.max(dx + d.origX, 4), Math.max(4, vw - w - 4));
+        const ny = Math.min(Math.max(dy + d.origY, 4), Math.max(4, vh - h - 4));
         setPos({ x: nx, y: ny });
     };
     const onPointerUp = (e: React.PointerEvent) => {
