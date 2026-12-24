@@ -89,21 +89,30 @@
     background: rgba(0, 0, 0, 0.12);
 }
 
-/* 收起后留在板面右上角的「打开剧情室」把手。
-   注意 top 要躲开手机状态栏那条横带（12~48px），不然点击会被状态栏吃掉。 */
-.pc-panel-open {
-    position: absolute;
-    top: 54px;
-    right: 14px;
-    z-index: 60;
-    padding: 6px 14px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #e8e6e1;
-    background: rgba(16, 18, 20, 0.82);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 999px;
+/* 浮窗拖动把手：夹在「收起剧情室」和「竖屏」中间，按住拖整个浮窗，双击复位 */
+.pc-panel-grip {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    color: rgba(0, 0, 0, 0.35);
+    font-size: 14px;
+    line-height: 1;
+    letter-spacing: 2px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
 }
+
+.pc-panel-grip:active {
+    cursor: grabbing;
+    color: rgba(0, 0, 0, 0.55);
+}
+
+/* 2026-12-24：收起后那个「打开剧情室」悬浮胶囊已撤掉，改成点悬浮球弹回剧情室
+   （见 components/multi-float-ball.tsx 的 case-app:open-panel）。 */
 
 /* 手机端阅读层：纸不再按 480 死宽铺满，按屏幕高度缩到能完整放下；
    纸本身可上下滑，右上角有「合上」键，点空白也能关 */

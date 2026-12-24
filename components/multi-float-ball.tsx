@@ -53,6 +53,8 @@ export default function MultiFloatBall({ hidden }: Props) {
     const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
     const [dismissed, setDismissed] = useState(false);
     const [panelOpen, setPanelOpen] = useState(false);
+    /** 手机端案件 App 里剧情室收着（由 ensemble-app 通过 case-app:panel-state 告知） */
+    const [caseCollapsed, setCaseCollapsed] = useState(false);
     const [tab, setTab] = useState<"music" | "api" | "delivery">("music");
     const [toast, setToast] = useState<string | null>(null);
     const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -101,14 +103,24 @@ export default function MultiFloatBall({ hidden }: Props) {
         };
     }, []);
 
+    // 手机端案件 App 里剧情室收着时，球上挂个「剧」小角标，点一下就把剧情室弹回来（长按开球面板）
+    useEffect(() => {
+        const onState = (e: Event) => {
+            const detail = (e as CustomEvent<{ collapsed?: boolean }>).detail;
+            setCaseCollapsed(Boolean(detail?.collapsed));
+        };
+        window.addEventListener("case-app:panel-state", onState);
+        return () => window.removeEventListener("case-app:panel-state", onState);
+    }, []);
+
     // ── 拖拽逻辑(松手时按总位移判定点击,避免触屏抖动误判) ──
     const ballRef = useRef<HTMLDivElement>(null);
-    const dragState = useRef({ active: false, startX: 0, startY: 0, origX: 0, origY: 0, lastX: 0, lastT: 0, vx: 0 });
+    const dragState = useRef({ active: false, startX: 0, startY: 0, origX: 0, origY: 0, lastX: 0, lastT: 0, vx: 0, startT: 0 });
 
     const onPointerDown = (e: React.PointerEvent) => {
         if (!pos) return;
         ballRef.current?.setPointerCapture?.(e.pointerId);
-        dragState.current = { active: true, startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y, lastX: e.clientX, lastT: performance.now(), vx: 0 };
+        dragState.current = { active: true, startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y, lastX: e.clientX, lastT: performance.now(), vx: 0, startT: performance.now() };
     };
     const onPointerMove = (e: React.PointerEvent) => {
         const d = dragState.current;
@@ -137,8 +149,17 @@ export default function MultiFloatBall({ hidden }: Props) {
             return;
         }
         // 位移小于 8px → 视为点击：面板开着就收起，没开就展开
+        // 2026-12-24：手机端案件 App 里剧情室收着时，点球 = 把剧情室弹回来（长按球才开音乐/API 面板），
+        // 这样板面上那个「打开剧情室」的悬浮胶囊就不用再留了。
         if (dist < 8) {
-            setPanelOpen(open => !open);
+            const held = performance.now() - d.startT;
+            if (panelOpen) { setPanelOpen(false); return; }
+            if (held >= 450) { setPanelOpen(true); return; }
+            if (caseCollapsed) {
+                try { window.dispatchEvent(new CustomEvent("case-app:open-panel")); } catch { /* ignore */ }
+                return;
+            }
+            setPanelOpen(true);
         }
     };
     const onPointerCancel = () => {
@@ -387,6 +408,7 @@ export default function MultiFloatBall({ hidden }: Props) {
                     className={`mfb-ball ${isPlaying ? "mfb-playing" : ""} ${panelOpen ? "mfb-ball-open" : ""}`}
                     style={{ left: pos.x, top: pos.y }}
                     onPointerDown={onPointerDown}
+                    onContextMenu={(e) => e.preventDefault()}
                     onPointerMove={onPointerMove}
                     onPointerUp={onPointerUp}
                     onPointerCancel={onPointerCancel}
@@ -405,6 +427,7 @@ export default function MultiFloatBall({ hidden }: Props) {
                     ) : (
                         <div className="mfb-cover mfb-cover-empty">♪</div>
                     )}
+                    {caseCollapsed && <span className="mfb-case-badge">剧</span>}
                 </div>
             )}
 

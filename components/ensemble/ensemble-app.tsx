@@ -1469,6 +1469,115 @@ export function EnsembleApp({
   const isPhoneShell = usePhoneShell();
   /** 手机端剧情室面板是否展开（收起后板面全屏，右上角留把手再打开） */
   const [panelOpen, setPanelOpen] = useState(true);
+
+  // 2026-12-24：手机端「打开剧情室」收进悬浮球 —— 收起剧情室后，点悬浮球就把剧情室弹回来
+  // （长按球才开音乐/API 面板）。悬浮球挂在 desktop-shell 里，跟这里不是一个组件，
+  // 所以用两个 window 事件搭桥：
+  //   case-app:panel-state → 告诉球「案件 App 开着、剧情室收着」
+  //   case-app:open-panel  → 球被点了一下，这里把剧情室弹开
+  useEffect(() => {
+    const collapsed = Boolean(showCaseApp && currentScript && isPhoneShell && !panelOpen);
+    try {
+      window.dispatchEvent(new CustomEvent("case-app:panel-state", { detail: { collapsed } }));
+    } catch {
+      /* ignore */
+    }
+  }, [showCaseApp, currentScript, isPhoneShell, panelOpen]);
+
+  useEffect(() => {
+    const open = () => setPanelOpen(true);
+    window.addEventListener("case-app:open-panel", open);
+    return () => window.removeEventListener("case-app:open-panel", open);
+  }, []);
+
+  // ── 手机端剧情室浮窗可拖动（2026-12-24）──
+  // 按住面板上那行中间的「⠿」把手拖动，位置记在本机 localStorage；双击把手复位到默认右侧。
+  // 位置存的是相对 .ensemble-scope 左上角的像素，超出屏幕会被夹回来。
+  const PANEL_POS_KEY = "pc_stage_pos_v1";
+  const [panelPos, setPanelPos] = useState<{ left: number; top: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const panelDragRef = useRef({ active: false, startX: 0, startY: 0, origLeft: 0, origTop: 0 });
+
+  const clampPanelPos = useCallback((left: number, top: number) => {
+    const el = stageRef.current;
+    const parent = el?.parentElement;
+    if (!el || !parent) return { left, top };
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const pw = parent.clientWidth;
+    const ph = parent.clientHeight;
+    return {
+      left: Math.min(Math.max(left, 8), Math.max(8, pw - w - 8)),
+      top: Math.min(Math.max(top, 8), Math.max(8, ph - h - 8)),
+    };
+  }, []);
+
+  // 读回上次拖到的位置
+  useEffect(() => {
+    if (!isPhoneShell) return;
+    try {
+      const raw = localStorage.getItem(PANEL_POS_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw) as { left?: number; top?: number };
+      if (typeof p?.left === "number" && typeof p?.top === "number") {
+        setPanelPos({ left: p.left, top: p.top });
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [isPhoneShell]);
+
+  // 转屏 / 改窗口大小后把浮窗夹回屏幕内
+  useEffect(() => {
+    const onResize = () => setPanelPos(p => (p ? clampPanelPos(p.left, p.top) : p));
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+  }, [clampPanelPos]);
+
+  const onPanelGripDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = stageRef.current;
+    if (!el) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    panelDragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      origLeft: el.offsetLeft,
+      origTop: el.offsetTop,
+    };
+  };
+  const onPanelGripMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = panelDragRef.current;
+    if (!d.active) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+    setPanelPos(clampPanelPos(d.origLeft + dx, d.origTop + dy));
+  };
+  const onPanelGripUp = () => {
+    const d = panelDragRef.current;
+    if (!d.active) return;
+    d.active = false;
+    const el = stageRef.current;
+    if (!el) return;
+    try {
+      localStorage.setItem(PANEL_POS_KEY, JSON.stringify({ left: el.offsetLeft, top: el.offsetTop }));
+    } catch {
+      /* ignore */
+    }
+  };
+  const resetPanelPos = () => {
+    setPanelPos(null);
+    try {
+      localStorage.removeItem(PANEL_POS_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
   // showPaletteSheet 已删除（卡片配色已移除）
   const [showCssSheet, setShowCssSheet] = useState(false);
   const [showModelSheet, setShowModelSheet] = useState(false);  /** 剧本设置（输出长度）子弹窗 */
@@ -4194,7 +4303,15 @@ ${lastSpeakerNote}
         />
       ) : (
         <>
-          <div className={`pc-stage${isPhoneShell && showCaseApp && panelOpen ? " is-open" : ""}`}>
+          <div
+            ref={stageRef}
+            className={`pc-stage${isPhoneShell && showCaseApp && panelOpen ? " is-open" : ""}`}
+            style={
+              isPhoneShell && showCaseApp && panelOpen && panelPos
+                ? { left: panelPos.left, top: panelPos.top, right: "auto", bottom: "auto", height: "calc(100% - 24px)" }
+                : undefined
+            }
+          >
           <EnsembleHeader
             title={
               editingTitle ? (
@@ -4270,6 +4387,17 @@ ${lastSpeakerNote}
               >
                 收起剧情室
               </button>
+              <div
+                className="pc-panel-grip"
+                onPointerDown={onPanelGripDown}
+                onPointerMove={onPanelGripMove}
+                onPointerUp={onPanelGripUp}
+                onPointerCancel={onPanelGripUp}
+                onDoubleClick={resetPanelPos}
+                title="按住拖动浮窗 · 双击复位"
+              >
+                ⠿
+              </div>
               <button
                 type="button"
                 className="pc-panel-btn pc-panel-portrait"
@@ -6480,16 +6608,8 @@ ${lastSpeakerNote}
               }}
             />
           )}
-          {showCaseApp && currentScript && isPhoneShell && !panelOpen && (
-            <button
-              type="button"
-              className="pc-panel-open"
-              onClick={() => setPanelOpen(true)}
-              title="打开剧情室"
-            >
-              打开剧情室
-            </button>
-          )}
+          {/* 2026-12-24：手机端「打开剧情室」的悬浮胶囊已撤掉 —— 收起剧情室后点悬浮球就把剧情室弹回来
+              （球上的「剧」角标提示这一点；长按球仍是音乐/API 面板）。 */}
           {showCaseApp && currentScript && !isPhoneShell && (
             <CaseAppDrawer
               scriptId={currentScript.id}
