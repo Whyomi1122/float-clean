@@ -974,7 +974,7 @@
 /* 关着的本子封面 */
 .journal-cover {
   position: relative;
-  width: min(72%, 272px);
+  width: min(64%, 300px);
   aspect-ratio: 3 / 4.2;
   border: 0;
   padding: 0;
@@ -1206,6 +1206,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
 }
 
 .journal-editor-main {
@@ -1304,6 +1305,7 @@
   flex-direction: column;
   align-items: center;
   gap: 20px;
+  width: 100%;
 }
 
 .journal-shelf-caption {

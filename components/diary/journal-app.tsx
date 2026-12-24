@@ -86,6 +86,7 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
 
   const handleDeletePage = useCallback((page: JournalPage) => {
     deleteJournalPage(page.id);
+    setEditingPageId(null);
     refreshBook();
     setPageIndex(index => Math.max(0, Math.min(index, loadJournalBook().pages.length - 1)));
     notify("已撕掉这一页。");
@@ -227,7 +228,7 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
   onNotice: (message: string) => void;
 }) {
   const [text, setText] = useState(page?.text ?? "");
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [images, setImages] = useState<JournalDraftImage[]>(
     page?.images.map(image => ({ mediaId: image.mediaId, url: null })) ?? [],
   );
@@ -304,17 +305,12 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
             className="note-wall-menu-btn"
             onClick={() => {
               if (!page) return;
-              if (!confirmDelete) {
-                setConfirmDelete(true);
-                return;
-              }
-              setConfirmDelete(false);
-              onDelete(page);
+              setDeleteOpen(true);
             }}
             aria-label="撕掉这一页"
             title="撕掉这一页"
           >
-            <Trash2 size={20} strokeWidth={1.7} color={confirmDelete ? "#b25c5c" : undefined} />
+            <Trash2 size={20} strokeWidth={1.7} />
           </button>
           <button
             type="button"
@@ -365,6 +361,40 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
           保存
         </button>
       </main>
+
+      {deleteOpen ? (
+        <div
+          className="nw-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="journal-delete-title"
+          onClick={() => setDeleteOpen(false)}
+        >
+          <section className="nw-delete-confirm" onClick={event => event.stopPropagation()}>
+            <div className="nw-delete-confirm-icon">
+              <Trash2 size={24} strokeWidth={1.8} />
+            </div>
+            <h2 id="journal-delete-title">撕掉这一页</h2>
+            <p>这一页上的字和图片都会一起消失，撕掉就找不回来了。</p>
+            <div>
+              <button type="button" className="nw-secondary-btn" onClick={() => setDeleteOpen(false)}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="nw-danger-btn"
+                onClick={() => {
+                  if (!page) return;
+                  setDeleteOpen(false);
+                  onDelete(page);
+                }}
+              >
+                <span>撕掉</span>
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </section>
   );
 }
