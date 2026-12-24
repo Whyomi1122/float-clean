@@ -1183,6 +1183,23 @@
   .splash-shell-wrap .phone-frame {
     width: var(--phone-screen-width);
   }
+
+  /* 2026-12-24：手机端 dock 底板透明 —— 只留图标浮在壁纸上，壁纸不再被那块玻璃底板挡住。
+     用户上传了 DOCK 栏背景（data-skinned）时保持原样。 */
+  .phone-shell .dock:not([data-skinned]),
+  .phone-shell[data-icon-effect="glass"] .dock:not([data-skinned]) {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .phone-shell .dock:not([data-skinned])::before,
+  .phone-shell .dock:not([data-skinned])::after,
+  .phone-shell[data-icon-effect="glass"] .dock:not([data-skinned])::before,
+  .phone-shell[data-icon-effect="glass"] .dock:not([data-skinned])::after {
+    display: none;
+  }
 }
 
 .settings-main-menu,

@@ -1460,8 +1460,14 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       // 2×模糊半径，让晕开的边缘落到 .phone-shell 的 overflow:hidden 之外被裁掉，
       // 可视区内始终是实色（边缘不再模糊）。
       inset: draftTheme.wallpaperBlur ? `${-2 * draftTheme.wallpaperBlur}px` : undefined,
-      backgroundSize: draftTheme.wallpaperScale !== 100 ? `${draftTheme.wallpaperScale}%` : "cover",
-      backgroundPosition: `${draftTheme.wallpaperX}% ${draftTheme.wallpaperY}%`
+      // 2026-12-24：全屏铺满（默认开）→ 永远 cover + 居中，缩放/偏移滑块失效；
+      // 关掉后才按用户的缩放/偏移来摆（缩放<100% 时四周会露出白底）。
+      backgroundSize: draftTheme.wallpaperFill
+        ? "cover"
+        : (draftTheme.wallpaperScale !== 100 ? `${draftTheme.wallpaperScale}%` : "cover"),
+      backgroundPosition: draftTheme.wallpaperFill
+        ? "center"
+        : `${draftTheme.wallpaperX}% ${draftTheme.wallpaperY}%`
     };
   }, [
     draftTheme.wallpaperBlur,
@@ -1469,6 +1475,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     draftTheme.wallpaperScale,
     draftTheme.wallpaperX,
     draftTheme.wallpaperY,
+    draftTheme.wallpaperFill,
     wallpaperDataUrl
   ]);
   useEffect(() => {

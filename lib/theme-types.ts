@@ -38,6 +38,8 @@ export type ThemeProfile = {
   wallpaperScale: number;
   wallpaperX: number;
   wallpaperY: number;
+  /** 全屏铺满：忽略缩放/偏移，壁纸永远 cover 铺满整屏（2026-12-24） */
+  wallpaperFill: boolean;
   wallpaperLibrary: string[];
   // 图标皮肤（扁平化）
   iconSkins: Partial<Record<DesktopIconId, string>>;
@@ -174,6 +176,7 @@ export const DEFAULT_THEME_PROFILE: ThemeProfile = {
   wallpaperScale: 100,
   wallpaperX: 50,
   wallpaperY: 50,
+  wallpaperFill: true,
   wallpaperLibrary: [],
   iconSkins: {},
   iconSchemes: [createDefaultIconScheme()],
@@ -297,6 +300,7 @@ export function normalizeThemeProfile(raw: unknown): ThemeProfile {
     ? Math.min(100, Math.max(0, source.wallpaperX as number)) : 50;
   base.wallpaperY = typeof source.wallpaperY === "number"
     ? Math.min(100, Math.max(0, source.wallpaperY as number)) : 50;
+  base.wallpaperFill = typeof source.wallpaperFill === "boolean" ? source.wallpaperFill : true;
 
   // ── Icon schemes ──
   const legacyIconSkins = normalizeIconSkins(source.iconSkins);

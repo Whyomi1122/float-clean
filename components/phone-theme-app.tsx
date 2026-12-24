@@ -1299,6 +1299,7 @@ function WallpaperPage({
     draft.wallpaperScale,
     draft.wallpaperX,
     draft.wallpaperY,
+    draft.wallpaperFill,
   ]);
 
   useEffect(() => {
@@ -1435,6 +1436,36 @@ function WallpaperPage({
       {/* Sliders — only when a wallpaper is active */}
       {hasWallpaper && (
         <div className="g-card wp-sliders">
+          {/* 2026-12-24：全屏铺满开关。开着时壁纸永远 cover 铺满整屏（缩放/偏移滑块收起），
+              关掉后才按缩放/偏移摆，缩放<100% 时四周会露出白底。 */}
+          <div className="wp-slider-row">
+            <label>{"\u5168\u5C4F\u94FA\u6EE1"}</label>
+            <label
+              className="block w-10 h-[22px] cursor-pointer relative shrink-0 ml-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <input
+                type="checkbox"
+                checked={draft.wallpaperFill}
+                onChange={(e) => {
+                  const next = normalizeThemeProfile({ ...draft, wallpaperFill: e.target.checked });
+                  onDraftChange(next);
+                  onApply(next);
+                }}
+                className="w-full h-full rounded-[11px] m-0 outline-none"
+                style={{
+                  appearance: "none",
+                  backgroundColor: draft.wallpaperFill ? "var(--c-success)" : "var(--c-page-body-bg)",
+                  transition: "0.2s",
+                }}
+              />
+              <div className="absolute w-[18px] h-[18px] bg-white rounded-full top-[2px] pointer-events-none" style={{
+                left: draft.wallpaperFill ? 20 : 2,
+                transition: "0.2s",
+                boxShadow: "0 2px 4px rgba(0,0,0,0.15)",
+              }} />
+            </label>
+          </div>
           <div className="wp-slider-row">
             <label>{"\u900F\u660E\u5EA6"}</label>
             <input
@@ -1465,51 +1496,55 @@ function WallpaperPage({
             />
             <span className="wp-slider-value">{Math.round(sliderDraft.wallpaperBlur)}</span>
           </div>
-          <div className="wp-slider-row">
-            <label>{"\u7F29\u653E\u5EA6"}</label>
-            <input
-              className="ui-slider"
-              type="range"
-              min={10}
-              max={200}
-              step="any"
-              value={sliderDraft.wallpaperScale}
-              onChange={(e) => handleSliderChange("wallpaperScale", Number(e.target.value))}
-              onMouseUp={handleSliderCommit}
-              onTouchEnd={handleSliderCommit}
-            />
-            <span className="wp-slider-value">{Math.round(sliderDraft.wallpaperScale)}%</span>
-          </div>
-          <div className="wp-slider-row">
-            <label>{"X \u504F\u79FB"}</label>
-            <input
-              className="ui-slider"
-              type="range"
-              min={0}
-              max={100}
-              step="any"
-              value={sliderDraft.wallpaperX}
-              onChange={(e) => handleSliderChange("wallpaperX", Number(e.target.value))}
-              onMouseUp={handleSliderCommit}
-              onTouchEnd={handleSliderCommit}
-            />
-            <span className="wp-slider-value">{Math.round(sliderDraft.wallpaperX)}%</span>
-          </div>
-          <div className="wp-slider-row">
-            <label>{"Y \u504F\u79FB"}</label>
-            <input
-              className="ui-slider"
-              type="range"
-              min={0}
-              max={100}
-              step="any"
-              value={sliderDraft.wallpaperY}
-              onChange={(e) => handleSliderChange("wallpaperY", Number(e.target.value))}
-              onMouseUp={handleSliderCommit}
-              onTouchEnd={handleSliderCommit}
-            />
-            <span className="wp-slider-value">{Math.round(sliderDraft.wallpaperY)}%</span>
-          </div>
+          {!draft.wallpaperFill && (
+            <>
+              <div className="wp-slider-row">
+                <label>{"\u7F29\u653E\u5EA6"}</label>
+                <input
+                  className="ui-slider"
+                  type="range"
+                  min={10}
+                  max={200}
+                  step="any"
+                  value={sliderDraft.wallpaperScale}
+                  onChange={(e) => handleSliderChange("wallpaperScale", Number(e.target.value))}
+                  onMouseUp={handleSliderCommit}
+                  onTouchEnd={handleSliderCommit}
+                />
+                <span className="wp-slider-value">{Math.round(sliderDraft.wallpaperScale)}%</span>
+              </div>
+              <div className="wp-slider-row">
+                <label>{"X \u504F\u79FB"}</label>
+                <input
+                  className="ui-slider"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step="any"
+                  value={sliderDraft.wallpaperX}
+                  onChange={(e) => handleSliderChange("wallpaperX", Number(e.target.value))}
+                  onMouseUp={handleSliderCommit}
+                  onTouchEnd={handleSliderCommit}
+                />
+                <span className="wp-slider-value">{Math.round(sliderDraft.wallpaperX)}%</span>
+              </div>
+              <div className="wp-slider-row">
+                <label>{"Y \u504F\u79FB"}</label>
+                <input
+                  className="ui-slider"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step="any"
+                  value={sliderDraft.wallpaperY}
+                  onChange={(e) => handleSliderChange("wallpaperY", Number(e.target.value))}
+                  onMouseUp={handleSliderCommit}
+                  onTouchEnd={handleSliderCommit}
+                />
+                <span className="wp-slider-value">{Math.round(sliderDraft.wallpaperY)}%</span>
+              </div>
+            </>
+          )}
         </div>
       )}
 
