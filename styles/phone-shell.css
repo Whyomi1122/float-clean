@@ -171,6 +171,10 @@
   height: var(--status-bar-height, 36px);
   padding: 0 24px;
   z-index: 10;
+  /* 状态栏只是装饰（时间 + 信号图标，没有任何可点的东西），
+     以前它是一条盖在 App 顶部的透明横条，会把顶部 12~48px 里的按钮点击全吃掉
+     （手机端案件 App 右上角「打开剧情室」就点不动）。这里直接放行点击。 */
+  pointer-events: none;
   color: var(--status-bar-color);
   font-family: inherit;
   transition: color 0.3s ease;

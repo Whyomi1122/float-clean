@@ -15,20 +15,25 @@
     flex-direction: column;
 }
 
-/* 剧情室面板本体：浮在板面上的白底面板，左边一条阴影。
-   只在手机端案件 App 里加 is-open 时才浮起来（平时就是普通 flex 列，桌面端不受影响）。 */
+/* 剧情室面板本体：浮在板面上的白底面板。
+   只在手机端案件 App 里加 is-open 时才浮起来（平时就是普通 flex 列，桌面端不受影响）。
+   2026-12-24 改成「弹窗」样式：四边留缝 + 圆角 + 大阴影，像一块浮在板面上的窗口，
+   不再是贴着屏幕右边的一条通栏侧栏。 */
 .pc-stage.is-open {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 42%;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: 44%;
     z-index: 30;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     background: #f6f6f8;
-    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.35);
+    border-radius: 18px;
+    box-shadow:
+        0 20px 52px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 /* 收起后：板面全屏，剧情室整块藏掉（只在手机上生效） */
@@ -84,11 +89,12 @@
     background: rgba(0, 0, 0, 0.12);
 }
 
-/* 收起后留在板面右上角的「打开剧情室」把手 */
+/* 收起后留在板面右上角的「打开剧情室」把手。
+   注意 top 要躲开手机状态栏那条横带（12~48px），不然点击会被状态栏吃掉。 */
 .pc-panel-open {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 54px;
+    right: 14px;
     z-index: 60;
     padding: 6px 14px;
     font-size: 12px;
