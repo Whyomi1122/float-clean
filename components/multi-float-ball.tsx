@@ -55,6 +55,8 @@ export default function MultiFloatBall({ hidden }: Props) {
     const [panelOpen, setPanelOpen] = useState(false);
     /** 手机端案件 App 里剧情室收着（由 ensemble-app 通过 case-app:panel-state 告知） */
     const [caseCollapsed, setCaseCollapsed] = useState(false);
+    /** 手机端案件 App（横屏分屏）是否开着：开着时单击球 = 收起/弹开剧情室 */
+    const [caseActive, setCaseActive] = useState(false);
     const [tab, setTab] = useState<"music" | "api" | "delivery">("music");
     const [toast, setToast] = useState<string | null>(null);
     const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -143,8 +145,9 @@ export default function MultiFloatBall({ hidden }: Props) {
     // 手机端案件 App 里剧情室收着时，球上挂个「剧」小角标，点一下就把剧情室弹回来（长按开球面板）
     useEffect(() => {
         const onState = (e: Event) => {
-            const detail = (e as CustomEvent<{ collapsed?: boolean }>).detail;
+            const detail = (e as CustomEvent<{ active?: boolean; collapsed?: boolean }>).detail;
             setCaseCollapsed(Boolean(detail?.collapsed));
+            setCaseActive(Boolean(detail?.active));
         };
         window.addEventListener("case-app:panel-state", onState);
         return () => window.removeEventListener("case-app:panel-state", onState);
@@ -189,14 +192,14 @@ export default function MultiFloatBall({ hidden }: Props) {
             return;
         }
         // 位移小于 8px → 视为点击：面板开着就收起，没开就展开
-        // 2026-12-24：手机端案件 App 里剧情室收着时，点球 = 把剧情室弹回来（长按球才开音乐/API 面板），
-        // 这样板面上那个「打开剧情室」的悬浮胶囊就不用再留了。
+        // 2026-12-24：手机端案件 App 里，单击球 = 收起 / 弹开剧情室（长按球才开音乐/API 面板），
+        // 所以浮窗上的「收起剧情室」按钮撤掉了。
         if (dist < 8) {
             const held = performance.now() - d.startT;
             if (panelOpen) { setPanelOpen(false); return; }
             if (held >= 450) { setPanelOpen(true); return; }
-            if (caseCollapsed) {
-                try { window.dispatchEvent(new CustomEvent("case-app:open-panel")); } catch { /* ignore */ }
+            if (caseActive) {
+                try { window.dispatchEvent(new CustomEvent("case-app:toggle-panel")); } catch { /* ignore */ }
                 return;
             }
             setPanelOpen(true);

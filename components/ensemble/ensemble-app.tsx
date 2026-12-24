@@ -1211,17 +1211,20 @@ function EnsembleHeader({
   onBack,
   right,
   showBack = true,
+  flushTop = false,
 }: {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   onBack: () => void;
   right?: React.ReactNode;
   showBack?: boolean;
+  /** 手机端案件 App 浮窗里：顶栏直接贴住浮窗顶边，不再留状态栏那条空白（2026-12-24） */
+  flushTop?: boolean;
 }) {
   return (
     <div
       className="relative z-20 shrink-0 bg-white/80 backdrop-blur-md border-b border-black/[0.06]"
-      style={{ paddingTop: "var(--page-header-safe-top, 48px)" }}
+      style={{ paddingTop: flushTop ? 0 : "var(--page-header-safe-top, 48px)" }}
     >
       <div className="grid grid-cols-[44px_1fr_44px] items-center px-3 min-h-[42px]" data-ens-ui="1">
         {showBack ? (
@@ -1474,24 +1477,25 @@ export function EnsembleApp({
   // （长按球才开音乐/API 面板）。悬浮球挂在 desktop-shell 里，跟这里不是一个组件，
   // 所以用两个 window 事件搭桥：
   //   case-app:panel-state → 告诉球「案件 App 开着、剧情室收着」
-  //   case-app:open-panel  → 球被点了一下，这里把剧情室弹开
+  //   case-app:toggle-panel → 球被单击了一下，这里把剧情室收起/弹开（2026-12-24 改：单击=切换）
   useEffect(() => {
-    const collapsed = Boolean(showCaseApp && currentScript && isPhoneShell && !panelOpen);
+    const active = Boolean(showCaseApp && currentScript && isPhoneShell);
+    const collapsed = Boolean(active && !panelOpen);
     try {
-      window.dispatchEvent(new CustomEvent("case-app:panel-state", { detail: { collapsed } }));
+      window.dispatchEvent(new CustomEvent("case-app:panel-state", { detail: { active, collapsed } }));
     } catch {
       /* ignore */
     }
   }, [showCaseApp, currentScript, isPhoneShell, panelOpen]);
 
   useEffect(() => {
-    const open = () => setPanelOpen(true);
-    window.addEventListener("case-app:open-panel", open);
-    return () => window.removeEventListener("case-app:open-panel", open);
+    const toggle = () => setPanelOpen((p) => !p);
+    window.addEventListener("case-app:toggle-panel", toggle);
+    return () => window.removeEventListener("case-app:toggle-panel", toggle);
   }, []);
 
   // ── 手机端剧情室浮窗可拖动（2026-12-24）──
-  // 按住面板上那行中间的「⠿」把手拖动，位置记在本机 localStorage；双击把手复位到默认右侧。
+  // 按住浮窗顶上的「···」把手拖动，位置记在本机 localStorage；双击把手复位到默认右侧。
   // 位置存的是相对 .ensemble-scope 左上角的像素，超出屏幕会被夹回来。
   const PANEL_POS_KEY = "pc_stage_pos_v1";
   const [panelPos, setPanelPos] = useState<{ left: number; top: number } | null>(null);
@@ -4312,18 +4316,10 @@ ${lastSpeakerNote}
                 : undefined
             }
           >
-          {/* 手机端案件 App：浮窗最顶上的一条窗口条（收起剧情室 / ··· 拖动把手 / 竖屏）。
-              2026-12-24 改：从顶栏下面挪到浮窗顶边，把手换成三个圆点。 */}
+          {/* 手机端案件 App：浮窗最顶上的窗口条，只剩中间的「···」拖动把手。
+              2026-12-24 改：收起剧情室改由单击悬浮球切换，竖屏键撤掉（手机竖过来即可操作）。 */}
           {showCaseApp && currentScript && isPhoneShell && panelOpen && (
             <div className="pc-panel-btns">
-              <button
-                type="button"
-                className="pc-panel-btn pc-panel-collapse"
-                onClick={() => setPanelOpen(false)}
-                title="收起剧情室，露出整块证据板"
-              >
-                收起剧情室
-              </button>
               <div
                 className="pc-panel-grip"
                 onPointerDown={onPanelGripDown}
@@ -4339,30 +4335,11 @@ ${lastSpeakerNote}
                 <span className="pc-grip-dot" />
                 <span className="pc-grip-dot" />
               </div>
-              <button
-                type="button"
-                className="pc-panel-btn pc-panel-portrait"
-                onClick={() => {
-                  // 竖屏键：退出案件 App 回到竖屏剧情室。
-                  // 2026-12-24 改：以前这里是 lock("portrait") 把页面锁死在竖屏，
-                  // 锁上之后手机横过来也不会转，再进案件 App 就卡在「请把手机横过来」。
-                  // 现在只解开方向锁 + 退出案件，手机怎么拿就怎么显示。
-                  try {
-                    const so = (window.screen as Screen & { orientation?: { unlock?: () => void } }).orientation;
-                    so?.unlock?.();
-                  } catch {
-                    /* 解不开就算了 */
-                  }
-                  setShowCaseApp(false);
-                }}
-                title="退出案件，回到竖屏剧情室"
-              >
-                竖屏
-              </button>
             </div>
           )}
 
           <EnsembleHeader
+            flushTop={showCaseApp && isPhoneShell && panelOpen}
             title={
               editingTitle ? (
                 <input

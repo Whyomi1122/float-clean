@@ -3,7 +3,7 @@
    做法：ensemble-app 里把「顶栏 + 正文 + 输入栏」整组包进 .pc-stage（.ensemble-scope 的直接子元素），
    给 .pc-stage 加 is-open 时它变成右侧浮层（position:absolute; right:0; width:42%），
    板面 .pc-board 继续 inset:0 铺满当背景；收起时 .pc-stage 整块藏掉，
-   板面全屏露出来，右上角留一个「打开剧情室」把手再打开。
+   板面全屏露出来，单击悬浮球再打开。
    这样不用动群像的 JSX 结构，也不会出现两套聊天逻辑。 */
 
 /* 剧情室容器：平时就是一根普通的 flex 列（顶栏 + 正文 + 输入栏），
@@ -61,32 +61,14 @@
     inset: 0;
 }
 
-/* 浮窗最顶上的一条窗口条（约 24px）：左「收起剧情室」、中「···」拖动把手、右「竖屏」。
-   2026-12-24 改：从顶栏下面挪到浮窗顶边，把手由字符换成三个 CSS 圆点。 */
+/* 浮窗最顶上的一条窗口条（约 20px），只剩中间的「···」拖动把手。
+   2026-12-24 改：收起剧情室改成单击悬浮球切换、竖屏键撤掉，两个按钮都去掉了。 */
 .pc-panel-btns {
     flex-shrink: 0;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 3px 8px 1px;
-}
-
-.pc-panel-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 9px;
-    font-size: 10.5px;
-    line-height: 1.2;
-    color: #1a1a1a;
-    background: rgba(0, 0, 0, 0.06);
-    border: none;
-    border-radius: 999px;
-}
-
-.pc-panel-btn:active {
-    background: rgba(0, 0, 0, 0.12);
+    justify-content: center;
+    padding: 4px 8px 2px;
 }
 
 /* 浮窗拖动把手：三个小圆点居中，按住拖整个浮窗，双击复位 */
@@ -96,7 +78,7 @@
     align-items: center;
     justify-content: center;
     gap: 3px;
-    height: 22px;
+    height: 20px;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
