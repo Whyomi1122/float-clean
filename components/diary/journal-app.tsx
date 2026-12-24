@@ -7,8 +7,8 @@
  * 点某页进整页编辑（纸面写字 + 插图）→ 保存退回本子。
  * 没有日期标题、没有水印，纸本来就是空白的。
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ImagePlus, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ImagePlus, Sticker, Trash2, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 
 import {
@@ -19,7 +19,15 @@ import {
   updateJournalPage,
   type JournalBook,
   type JournalPage,
+  type JournalPageSticker,
 } from "@/lib/journal-storage";
+import {
+  JOURNAL_MATERIAL_CATEGORIES,
+  journalMaterialUrl,
+  loadJournalMaterials,
+  type JournalMaterial,
+  type JournalMaterialCategory,
+} from "@/lib/journal-materials";
 import {
   deleteDiaryMediaRecord,
   getDiaryMediaObjectUrl,
@@ -44,12 +52,29 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
   /** 翻页动画方向：翻页时短暂持有，动画结束清空。 */
   const [flipDir, setFlipDir] = useState<"back" | "fwd" | null>(null);
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
+  /** 素材清单（查看态渲染贴纸用）。 */
+  const [materials, setMaterials] = useState<JournalMaterial[]>([]);
   /** 滑动翻页：记录起点；翻完一页内抑制点击（避免滑动误进编辑器）。 */
   const touchStartXRef = useRef<number | null>(null);
   const swipedRef = useRef(false);
   const notify = useCallback((message: string) => {
     onNotice?.(message);
   }, [onNotice]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadJournalMaterials().then(list => {
+      if (!cancelled) setMaterials(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const materialMap = useMemo(
+    () => new Map(materials.map(material => [material.id, material])),
+    [materials],
+  );
 
   const refreshBook = useCallback(() => {
     setBook(loadJournalBook());
@@ -181,6 +206,30 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                       ))}
                     </span>
                   ) : null}
+                  {currentPage.stickers.length > 0 ? (
+                    <span className="journal-paper-stickers" aria-hidden="true">
+                      {currentPage.stickers.map((sticker, index) => {
+                        const material = materialMap.get(sticker.materialId);
+                        if (!material) return null;
+                        return (
+                          <img
+                            key={sticker.id}
+                            className="journal-paper-sticker"
+                            src={journalMaterialUrl(material)}
+                            alt=""
+                            draggable={false}
+                            style={{
+                              left: `${sticker.x * 100}%`,
+                              top: `${sticker.y * 100}%`,
+                              width: `${sticker.w * 100}%`,
+                              transform: `translate(-50%, -50%) rotate(${sticker.rot}deg)`,
+                              zIndex: index + 1,
+                            }}
+                          />
+                        );
+                      })}
+                    </span>
+                  ) : null}
                   {currentPage.text ? (
                     <span className="journal-paper-text">{currentPage.text}</span>
                   ) : (
@@ -236,6 +285,194 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
   const imageFileRef = useRef<HTMLInputElement | null>(null);
   const [imageBusy, setImageBusy] = useState(false);
 
+  const [stickers, setStickers] = useState<JournalPageSticker[]>(page?.stickers ?? []);
+  const [selectedStickerId, setSelectedStickerId] = useState<string | null>(null);
+  const [materials, setMaterials] = useState<JournalMaterial[]>([]);
+  const [materialsOpen, setMaterialsOpen] = useState(false);
+  const [materialCategory, setMaterialCategory] = useState<JournalMaterialCategory>("tape");
+  const paperRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{
+    id: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    rectW: number;
+    rectH: number;
+  } | null>(null);
+  const transformRef = useRef<{
+    id: string;
+    pointerId: number;
+    centerX: number;
+    centerY: number;
+    startDist: number;
+    startAngle: number;
+    origW: number;
+    origRot: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadJournalMaterials().then(list => {
+      if (!cancelled) setMaterials(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const materialMap = useMemo(
+    () => new Map(materials.map(material => [material.id, material])),
+    [materials],
+  );
+
+  const selectedSticker = stickers.find(sticker => sticker.id === selectedStickerId) ?? null;
+
+  const handleAddSticker = useCallback((material: JournalMaterial) => {
+    if (stickers.length >= 60) {
+      onNotice("这一页贴得够满了，先拿掉一些再贴吧。");
+      return;
+    }
+    const w = material.category === "tape"
+      ? 0.55
+      : material.category === "note"
+        ? 0.45
+        : material.category === "label"
+          ? 0.4
+          : 0.25;
+    const sticker: JournalPageSticker = {
+      id: `sticker_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      materialId: material.id,
+      x: 0.5,
+      y: 0.45,
+      w,
+      rot: 0,
+    };
+    setStickers(current => [...current, sticker]);
+    setSelectedStickerId(sticker.id);
+    setMaterialsOpen(false);
+  }, [onNotice, stickers.length]);
+
+  const handleStickerPointerDown = useCallback((event: React.PointerEvent, sticker: JournalPageSticker) => {
+    if (event.button !== undefined && event.button !== 0) return;
+    event.stopPropagation();
+    setSelectedStickerId(sticker.id);
+    const paper = paperRef.current;
+    if (!paper) return;
+    const rect = paper.getBoundingClientRect();
+    dragRef.current = {
+      id: sticker.id,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      origX: sticker.x,
+      origY: sticker.y,
+      rectW: rect.width || 1,
+      rectH: rect.height || 1,
+    };
+    try {
+      (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    } catch {
+      /* 忽略：个别浏览器不支持捕获 */
+    }
+  }, []);
+
+  const handleStickerPointerMove = useCallback((event: React.PointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = (event.clientX - drag.startX) / drag.rectW;
+    const dy = (event.clientY - drag.startY) / drag.rectH;
+    setStickers(current => current.map(sticker => (
+      sticker.id === drag.id
+        ? {
+          ...sticker,
+          x: Math.min(1, Math.max(0, drag.origX + dx)),
+          y: Math.min(1, Math.max(0, drag.origY + dy)),
+        }
+        : sticker
+    )));
+  }, []);
+
+  const handleStickerPointerUp = useCallback((event: React.PointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    try {
+      (event.currentTarget as Element).releasePointerCapture(event.pointerId);
+    } catch {
+      /* 忽略 */
+    }
+  }, []);
+
+  const handleHandlePointerDown = useCallback((event: React.PointerEvent, sticker: JournalPageSticker) => {
+    event.stopPropagation();
+    event.preventDefault();
+    const paper = paperRef.current;
+    if (!paper) return;
+    const rect = paper.getBoundingClientRect();
+    const centerX = rect.left + sticker.x * rect.width;
+    const centerY = rect.top + sticker.y * rect.height;
+    const dx = event.clientX - centerX;
+    const dy = event.clientY - centerY;
+    transformRef.current = {
+      id: sticker.id,
+      pointerId: event.pointerId,
+      centerX,
+      centerY,
+      startDist: Math.hypot(dx, dy) || 1,
+      startAngle: Math.atan2(dy, dx),
+      origW: sticker.w,
+      origRot: sticker.rot,
+    };
+    try {
+      (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    } catch {
+      /* 忽略 */
+    }
+  }, []);
+
+  const handleHandlePointerMove = useCallback((event: React.PointerEvent) => {
+    const transform = transformRef.current;
+    if (!transform || transform.pointerId !== event.pointerId) return;
+    const dx = event.clientX - transform.centerX;
+    const dy = event.clientY - transform.centerY;
+    const dist = Math.hypot(dx, dy) || 1;
+    const angle = Math.atan2(dy, dx);
+    const w = Math.min(0.95, Math.max(0.08, transform.origW * (dist / transform.startDist)));
+    const rot = Math.min(180, Math.max(-180, transform.origRot + ((angle - transform.startAngle) * 180) / Math.PI));
+    setStickers(current => current.map(sticker => (
+      sticker.id === transform.id ? { ...sticker, w, rot } : sticker
+    )));
+  }, []);
+
+  const handleHandlePointerUp = useCallback((event: React.PointerEvent) => {
+    const transform = transformRef.current;
+    if (!transform || transform.pointerId !== event.pointerId) return;
+    transformRef.current = null;
+    try {
+      (event.currentTarget as Element).releasePointerCapture(event.pointerId);
+    } catch {
+      /* 忽略 */
+    }
+  }, []);
+
+  const moveStickerLayer = useCallback((id: string, dir: -1 | 1) => {
+    setStickers(current => {
+      const index = current.findIndex(sticker => sticker.id === id);
+      const target = index + dir;
+      if (index < 0 || target < 0 || target >= current.length) return current;
+      const next = [...current];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }, []);
+
+  const removeSticker = useCallback((id: string) => {
+    setStickers(current => current.filter(sticker => sticker.id !== id));
+    setSelectedStickerId(null);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -286,9 +523,10 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
     updateJournalPage(page.id, {
       text,
       images: images.map(image => ({ mediaId: image.mediaId })),
+      stickers,
     });
     onClose();
-  }, [images, onClose, page, text]);
+  }, [images, onClose, page, stickers, text]);
 
   return (
     <section className="diary-app journal-app journal-editor-app">
@@ -312,6 +550,18 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
             title="撕掉这一页"
           >
             <Trash2 size={20} strokeWidth={1.7} />
+          </button>
+          <button
+            type="button"
+            className="note-wall-menu-btn"
+            onClick={() => {
+              setMaterialsOpen(open => !open);
+              setSelectedStickerId(null);
+            }}
+            aria-label="贴素材"
+            title="贴素材"
+          >
+            <Sticker size={20} strokeWidth={1.7} />
           </button>
           <button
             type="button"
@@ -351,17 +601,121 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
             ))}
           </div>
         ) : null}
-        <textarea
-          className="journal-editor-textarea"
-          value={text}
-          onChange={event => setText(event.target.value)}
-          placeholder="想写什么就写什么…"
-          aria-label="手账正文"
-        />
-        <button type="button" className="journal-save-btn" onClick={handleSave}>
-          保存
-        </button>
+        <div
+          className="journal-editor-paper"
+          ref={paperRef}
+          onPointerDown={() => setSelectedStickerId(null)}
+        >
+          <textarea
+            className="journal-editor-textarea"
+            value={text}
+            onChange={event => setText(event.target.value)}
+            placeholder="想写什么就写什么…"
+            aria-label="手账正文"
+          />
+          <div className="journal-sticker-layer">
+            {stickers.map((sticker, index) => {
+              const material = materialMap.get(sticker.materialId);
+              if (!material) return null;
+              const isSelected = selectedStickerId === sticker.id;
+              return (
+                <div
+                  key={sticker.id}
+                  className={`journal-sticker${isSelected ? " is-selected" : ""}`}
+                  style={{
+                    left: `${sticker.x * 100}%`,
+                    top: `${sticker.y * 100}%`,
+                    width: `${sticker.w * 100}%`,
+                    transform: `translate(-50%, -50%) rotate(${sticker.rot}deg)`,
+                    zIndex: index + 1,
+                  }}
+                  onPointerDown={event => handleStickerPointerDown(event, sticker)}
+                  onPointerMove={handleStickerPointerMove}
+                  onPointerUp={handleStickerPointerUp}
+                  onPointerCancel={handleStickerPointerUp}
+                >
+                  <img src={journalMaterialUrl(material)} alt="" draggable={false} />
+                  {isSelected ? (
+                    <span
+                      className="journal-sticker-handle"
+                      aria-hidden="true"
+                      onPointerDown={event => handleHandlePointerDown(event, sticker)}
+                      onPointerMove={handleHandlePointerMove}
+                      onPointerUp={handleHandlePointerUp}
+                      onPointerCancel={handleHandlePointerUp}
+                    />
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="journal-editor-footer">
+          {selectedSticker ? (
+            <div className="journal-sticker-toolbar">
+              <button type="button" onClick={() => moveStickerLayer(selectedSticker.id, 1)}>
+                上移一层
+              </button>
+              <button type="button" onClick={() => moveStickerLayer(selectedSticker.id, -1)}>
+                下移一层
+              </button>
+              <button
+                type="button"
+                className="is-danger"
+                onClick={() => removeSticker(selectedSticker.id)}
+              >
+                删除
+              </button>
+            </div>
+          ) : null}
+          <button type="button" className="journal-save-btn" onClick={handleSave}>
+            保存
+          </button>
+        </div>
       </main>
+
+      {materialsOpen ? (
+        <div className="journal-material-panel">
+          <div className="journal-material-head">
+            <strong>贴素材</strong>
+            <button
+              type="button"
+              className="journal-material-close"
+              onClick={() => setMaterialsOpen(false)}
+              aria-label="收起素材面板"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <div className="journal-material-tabs">
+            {JOURNAL_MATERIAL_CATEGORIES.map(category => (
+              <button
+                key={category.key}
+                type="button"
+                className={`journal-material-tab${materialCategory === category.key ? " is-active" : ""}`}
+                onClick={() => setMaterialCategory(category.key)}
+              >
+                {category.label}
+              </button>
+            ))}
+          </div>
+          <div className="journal-material-grid">
+            {materials
+              .filter(material => material.category === materialCategory)
+              .map(material => (
+                <button
+                  key={material.id}
+                  type="button"
+                  className="journal-material-item"
+                  onClick={() => handleAddSticker(material)}
+                  aria-label={`贴${material.name}`}
+                >
+                  <img src={journalMaterialUrl(material)} alt="" draggable={false} />
+                </button>
+              ))}
+          </div>
+        </div>
+      ) : null}
 
       {deleteOpen ? (
         <ConfirmDialog

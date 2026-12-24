@@ -1493,3 +1493,214 @@
     animation: none;
   }
 }
+
+/* ===== 手账贴放编辑器（贴素材 + 拖动/缩放/旋转/图层/删除） ===== */
+.journal-editor-app {
+  position: relative;
+}
+
+.journal-editor-paper {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.journal-editor-paper .journal-editor-textarea {
+  width: 100%;
+}
+
+.journal-sticker-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+
+.journal-sticker {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  transform-origin: center center;
+}
+
+.journal-sticker:active {
+  cursor: grabbing;
+}
+
+.journal-sticker img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.journal-sticker.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1.5px dashed rgba(111, 148, 196, 0.9);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.journal-sticker-handle {
+  position: absolute;
+  right: -11px;
+  bottom: -11px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #6f94c4;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(23, 36, 58, 0.25);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.journal-sticker-handle::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: #6f94c4;
+}
+
+.journal-editor-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.journal-sticker-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+
+.journal-sticker-toolbar button {
+  border: 1px solid rgba(111, 148, 196, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #3c4756;
+  font-family: var(--app-font-family);
+  font-size: calc(11px * var(--app-text-scale, 1));
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.journal-sticker-toolbar button.is-danger {
+  border-color: rgba(178, 92, 92, 0.4);
+  color: #b25c5c;
+}
+
+.journal-material-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px max(12px, env(safe-area-inset-bottom, 12px));
+  background: rgba(255, 253, 247, 0.98);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 24px rgba(23, 36, 58, 0.18);
+  max-height: 52%;
+}
+
+.journal-material-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--app-font-family);
+  font-size: calc(13px * var(--app-text-scale, 1));
+  color: #3c4756;
+}
+
+.journal-material-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(60, 71, 86, 0.08);
+  color: #3c4756;
+  cursor: pointer;
+}
+
+.journal-material-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.journal-material-tab {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: rgba(60, 71, 86, 0.08);
+  color: #3c4756;
+  font-family: var(--app-font-family);
+  font-size: calc(11px * var(--app-text-scale, 1));
+  cursor: pointer;
+}
+
+.journal-material-tab.is-active {
+  background: var(--c-text-title, #2c3440);
+  color: #ffffff;
+}
+
+.journal-material-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  overflow-y: auto;
+  padding-bottom: 2px;
+}
+
+.journal-material-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 72px;
+  border: 1px solid rgba(60, 71, 86, 0.1);
+  border-radius: 10px;
+  background: #f7f4ec;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.journal-material-item img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* 查看态（翻页时）纸页上的贴纸 */
+.journal-paper-stickers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.journal-paper-sticker {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}

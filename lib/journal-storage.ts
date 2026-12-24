@@ -17,6 +17,8 @@ const JOURNAL_KEY = "ai_phone_journal_v1";
 const MAX_PAGES = 500;
 /** 单页图片数量上限。 */
 const MAX_IMAGES_PER_PAGE = 9;
+/** 单页贴纸数量上限（防失控，正常用远到不了）。 */
+const MAX_STICKERS_PER_PAGE = 60;
 const MAX_TEXT_LENGTH = 6000;
 
 registerKvMigration(JOURNAL_KEY);
@@ -25,10 +27,25 @@ export type JournalPageImage = {
   mediaId: string;
 };
 
+/**
+ * 贴在纸页上的素材（贴放编辑器）。
+ * x / y 是贴纸中心相对纸页宽高的比例（0~1），w 是贴纸宽度相对纸页宽度的比例，
+ * rot 是旋转角度（度）。数组顺序就是图层顺序（后面的盖住前面的）。
+ */
+export type JournalPageSticker = {
+  id: string;
+  materialId: string;
+  x: number;
+  y: number;
+  w: number;
+  rot: number;
+};
+
 export type JournalPage = {
   id: string;
   text: string;
   images: JournalPageImage[];
+  stickers: JournalPageSticker[];
   createdAt: string;
   updatedAt: string;
 };
@@ -79,7 +96,30 @@ function normalizePage(raw: unknown): JournalPage | null {
     })
     .filter((image): image is JournalPageImage => Boolean(image))
     .slice(0, MAX_IMAGES_PER_PAGE);
-  return { id, text, images, createdAt, updatedAt };
+  const stickersRaw = Array.isArray(record.stickers) ? record.stickers : [];
+  const stickers = stickersRaw
+    .map((item): JournalPageSticker | null => {
+      if (!item || typeof item !== "object") return null;
+      const sticker = item as Record<string, unknown>;
+      const materialId = cleanText(sticker.materialId ?? sticker.material_id, 120).trim();
+      if (!materialId) return null;
+      const num = (value: unknown, fallback: number) => {
+        const n = Number(value);
+        return Number.isFinite(n) ? n : fallback;
+      };
+      const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+      return {
+        id: cleanText(sticker.id, 120).trim() || generateId("sticker"),
+        materialId,
+        x: clamp(num(sticker.x, 0.5), 0, 1),
+        y: clamp(num(sticker.y, 0.5), 0, 1),
+        w: clamp(num(sticker.w, 0.3), 0.05, 1),
+        rot: clamp(num(sticker.rot, 0), -180, 180),
+      };
+    })
+    .filter((sticker): sticker is JournalPageSticker => Boolean(sticker))
+    .slice(0, MAX_STICKERS_PER_PAGE);
+  return { id, text, images, stickers, createdAt, updatedAt };
 }
 
 function normalizeBook(raw: unknown): JournalBook {
@@ -127,6 +167,7 @@ export function createJournalPage(): JournalPage {
     id: generateId("journal_page"),
     text: "",
     images: [],
+    stickers: [],
     createdAt: now,
     updatedAt: now,
   };
@@ -138,7 +179,7 @@ export function createJournalPage(): JournalPage {
 /** 更新一页内容（文本/图片引用），保留 id 与 createdAt。 */
 export function updateJournalPage(
   id: string,
-  patch: { text?: string; images?: JournalPageImage[] },
+  patch: { text?: string; images?: JournalPageImage[]; stickers?: JournalPageSticker[] },
 ): JournalPage | null {
   if (!id) return null;
   const book = loadJournalBook();
@@ -155,6 +196,28 @@ export function updateJournalPage(
         .filter(image => image.mediaId)
         .slice(0, MAX_IMAGES_PER_PAGE)
       : existing.images,
+    stickers: patch.stickers !== undefined
+      ? patch.stickers
+        .map(sticker => {
+          const materialId = cleanText(sticker.materialId, 120).trim();
+          if (!materialId) return null;
+          const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+          const num = (value: unknown, fallback: number) => {
+            const n = Number(value);
+            return Number.isFinite(n) ? n : fallback;
+          };
+          return {
+            id: cleanText(sticker.id, 120).trim() || generateId("sticker"),
+            materialId,
+            x: clamp(num(sticker.x, 0.5), 0, 1),
+            y: clamp(num(sticker.y, 0.5), 0, 1),
+            w: clamp(num(sticker.w, 0.3), 0.05, 1),
+            rot: clamp(num(sticker.rot, 0), -180, 180),
+          };
+        })
+        .filter((sticker): sticker is JournalPageSticker => Boolean(sticker))
+        .slice(0, MAX_STICKERS_PER_PAGE)
+      : existing.stickers,
     updatedAt: new Date().toISOString(),
   };
   saveJournalBook({ pages: book.pages.map(page => (page.id === id ? next : page)) });

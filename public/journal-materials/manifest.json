@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "palette": "鼠尾草杏粉蓝",
+  "items": [
+    { "id": "tape-daisy", "name": "雏菊胶带", "category": "tape", "file": "tape-daisy.png", "width": 640, "height": 137 },
+    { "id": "tape-gingham", "name": "格纹胶带", "category": "tape", "file": "tape-gingham.png", "width": 640, "height": 162 },
+    { "id": "tape-dot", "name": "波点胶带", "category": "tape", "file": "tape-dot.png", "width": 640, "height": 147 },
+    { "id": "note-apricot", "name": "杏黄便签", "category": "note", "file": "note-apricot.png", "width": 640, "height": 626 },
+    { "id": "note-blue", "name": "灰蓝便签", "category": "note", "file": "note-blue.png", "width": 640, "height": 360 },
+    { "id": "label-sage", "name": "鼠尾草标签", "category": "label", "file": "label-sage.png", "width": 640, "height": 282 },
+    { "id": "sticker-branch", "name": "花枝贴纸", "category": "sticker", "file": "sticker-branch.png", "width": 303, "height": 640 },
+    { "id": "sticker-star", "name": "星芒贴纸", "category": "sticker", "file": "sticker-star.png", "width": 640, "height": 585 },
+    { "id": "sticker-bow", "name": "蝴蝶结贴纸", "category": "sticker", "file": "sticker-bow.png", "width": 640, "height": 622 },
+    { "id": "sticker-butterfly", "name": "蝴蝶贴纸", "category": "sticker", "file": "sticker-butterfly.png", "width": 640, "height": 483 }
+  ]
+}
