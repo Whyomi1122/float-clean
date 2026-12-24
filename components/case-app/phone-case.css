@@ -61,23 +61,23 @@
     inset: 0;
 }
 
-/* 面板上的两个小键：收起剧情室、竖屏。放在顶栏下方的一条窄行里（占约 28px），
-   不绝对定位，所以不会压住顶栏的返回键/设置键。 */
+/* 浮窗最顶上的一条窗口条（约 24px）：左「收起剧情室」、中「···」拖动把手、右「竖屏」。
+   2026-12-24 改：从顶栏下面挪到浮窗顶边，把手由字符换成三个 CSS 圆点。 */
 .pc-panel-btns {
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 4px 8px;
+    padding: 3px 8px 1px;
 }
 
 .pc-panel-btn {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 4px 10px;
-    font-size: 11px;
+    padding: 3px 9px;
+    font-size: 10.5px;
     line-height: 1.2;
     color: #1a1a1a;
     background: rgba(0, 0, 0, 0.06);
@@ -89,26 +89,34 @@
     background: rgba(0, 0, 0, 0.12);
 }
 
-/* 浮窗拖动把手：夹在「收起剧情室」和「竖屏」中间，按住拖整个浮窗，双击复位 */
+/* 浮窗拖动把手：三个小圆点居中，按住拖整个浮窗，双击复位 */
 .pc-panel-grip {
     flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 24px;
-    color: rgba(0, 0, 0, 0.35);
-    font-size: 14px;
-    line-height: 1;
-    letter-spacing: 2px;
+    gap: 3px;
+    height: 22px;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     cursor: grab;
 }
 
+.pc-grip-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.3);
+    transition: background 0.15s ease;
+}
+
 .pc-panel-grip:active {
     cursor: grabbing;
-    color: rgba(0, 0, 0, 0.55);
+}
+
+.pc-panel-grip:active .pc-grip-dot {
+    background: rgba(0, 0, 0, 0.55);
 }
 
 /* 2026-12-24：收起后那个「打开剧情室」悬浮胶囊已撤掉，改成点悬浮球弹回剧情室

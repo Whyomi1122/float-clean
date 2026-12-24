@@ -4312,6 +4312,56 @@ ${lastSpeakerNote}
                 : undefined
             }
           >
+          {/* 手机端案件 App：浮窗最顶上的一条窗口条（收起剧情室 / ··· 拖动把手 / 竖屏）。
+              2026-12-24 改：从顶栏下面挪到浮窗顶边，把手换成三个圆点。 */}
+          {showCaseApp && currentScript && isPhoneShell && panelOpen && (
+            <div className="pc-panel-btns">
+              <button
+                type="button"
+                className="pc-panel-btn pc-panel-collapse"
+                onClick={() => setPanelOpen(false)}
+                title="收起剧情室，露出整块证据板"
+              >
+                收起剧情室
+              </button>
+              <div
+                className="pc-panel-grip"
+                onPointerDown={onPanelGripDown}
+                onPointerMove={onPanelGripMove}
+                onPointerUp={onPanelGripUp}
+                onPointerCancel={onPanelGripUp}
+                onDoubleClick={resetPanelPos}
+                title="按住拖动浮窗 · 双击复位"
+                role="button"
+                aria-label="拖动浮窗"
+              >
+                <span className="pc-grip-dot" />
+                <span className="pc-grip-dot" />
+                <span className="pc-grip-dot" />
+              </div>
+              <button
+                type="button"
+                className="pc-panel-btn pc-panel-portrait"
+                onClick={() => {
+                  // 竖屏键：退出案件 App 回到竖屏剧情室。
+                  // 2026-12-24 改：以前这里是 lock("portrait") 把页面锁死在竖屏，
+                  // 锁上之后手机横过来也不会转，再进案件 App 就卡在「请把手机横过来」。
+                  // 现在只解开方向锁 + 退出案件，手机怎么拿就怎么显示。
+                  try {
+                    const so = (window.screen as Screen & { orientation?: { unlock?: () => void } }).orientation;
+                    so?.unlock?.();
+                  } catch {
+                    /* 解不开就算了 */
+                  }
+                  setShowCaseApp(false);
+                }}
+                title="退出案件，回到竖屏剧情室"
+              >
+                竖屏
+              </button>
+            </div>
+          )}
+
           <EnsembleHeader
             title={
               editingTitle ? (
@@ -4374,53 +4424,6 @@ ${lastSpeakerNote}
               </button>
             }
           />
-
-          {/* 手机端案件 App：剧情室面板上的一条小工具条（收起剧情室 / 竖屏）。
-              放在顶栏下面、正文上面，占一行高度（约 28px），不跟标题/设置键打架。 */}
-          {showCaseApp && currentScript && isPhoneShell && panelOpen && (
-            <div className="pc-panel-btns">
-              <button
-                type="button"
-                className="pc-panel-btn pc-panel-collapse"
-                onClick={() => setPanelOpen(false)}
-                title="收起剧情室，露出整块证据板"
-              >
-                收起剧情室
-              </button>
-              <div
-                className="pc-panel-grip"
-                onPointerDown={onPanelGripDown}
-                onPointerMove={onPanelGripMove}
-                onPointerUp={onPanelGripUp}
-                onPointerCancel={onPanelGripUp}
-                onDoubleClick={resetPanelPos}
-                title="按住拖动浮窗 · 双击复位"
-              >
-                ⠿
-              </div>
-              <button
-                type="button"
-                className="pc-panel-btn pc-panel-portrait"
-                onClick={() => {
-                  // 竖屏键：退出案件 App 回到竖屏剧情室。
-                  // 2026-12-24 改：以前这里是 lock("portrait") 把页面锁死在竖屏，
-                  // 锁上之后手机横过来也不会转，再进案件 App 就卡在「请把手机横过来」。
-                  // 现在只解开方向锁 + 退出案件，手机怎么拿就怎么显示。
-                  try {
-                    const so = (window.screen as Screen & { orientation?: { unlock?: () => void } }).orientation;
-                    so?.unlock?.();
-                  } catch {
-                    /* 解不开就算了 */
-                  }
-                  setShowCaseApp(false);
-                }}
-                title="退出案件，回到竖屏剧情室"
-              >
-                竖屏
-              </button>
-            </div>
-          )}
-
 
           {/* 3.1：顶栏「取消生成」与「← 返回剧本」按键已删除。
               关闭/返回由 MiniSheet 自身顶栏箭头负责，不在工作区顶部重复。
