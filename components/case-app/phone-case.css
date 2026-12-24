@@ -54,6 +54,9 @@
     position: absolute;
     inset: 0;
     background: #101214;
+    /* 板面里的标题/列头文字靠继承取色（电脑制版台是 .bs-wrap 给的浅色）；
+       手机端没有那层容器，这里补上，否则深底上黑字看不清 */
+    color: #e8e6e1;
 }
 
 .pc-board-stage {

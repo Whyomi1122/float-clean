@@ -5,6 +5,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import "@/components/paper-studio/paper-studio.css";
+// 2026-12-24：板面自己的样式表。以前只有电脑制版台（board-studio.tsx）import 了这份，
+// 手机端案件 App 直接用 BoardStage 却没加载 → 手机上板面是裸 DOM（列头竖堆、卡片乱叠）。
+import "./board-studio.css";
 import { createPaperDoc } from "@/lib/paper-studio/presets";
 import type { PaperDoc, PaperNote } from "@/lib/paper-studio/types";
 import { CASES } from "@/lib/case-engine/cases";
@@ -360,6 +363,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
     /** 点未拆封的卡：先弹「拆封」确认（不可反悔，防误触）；存的是卡片 key */
     const [unsealPrompt, setUnsealPrompt] = useState<string | null>(null);
     const [scale, setScale] = useState(0.8);
+    /** 手机端整块板缩进一屏后左右/上下居中；电脑端保持贴左上角不变 */
+    const [boardOffset, setBoardOffset] = useState({ x: 0, y: 0 });
     const [dragKey, setDragKey] = useState<string | null>(null);
     /** 本机改过的纸：只存这台电脑的浏览器里，不进案件包 */
     const [overrides, setOverrides] = useState<PaperOverrides>({});
@@ -590,12 +595,20 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
         const measure = () => {
             const r = stageRef.current?.getBoundingClientRect();
             if (!r) return;
-            setScale(Math.min(r.width / W, r.height / H));
+            const s = Math.min(r.width / W, r.height / H);
+            setScale(s);
+            // 手机端：整块板缩进一屏后居中（电脑端不动，保持原来的贴左上角）
+            if (mobile) {
+                setBoardOffset({
+                    x: Math.max(0, (r.width - W * s) / 2),
+                    y: Math.max(0, (r.height - H * s) / 2),
+                });
+            }
         };
         measure();
         window.addEventListener("resize", measure);
         return () => window.removeEventListener("resize", measure);
-    }, []);
+    }, [mobile]);
 
     useEffect(() => {
         const move = (e: PointerEvent) => {
@@ -1461,7 +1474,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                         setUnsealPrompt(null);
                         setMenu({ kind: "board", x: Math.max(0, Math.min(pt.x, W - 180)), y: Math.max(0, Math.min(pt.y, H - 96)) });
                     }}
-                    style={{ width: W, height: H, transform: `scale(${scale})`, background: bg, backdropFilter: `blur(${design.blur}px)`, color: ink }}
+                    style={{ width: W, height: H, left: boardOffset.x, top: boardOffset.y, transform: `scale(${scale})`, background: bg, backdropFilter: `blur(${design.blur}px)`, color: ink }}
                 >
                     {/* 透明款：背后透出房间照片。现场款不画，就是透黑一块 */}
                     {design.preset === 1 ? (
