@@ -4274,15 +4274,19 @@ ${lastSpeakerNote}
                 type="button"
                 className="pc-panel-btn pc-panel-portrait"
                 onClick={() => {
-                  // 竖屏键：手机横着的时候把屏幕锁回竖屏（浏览器能锁就锁，锁不住就提示用户自己转）
+                  // 竖屏键：退出案件 App 回到竖屏剧情室。
+                  // 2026-12-24 改：以前这里是 lock("portrait") 把页面锁死在竖屏，
+                  // 锁上之后手机横过来也不会转，再进案件 App 就卡在「请把手机横过来」。
+                  // 现在只解开方向锁 + 退出案件，手机怎么拿就怎么显示。
                   try {
-                    const so = (window.screen as Screen & { orientation?: { lock?: (o: string) => Promise<void> } }).orientation;
-                    void so?.lock?.("portrait");
+                    const so = (window.screen as Screen & { orientation?: { unlock?: () => void } }).orientation;
+                    so?.unlock?.();
                   } catch {
-                    /* 锁不住就算了 */
+                    /* 解不开就算了 */
                   }
+                  setShowCaseApp(false);
                 }}
-                title="锁回竖屏"
+                title="退出案件，回到竖屏剧情室"
               >
                 竖屏
               </button>
@@ -4991,7 +4995,17 @@ ${lastSpeakerNote}
                 <button
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => setShowCaseApp(true)}
+                  onClick={() => {
+                    // 进案件 App 前先解开方向锁：之前点过「竖屏」会把整个页面锁死在竖屏，
+                    // 锁上之后手机横过来也不会转，就再也进不去横屏分屏了。
+                    try {
+                      const so = (window.screen as Screen & { orientation?: { unlock?: () => void } }).orientation;
+                      so?.unlock?.();
+                    } catch {
+                      /* 解不开就算了，用户还能点竖屏提示里的「退出案件」 */
+                    }
+                    setShowCaseApp(true);
+                  }}
                   className="w-8 h-8 grid place-items-center rounded-full bg-black/[0.05] hover:bg-black/[0.09] text-black/55 shrink-0 active:scale-90 transition"
                   title="案件"
                   aria-label="案件"
@@ -6453,7 +6467,18 @@ ${lastSpeakerNote}
               证据板整屏铺开当背景，剧情室是浮在它上面的可收起面板（同一份会话，
               底部还是 ＋ / 输入框 / 下一轮）。改纸与板面款式锁在电脑，手机不进制版台。 */}
           {showCaseApp && currentScript && isPhoneShell && (
-            <PhoneBoardPane onClose={() => setShowCaseApp(false)} />
+            <PhoneBoardPane
+              onClose={() => {
+                // 退出案件时顺手解开方向锁，免得残留的竖屏锁把后面的横屏也挡了
+                try {
+                  const so = (window.screen as Screen & { orientation?: { unlock?: () => void } }).orientation;
+                  so?.unlock?.();
+                } catch {
+                  /* ignore */
+                }
+                setShowCaseApp(false);
+              }}
+            />
           )}
           {showCaseApp && currentScript && isPhoneShell && !panelOpen && (
             <button
