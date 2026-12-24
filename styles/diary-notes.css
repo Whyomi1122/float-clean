@@ -947,3 +947,312 @@
   font-size: 12px;
   color: var(--c-text, #797e85);
 }
+
+/* ---------- 手账（我们自己的手账玩法 · 一期） ---------- */
+/* 手账打开时盖住手记主界面 */
+.diary-entry-app .journal-app {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 18% 10%, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0) 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(249, 247, 242, 0.82)),
+    #f8f7f2;
+}
+
+.journal-main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+}
+
+/* 关着的本子封面 */
+.journal-cover {
+  position: relative;
+  width: min(64%, 240px);
+  aspect-ratio: 3 / 4.2;
+  border: 0;
+  padding: 0;
+  border-radius: 10px 16px 16px 10px;
+  background: linear-gradient(150deg, #e8e3d8 0%, #dcd5c5 46%, #cfc7b4 100%);
+  box-shadow:
+    0 16px 34px rgba(70, 56, 24, 0.22),
+    0 2px 6px rgba(70, 56, 24, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: transform 0.25s ease;
+}
+
+.journal-cover:active {
+  transform: scale(0.97);
+}
+
+.journal-cover-spine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 18px;
+  border-radius: 10px 0 0 10px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.06) 30%, rgba(0, 0, 0, 0.16));
+  border-right: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.journal-cover-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--app-font-family);
+}
+
+.journal-cover-label strong {
+  font-size: calc(17px * var(--app-text-scale, 1));
+  font-weight: 600;
+  letter-spacing: 6px;
+  text-indent: 6px;
+  color: rgba(82, 70, 46, 0.85);
+}
+
+.journal-cover-label em {
+  font-style: normal;
+  font-size: calc(10px * var(--app-text-scale, 1));
+  color: rgba(82, 70, 46, 0.55);
+}
+
+/* 翻开的本子 · 单页纸 */
+.journal-book-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.journal-page-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.journal-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-height: min(58vh, 420px);
+  border: 1px solid #e7e0cd;
+  border-radius: 4px 10px 10px 4px;
+  padding: 18px 18px 18px 24px;
+  text-align: left;
+  cursor: pointer;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 27px,
+      rgba(120, 144, 168, 0.35) 27px,
+      rgba(120, 144, 168, 0.35) 28px
+    ),
+    linear-gradient(180deg, #fffdf7, #fcf9ef);
+  box-shadow: 0 10px 24px rgba(70, 56, 24, 0.14), 0 1px 4px rgba(70, 56, 24, 0.08);
+  overflow: hidden;
+}
+
+.journal-paper-text {
+  font-family: var(--app-font-family);
+  font-size: calc(15px * var(--app-text-scale, 1));
+  line-height: 28px;
+  color: #3c4756;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+}
+
+.journal-paper-placeholder {
+  font-family: var(--app-font-family);
+  font-size: calc(13px * var(--app-text-scale, 1));
+  color: rgba(60, 71, 86, 0.35);
+  line-height: 28px;
+}
+
+.journal-paper-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.journal-paper-thumb {
+  display: inline-flex;
+  width: 64px;
+  height: 64px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #eee9dc;
+}
+
+.journal-paper-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 翻页条 */
+.journal-page-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.journal-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(45, 36, 24, 0.14);
+  color: #57616e;
+  cursor: pointer;
+}
+
+.journal-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.journal-nav-danger {
+  color: #b25c5c;
+}
+
+.journal-page-index {
+  font-family: var(--app-font-family);
+  font-size: calc(12px * var(--app-text-scale, 1));
+  color: rgba(60, 71, 86, 0.6);
+  min-width: 48px;
+  text-align: center;
+}
+
+.journal-new-page-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 22px;
+  background: var(--c-text-title, #2c3440);
+  color: #ffffff;
+  font-family: var(--app-font-family);
+  font-size: calc(13px * var(--app-text-scale, 1));
+  cursor: pointer;
+}
+
+.journal-empty {
+  font-family: var(--app-font-family);
+  color: rgba(60, 71, 86, 0.5);
+  font-size: calc(14px * var(--app-text-scale, 1));
+}
+
+/* 编辑页 */
+.journal-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.journal-editor-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px max(14px, env(safe-area-inset-bottom, 14px));
+  overflow: hidden;
+}
+
+.journal-editor-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.journal-editor-image {
+  position: relative;
+  display: inline-flex;
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #eee9dc;
+}
+
+.journal-editor-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.journal-editor-image-remove {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+  padding: 0;
+}
+
+.journal-editor-textarea {
+  flex: 1 1 auto;
+  resize: none;
+  border: 1px solid #e7e0cd;
+  border-radius: 4px 10px 10px 4px;
+  padding: 8px 16px 8px 22px;
+  font-family: var(--app-font-family);
+  font-size: calc(15px * var(--app-text-scale, 1));
+  line-height: 28px;
+  color: #3c4756;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 27px,
+      rgba(120, 144, 168, 0.35) 27px,
+      rgba(120, 144, 168, 0.35) 28px
+    ),
+    linear-gradient(180deg, #fffdf7, #fcf9ef);
+  outline: none;
+}
+
+.journal-editor-textarea::placeholder {
+  color: rgba(60, 71, 86, 0.35);
+}
+
+.journal-save-btn {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 26px;
+  background: var(--c-text-title, #2c3440);
+  color: #ffffff;
+  font-family: var(--app-font-family);
+  font-size: calc(13px * var(--app-text-scale, 1));
+  cursor: pointer;
+}
