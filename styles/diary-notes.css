@@ -974,18 +974,38 @@
 /* 关着的本子封面 */
 .journal-cover {
   position: relative;
-  width: min(64%, 240px);
+  width: min(72%, 272px);
   aspect-ratio: 3 / 4.2;
   border: 0;
   padding: 0;
   border-radius: 10px 16px 16px 10px;
-  background: linear-gradient(150deg, #e8e3d8 0%, #dcd5c5 46%, #cfc7b4 100%);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 2px,
+      rgba(0, 0, 0, 0.03) 2px,
+      rgba(0, 0, 0, 0.03) 4px
+    ),
+    radial-gradient(circle at 22% 12%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 40%),
+    linear-gradient(150deg, #9db6da 0%, #7e9cc9 46%, #6484b4 100%);
   box-shadow:
-    0 16px 34px rgba(70, 56, 24, 0.22),
-    0 2px 6px rgba(70, 56, 24, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    0 18px 38px rgba(38, 55, 84, 0.26),
+    0 2px 6px rgba(38, 55, 84, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset -1px 0 0 rgba(0, 0, 0, 0.06);
   cursor: pointer;
   transition: transform 0.25s ease;
+}
+
+/* 封面缝线（布面工艺感） */
+.journal-cover::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed rgba(255, 255, 255, 0.4);
+  border-radius: 8px 12px 12px 8px;
+  pointer-events: none;
 }
 
 .journal-cover:active {
@@ -997,8 +1017,8 @@
   inset: 0 auto 0 0;
   width: 18px;
   border-radius: 10px 0 0 10px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.06) 30%, rgba(0, 0, 0, 0.16));
-  border-right: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(180deg, rgba(20, 32, 52, 0.28), rgba(20, 32, 52, 0.12) 30%, rgba(20, 32, 52, 0.3));
+  border-right: 1px solid rgba(255, 255, 255, 0.4);
 }
 
 .journal-cover-label {
@@ -1014,17 +1034,18 @@
 }
 
 .journal-cover-label strong {
-  font-size: calc(17px * var(--app-text-scale, 1));
+  font-size: calc(18px * var(--app-text-scale, 1));
   font-weight: 600;
   letter-spacing: 6px;
   text-indent: 6px;
-  color: rgba(82, 70, 46, 0.85);
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 2px rgba(38, 55, 84, 0.35);
 }
 
 .journal-cover-label em {
   font-style: normal;
   font-size: calc(10px * var(--app-text-scale, 1));
-  color: rgba(82, 70, 46, 0.55);
+  color: rgba(255, 255, 255, 0.65);
 }
 
 /* 翻开的本子 · 单页纸 */
@@ -1046,11 +1067,12 @@
 }
 
 .journal-paper {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
   width: 100%;
-  min-height: min(58vh, 420px);
+  min-height: min(62vh, 470px);
   border: 1px solid #e7e0cd;
   border-radius: 4px 10px 10px 4px;
   padding: 18px 18px 18px 24px;
@@ -1065,8 +1087,25 @@
       rgba(120, 144, 168, 0.35) 28px
     ),
     linear-gradient(180deg, #fffdf7, #fcf9ef);
-  box-shadow: 0 10px 24px rgba(70, 56, 24, 0.14), 0 1px 4px rgba(70, 56, 24, 0.08);
+  box-shadow: 0 10px 24px rgba(23, 36, 58, 0.18), 0 1px 4px rgba(23, 36, 58, 0.1);
   overflow: hidden;
+}
+
+/* 纸页右缘的轻微卷边光影（拟物细节） */
+.journal-paper::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(120, 100, 60, 0),
+    rgba(120, 100, 60, 0.06) 60%,
+    rgba(120, 100, 60, 0.12)
+  );
+  pointer-events: none;
 }
 
 .journal-paper-text {
@@ -1305,7 +1344,7 @@
       #e9e1cf 2px,
       #e9e1cf 3px
     );
-  box-shadow: 0 3px 6px rgba(70, 56, 24, 0.18);
+  box-shadow: 0 3px 6px rgba(38, 55, 84, 0.2);
 }
 
 /* 封面右侧书签绳 */
@@ -1316,8 +1355,8 @@
   width: 10px;
   height: 26px;
   border-radius: 0 0 4px 4px;
-  background: linear-gradient(180deg, #d98f6c, #c97a56);
-  box-shadow: 0 2px 4px rgba(70, 56, 24, 0.25);
+  background: linear-gradient(180deg, #8fb0dd, #6f94c4);
+  box-shadow: 0 2px 4px rgba(38, 55, 84, 0.28);
 }
 
 .journal-cover-ribbon::after {
@@ -1331,17 +1370,35 @@
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
-/* 摊开的本子容器：深色封面边 + 装订线 + 丝带书签 */
+/* 摊开的本子容器：深蓝封面边 + 装订线 + 丝带书签 */
 .journal-book-shell {
   position: relative;
   width: 100%;
   padding: 14px 14px 14px 20px;
   border-radius: 10px 16px 16px 10px;
-  background: linear-gradient(160deg, #4c3d2a 0%, #3e3221 60%, #342a1c 100%);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 2px,
+      rgba(0, 0, 0, 0.03) 2px,
+      rgba(0, 0, 0, 0.03) 4px
+    ),
+    linear-gradient(160deg, #33507e 0%, #2a4268 60%, #223653 100%);
   box-shadow:
-    0 18px 38px rgba(52, 42, 28, 0.28),
-    0 2px 6px rgba(52, 42, 28, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 18px 38px rgba(34, 54, 83, 0.3),
+    0 2px 6px rgba(34, 54, 83, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* 本子外缘缝线 */
+.journal-book-shell::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 8px 13px 13px 8px;
+  pointer-events: none;
 }
 
 /* 中央装订线（贴在纸页左缘） */
@@ -1354,11 +1411,29 @@
   border-radius: 4px 0 0 4px;
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.28),
-    rgba(0, 0, 0, 0.1) 55%,
-    rgba(255, 255, 255, 0.06)
+    rgba(10, 18, 32, 0.4),
+    rgba(10, 18, 32, 0.16) 55%,
+    rgba(255, 255, 255, 0.08)
   );
   pointer-events: none;
+}
+
+/* 装订线上的缝线点 */
+.journal-book-binding::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.35) 0px,
+    rgba(255, 255, 255, 0.35) 4px,
+    rgba(255, 255, 255, 0) 4px,
+    rgba(255, 255, 255, 0) 12px
+  );
+  border-radius: 1px;
 }
 
 /* 本子左下露出的丝带书签角 */
@@ -1369,8 +1444,8 @@
   width: 14px;
   height: 22px;
   border-radius: 0 0 3px 3px;
-  background: linear-gradient(180deg, #d98f6c, #c97a56);
-  box-shadow: 0 2px 4px rgba(52, 42, 28, 0.3);
+  background: linear-gradient(180deg, #8fb0dd, #6f94c4);
+  box-shadow: 0 2px 4px rgba(34, 54, 83, 0.32);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
 }
 

@@ -18,9 +18,17 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.24-168",
+    version: "2026.12.24-169",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.24-169",
+            title: "手账 · 本子更大更精致",
+            items: [
+                "封面和内页都放大了一号",
+                "整套换成蓝色系布面：缝线、装订缝点、纸页卷边光影",
+            ],
+        },
         {
             version: "2026.12.24-168",
             title: "手机端案件 App 分屏重做 + 恢复完整功能页",
