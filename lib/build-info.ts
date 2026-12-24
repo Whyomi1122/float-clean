@@ -18,9 +18,16 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.24-162",
+    version: "2026.12.24-163",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.24-163",
+            title: "手机端横屏提示加「横屏」键",
+            items: [
+                "竖屏提示层新增「横屏」键：点一下全屏并锁横屏（安卓 Chrome 能锁，iOS 锁不住就自己转一下）",
+            ],
+        },
         {
             version: "2026.12.24-162",
             title: "手记 · 手账本（一期）",
