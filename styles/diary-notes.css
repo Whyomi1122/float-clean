@@ -1080,9 +1080,8 @@
 }
 
 .journal-paper-placeholder {
-  padding-top: 6px;
   font-family: var(--app-font-family);
-  font-size: calc(13px * var(--app-text-scale, 1));
+  font-size: calc(15px * var(--app-text-scale, 1));
   color: rgba(60, 71, 86, 0.35);
   line-height: 28px;
 }

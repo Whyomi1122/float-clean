@@ -18,9 +18,16 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.24-165",
+    version: "2026.12.24-166",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.24-166",
+            title: "手账空页提示字对齐横线",
+            items: [
+                "「点一下，开始写这页」改成和正文完全同款排版，落点和写上去的字一致",
+            ],
+        },
         {
             version: "2026.12.24-165",
             title: "手机端案件 App · 板面整屏 + 剧情室可收起面板",
