@@ -25,12 +25,17 @@ export function PhoneBoardPane(props: { onClose: () => void }) {
                 <BoardStage design={d} mobile />
             </div>
 
-            {/* 竖屏提示：手机端强制横屏。不替用户转屏（全屏会弹出系统提示条，碍事），
-                只提示一句；横过来之后剧情室右上角有「竖屏」键可以回去。 */}
+            {/* 竖屏提示：手机端建议横屏。不替用户转屏（全屏会弹出系统提示条，碍事），
+                只提示一句；横过来之后剧情室右上角有「竖屏」键可以回去。
+                2026-12-24：这层黑罩子盖满整屏会挡住所有按键，万一手机转不动（系统锁了旋转）
+                就彻底出不去，所以留一个「退出案件」的逃生键。 */}
             <div className="pc-rotate">
                 <div className="pc-rotate-box">
                     <b>请把手机横过来</b>
                     <span>证据板要横屏看</span>
+                    <button type="button" className="pc-rotate-exit" onClick={props.onClose}>
+                        退出案件
+                    </button>
                 </div>
             </div>
         </div>
