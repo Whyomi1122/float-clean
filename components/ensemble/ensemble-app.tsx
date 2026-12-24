@@ -4194,6 +4194,7 @@ ${lastSpeakerNote}
         />
       ) : (
         <>
+          <div className={`pc-stage${isPhoneShell && showCaseApp && panelOpen ? " is-open" : ""}`}>
           <EnsembleHeader
             title={
               editingTitle ? (
@@ -4256,6 +4257,37 @@ ${lastSpeakerNote}
               </button>
             }
           />
+
+          {/* 手机端案件 App：剧情室面板上的一条小工具条（收起剧情室 / 竖屏）。
+              放在顶栏下面、正文上面，占一行高度（约 28px），不跟标题/设置键打架。 */}
+          {showCaseApp && currentScript && isPhoneShell && panelOpen && (
+            <div className="pc-panel-btns">
+              <button
+                type="button"
+                className="pc-panel-btn pc-panel-collapse"
+                onClick={() => setPanelOpen(false)}
+                title="收起剧情室，露出整块证据板"
+              >
+                收起剧情室
+              </button>
+              <button
+                type="button"
+                className="pc-panel-btn pc-panel-portrait"
+                onClick={() => {
+                  // 竖屏键：手机横着的时候把屏幕锁回竖屏（浏览器能锁就锁，锁不住就提示用户自己转）
+                  try {
+                    const so = (window.screen as Screen & { orientation?: { lock?: (o: string) => Promise<void> } }).orientation;
+                    void so?.lock?.("portrait");
+                  } catch {
+                    /* 锁不住就算了 */
+                  }
+                }}
+                title="锁回竖屏"
+              >
+                竖屏
+              </button>
+            </div>
+          )}
 
 
           {/* 3.1：顶栏「取消生成」与「← 返回剧本」按键已删除。
@@ -5028,6 +5060,7 @@ ${lastSpeakerNote}
               )}
             </div>
           </div>
+          </div>
 
           {/* 场景设定（1006 反馈④）：已删除本子弹窗，功能并入
               剧本设置页（顶栏右上角）的「开场白」。旧字段 background
@@ -5037,7 +5070,6 @@ ${lastSpeakerNote}
           <EnsembleToolsSheet
             open={showToolsSheet}
             onClose={() => setShowToolsSheet(false)}
-            onlyIds={isPhoneShell ? ["storyDirection", "model"] : undefined}
             activeIds={
               [
                 currentScript.customCss?.trim() ? "customCss" : null,
@@ -6422,34 +6454,6 @@ ${lastSpeakerNote}
               底部还是 ＋ / 输入框 / 下一轮）。改纸与板面款式锁在电脑，手机不进制版台。 */}
           {showCaseApp && currentScript && isPhoneShell && (
             <PhoneBoardPane onClose={() => setShowCaseApp(false)} />
-          )}
-          {showCaseApp && currentScript && isPhoneShell && panelOpen && (
-            <>
-              <button
-                type="button"
-                className="pc-panel-btn pc-panel-collapse"
-                onClick={() => setPanelOpen(false)}
-                title="收起剧情室，露出整块证据板"
-              >
-                收起剧情室
-              </button>
-              <button
-                type="button"
-                className="pc-panel-btn pc-panel-portrait"
-                onClick={() => {
-                  // 竖屏键：手机横着的时候把屏幕锁回竖屏（浏览器能锁就锁，锁不住就提示用户自己转）
-                  try {
-                    const so = (window.screen as Screen & { orientation?: { lock?: (o: string) => Promise<void> } }).orientation;
-                    void so?.lock?.("portrait");
-                  } catch {
-                    /* 锁不住就算了 */
-                  }
-                }}
-                title="锁回竖屏"
-              >
-                竖屏
-              </button>
-            </>
           )}
           {showCaseApp && currentScript && isPhoneShell && !panelOpen && (
             <button

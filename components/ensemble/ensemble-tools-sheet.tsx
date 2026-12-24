@@ -146,18 +146,14 @@ export function EnsembleToolsSheet({
   onClose,
   onPick,
   activeIds,
-  onlyIds,
 }: {
   open: boolean;
   onClose: () => void;
   onPick: (id: EnsembleToolId) => void;
   /** 已生效的功能，用来点亮行末小圆点 */
   activeIds?: EnsembleToolId[];
-  /** 只露这几项（手机端案件 App 的 ＋ 只留「下一步走向」「模型切换」）；不传＝全露 */
-  onlyIds?: EnsembleToolId[];
 }) {
   if (!open) return null;
-  const items = onlyIds ? ENSEMBLE_TOOLS.filter((t) => onlyIds.includes(t.id)) : ENSEMBLE_TOOLS;
   return (
     // 1007 弹窗化：与 MiniSheet 统一 —— 居中浮窗（四边留边、圆角四角），
     // 不再是「从底部升起」的 sheet。
@@ -193,7 +189,7 @@ export function EnsembleToolsSheet({
         {/* 条目列表：1007b 收紧条目间距（2.5 → 2），让面板更紧凑。
             字号问题（字大撑按键）在各 ToolRow 内部处理。 */}
         <div className="space-y-2">
-          {items.map((item) => (
+          {ENSEMBLE_TOOLS.map((item) => (
             <ToolRow
               key={item.id}
               item={{ ...item, active: activeIds?.includes(item.id) }}

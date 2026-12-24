@@ -1,32 +1,53 @@
 /* components/case-app/phone-case.css
    手机端案件 App（横屏）：证据板整屏铺开当背景，剧情室是浮在它上面的一块可收起面板。
-   做法：给 .ensemble-scope 加 pc-split，右边留出 42% 的 padding 放面板（左边板面照常铺满），
-   剧情室（含底部 ＋/输入框/下一轮）自动缩到右列；收起时换成 pc-hidden，剧情室整块藏掉，
+   做法：ensemble-app 里把「顶栏 + 正文 + 输入栏」整组包进 .pc-stage（.ensemble-scope 的直接子元素），
+   给 .pc-stage 加 is-open 时它变成右侧浮层（position:absolute; right:0; width:42%），
+   板面 .pc-board 继续 inset:0 铺满当背景；收起时 .pc-stage 整块藏掉，
    板面全屏露出来，右上角留一个「打开剧情室」把手再打开。
    这样不用动群像的 JSX 结构，也不会出现两套聊天逻辑。 */
 
-.ensemble-scope.pc-split {
-    padding-right: 42%;
-    background: #101214;
+/* 剧情室容器：平时就是一根普通的 flex 列（顶栏 + 正文 + 输入栏），
+   桌面端/手机端平时都靠它撑满 .ensemble-scope 的高度，不能丢。 */
+.pc-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
 }
 
-/* 收起后：板面全屏，剧情室整块藏掉（只在手机上生效） */
-.ensemble-scope.pc-hidden > :not(.pc-board):not(.pc-panel-open) {
-    display: none;
-}
-
-/* 剧情室面板本体：浮在板面上的白底面板，左边一条阴影 */
-.ensemble-scope.pc-split > :not(.pc-board) {
-    position: relative;
+/* 剧情室面板本体：浮在板面上的白底面板，左边一条阴影。
+   只在手机端案件 App 里加 is-open 时才浮起来（平时就是普通 flex 列，桌面端不受影响）。 */
+.pc-stage.is-open {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 42%;
     z-index: 30;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     background: #f6f6f8;
     box-shadow: -10px 0 30px rgba(0, 0, 0, 0.35);
 }
 
+/* 收起后：板面全屏，剧情室整块藏掉（只在手机上生效） */
+.ensemble-scope.pc-hidden > .pc-stage {
+    display: none;
+}
+
+/* 手机端案件 App 打开时：板面铺满当背景，剧情室面板浮在右侧（.pc-stage.is-open 负责） */
+.ensemble-scope.pc-split {
+    background: #101214;
+}
+
+/* 板面铺满整屏当背景。注意：这里**不能给 z-index**——
+   一旦给了整数 z-index 就会形成层叠上下文，里面 .pc-rotate（竖屏提示 z-index:200）
+   会被压到 .pc-stage（z-index:30）下面去。不给 z-index 时它的子元素按全局层叠排序，
+   竖屏提示就能盖住右侧面板。 */
 .pc-board {
     position: absolute;
     inset: 0;
-    z-index: 20;
     background: #101214;
 }
 
@@ -35,11 +56,18 @@
     inset: 0;
 }
 
-/* 面板上的两个小键：收起剧情室、竖屏，挂在面板顶栏上，不占额外高度 */
+/* 面板上的两个小键：收起剧情室、竖屏。放在顶栏下方的一条窄行里（占约 28px），
+   不绝对定位，所以不会压住顶栏的返回键/设置键。 */
+.pc-panel-btns {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+}
+
 .pc-panel-btn {
-    position: absolute;
-    top: 8px;
-    z-index: 60;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -54,14 +82,6 @@
 
 .pc-panel-btn:active {
     background: rgba(0, 0, 0, 0.12);
-}
-
-.pc-panel-btn.pc-panel-collapse {
-    right: 8px;
-}
-
-.pc-panel-btn.pc-panel-portrait {
-    left: 8px;
 }
 
 /* 收起后留在板面右上角的「打开剧情室」把手 */
