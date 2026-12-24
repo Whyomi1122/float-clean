@@ -657,16 +657,7 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
                 />
               ))}
             </div>
-          ) : (
-            <div className="dn-empty">
-              <NotebookPen size={34} strokeWidth={1.5} />
-              <h2>{hasUserEntries ? "没找到相关手记" : "还没有我的手记"}</h2>
-              <p>{hasUserEntries ? "换个关键词试试。" : "写点自己的东西，只有自己能看。"}</p>
-              {hasUserEntries ? null : (
-                <button type="button" onClick={openCreateNote}>写第一篇</button>
-              )}
-            </div>
-          )
+          ) : null
         ) : characterEntries.length > 0 ? (
           <div className="dn-list">
             {characterEntries.map(entry => (
@@ -684,13 +675,7 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
               />
             ))}
           </div>
-        ) : (
-          <div className="diary-entry-empty">
-            <NotebookPen size={34} strokeWidth={1.5} />
-            <h2>还没有日记</h2>
-            <p>这里会收纳角色写下的纸页和片段。</p>
-          </div>
-        )}
+        ) : null}
       </main>
 
       {writePanelOpen ? (

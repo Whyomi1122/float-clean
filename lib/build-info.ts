@@ -18,9 +18,17 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2026.12.24-163",
+    version: "2026.12.24-164",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2026.12.24-164",
+            title: "手记 · 手账微调",
+            items: [
+                "删掉「我的手记」和「TA 写的」的空态大卡片，空着就干净留白",
+                "手账空页的提示字挪到横线上",
+            ],
+        },
         {
             version: "2026.12.24-163",
             title: "手机端横屏提示加「横屏」键",
