@@ -64,13 +64,41 @@ export default function MultiFloatBall({ hidden }: Props) {
     }, []);
 
     // 初始化位置(右侧偏上,避开底栏)
+    // 2026-12-24：位置存的是像素坐标，横屏拖到右边（x≈738）再转回竖屏（宽只有 360）时
+    // 球就跑到屏幕外面"消失"了 —— 所以读出来先夹回可视区，窗口尺寸/方向一变也再夹一次。
     useEffect(() => {
         if (typeof window === "undefined") return;
+        const clampTo = (p: { x: number; y: number }) => ({
+            x: Math.min(Math.max(p.x, 4), Math.max(4, window.innerWidth - 48 - 4)),
+            y: Math.min(Math.max(p.y, 4), Math.max(4, window.innerHeight - 48 - 4)),
+        });
         try {
             const saved = localStorage.getItem(POS_KEY);
-            if (saved) { setPos(JSON.parse(saved)); return; }
+            if (saved) { setPos(clampTo(JSON.parse(saved))); return; }
         } catch { /* ignore */ }
         setPos({ x: window.innerWidth - 62, y: Math.round(window.innerHeight * 0.28) });
+    }, []);
+
+    // 屏幕旋转 / 窗口尺寸变化时把球夹回可视区（否则横屏的位置在竖屏里会跑到屏幕外）
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const onResize = () => {
+            setPos((p) => {
+                if (!p) return p;
+                const nx = Math.min(Math.max(p.x, 4), Math.max(4, window.innerWidth - 48 - 4));
+                const ny = Math.min(Math.max(p.y, 4), Math.max(4, window.innerHeight - 48 - 4));
+                if (nx === p.x && ny === p.y) return p;
+                try { localStorage.setItem(POS_KEY, JSON.stringify({ x: nx, y: ny })); } catch { /* ignore */ }
+                return { x: nx, y: ny };
+            });
+        };
+        onResize();
+        window.addEventListener("resize", onResize);
+        window.addEventListener("orientationchange", onResize);
+        return () => {
+            window.removeEventListener("resize", onResize);
+            window.removeEventListener("orientationchange", onResize);
+        };
     }, []);
 
     // ── 拖拽逻辑(松手时按总位移判定点击,避免触屏抖动误判) ──
