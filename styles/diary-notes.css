@@ -1201,6 +1201,11 @@
   font-size: calc(14px * var(--app-text-scale, 1));
 }
 
+/* 撕页确认弹窗：按主题美化规范用「淡淡显现」（modalSoftRise），不用底部滑入 */
+.modal-dialog.journal-delete-dialog {
+  animation: modalSoftRise 0.24s ease;
+}
+
 /* 编辑页 */
 .journal-header-actions {
   display: inline-flex;

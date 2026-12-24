@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ImagePlus, Trash2, X } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/modal";
 
 import {
   createJournalPage,
@@ -363,37 +364,21 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
       </main>
 
       {deleteOpen ? (
-        <div
-          className="nw-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="journal-delete-title"
-          onClick={() => setDeleteOpen(false)}
-        >
-          <section className="nw-delete-confirm" onClick={event => event.stopPropagation()}>
-            <div className="nw-delete-confirm-icon">
-              <Trash2 size={24} strokeWidth={1.8} />
-            </div>
-            <h2 id="journal-delete-title">撕掉这一页</h2>
-            <p>这一页上的字和图片都会一起消失，撕掉就找不回来了。</p>
-            <div>
-              <button type="button" className="nw-secondary-btn" onClick={() => setDeleteOpen(false)}>
-                取消
-              </button>
-              <button
-                type="button"
-                className="nw-danger-btn"
-                onClick={() => {
-                  if (!page) return;
-                  setDeleteOpen(false);
-                  onDelete(page);
-                }}
-              >
-                <span>撕掉</span>
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          title="撕掉这一页"
+          message="这一页上的字和图片都会一起消失，撕掉就找不回来了。"
+          icon={Trash2}
+          variant="danger"
+          confirmLabel="撕掉"
+          cancelLabel="取消"
+          dialogClassName="journal-delete-dialog"
+          onConfirm={() => {
+            if (!page) return;
+            setDeleteOpen(false);
+            onDelete(page);
+          }}
+          onCancel={() => setDeleteOpen(false)}
+        />
       ) : null}
     </section>
   );
