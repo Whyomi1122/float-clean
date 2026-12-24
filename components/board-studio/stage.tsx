@@ -1071,7 +1071,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             }),
         );
         return (
-            <div className="bst-merge-view" ref={mergeViewRef}>
+            <div className={`bst-merge-view${mobile ? " is-mobile" : ""}`} ref={mergeViewRef}>
                 <div
                     className="bst-read-paper bst-merged-editable"
                     ref={mergedPaperRef}
@@ -1858,6 +1858,20 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                                         {rc.evidenceId} · {NAMES[rc.owner]}
                                         {group.length > 1 ? ` · 同源 ${group.length} 份` : ""}
                                     </span>
+                                    {/* 手机端纸是缩着放的，空白处不一定点得到：给一个明确的合上键 */}
+                                    {mobile && (
+                                        <button
+                                            type="button"
+                                            className="bst-read-close"
+                                            onClick={() => {
+                                                setReader(null);
+                                                setSelCard(null);
+                                                setBlockPick(null);
+                                            }}
+                                        >
+                                            合上
+                                        </button>
+                                    )}
                                 </div>
                                 {editable && editDoc ? renderPaperEditor(editDoc) : (
                                     <div className="bst-read-paper">
@@ -1921,6 +1935,18 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                                     <span>
                                         {consReader} · 来源 {srcs.length} 份
                                     </span>
+                                    {mobile && (
+                                        <button
+                                            type="button"
+                                            className="bst-read-close"
+                                            onClick={() => {
+                                                setConsReader(null);
+                                                setBlockPick(null);
+                                            }}
+                                        >
+                                            合上
+                                        </button>
+                                    )}
                                 </div>
 
                                 {mergePhase === "processing" ? (

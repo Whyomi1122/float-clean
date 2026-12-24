@@ -1465,8 +1465,10 @@ export function EnsembleApp({
   const [showToolsSheet, setShowToolsSheet] = useState(false);
   /** 案件 App 半屏抽屉（只对绑定的剧本出现，见 设置 → 案件 App） */
   const [showCaseApp, setShowCaseApp] = useState(false);
-  /** 手机端（触屏 + 窄屏）：案件 App 换成「左证据板 + 右剧情室」横屏分屏，不再用旧抽屉 */
+  /** 手机端（触屏 + 窄屏）：案件 App 换成「证据板整屏 + 剧情室浮动面板」横屏分屏 */
   const isPhoneShell = usePhoneShell();
+  /** 手机端剧情室面板是否展开（收起后板面全屏，右上角留把手再打开） */
+  const [panelOpen, setPanelOpen] = useState(true);
   // showPaletteSheet 已删除（卡片配色已移除）
   const [showCssSheet, setShowCssSheet] = useState(false);
   const [showModelSheet, setShowModelSheet] = useState(false);  /** 剧本设置（输出长度）子弹窗 */
@@ -4118,7 +4120,7 @@ ${lastSpeakerNote}
   return (
     <div
       className={`ensemble-scope flex flex-col h-full relative bg-[#f6f6f8] text-[#1a1a1a] font-sans overflow-hidden${
-        isPhoneShell && showCaseApp ? " pc-split" : ""
+        isPhoneShell && showCaseApp ? (panelOpen ? " pc-split" : " pc-hidden") : ""
       }`}
       style={
         currentScript?.fontFamily
@@ -6416,10 +6418,48 @@ ${lastSpeakerNote}
           {/* ═══════════ 案件 App（2026-11-27）：绑定的剧本才出现 ═══════════
               半屏抽屉盖在剧情室上，聊天室不关；求的草稿只回填输入框，App 不对外发消息。
               2026-12-24：手机端不再用这个抽屉（拆掉旧手机界面），改成横屏分屏：
-              左证据板（可拖纸/便利贴/拉线/划线注释），右剧情室（同一份会话，
+              证据板整屏铺开当背景，剧情室是浮在它上面的可收起面板（同一份会话，
               底部还是 ＋ / 输入框 / 下一轮）。改纸与板面款式锁在电脑，手机不进制版台。 */}
           {showCaseApp && currentScript && isPhoneShell && (
             <PhoneBoardPane onClose={() => setShowCaseApp(false)} />
+          )}
+          {showCaseApp && currentScript && isPhoneShell && panelOpen && (
+            <>
+              <button
+                type="button"
+                className="pc-panel-btn pc-panel-collapse"
+                onClick={() => setPanelOpen(false)}
+                title="收起剧情室，露出整块证据板"
+              >
+                收起剧情室
+              </button>
+              <button
+                type="button"
+                className="pc-panel-btn pc-panel-portrait"
+                onClick={() => {
+                  // 竖屏键：手机横着的时候把屏幕锁回竖屏（浏览器能锁就锁，锁不住就提示用户自己转）
+                  try {
+                    const so = (window.screen as Screen & { orientation?: { lock?: (o: string) => Promise<void> } }).orientation;
+                    void so?.lock?.("portrait");
+                  } catch {
+                    /* 锁不住就算了 */
+                  }
+                }}
+                title="锁回竖屏"
+              >
+                竖屏
+              </button>
+            </>
+          )}
+          {showCaseApp && currentScript && isPhoneShell && !panelOpen && (
+            <button
+              type="button"
+              className="pc-panel-open"
+              onClick={() => setPanelOpen(true)}
+              title="打开剧情室"
+            >
+              打开剧情室
+            </button>
           )}
           {showCaseApp && currentScript && !isPhoneShell && (
             <CaseAppDrawer
