@@ -66,6 +66,8 @@ import { syncEnsembleArchiveToMemory, removeEnsembleArchiveFromMemory, resyncEns
 import { SideStoryWizard } from "@/components/ensemble/side-story-wizard";
 import { SideStorySettings } from "@/components/ensemble/side-story-settings";
 import { CaseAppDrawer } from "@/components/case-app/case-app-drawer";
+import { PhoneBoardPane } from "@/components/case-app/phone-board";
+import { usePhoneShell } from "@/lib/use-phone-shell";
 import { buildCasePromptBlock } from "@/lib/case-engine/inject";
 import { deliverToChat, describePendingSessions, getPendingSessions, discardDeliverySession, loadSessionTranscript, getDeliveredTurnIds, sanitizeChatLine } from "@/lib/ensemble-delivery";
 import type { ApiConfig } from "@/lib/settings-types";
@@ -1463,6 +1465,8 @@ export function EnsembleApp({
   const [showToolsSheet, setShowToolsSheet] = useState(false);
   /** 案件 App 半屏抽屉（只对绑定的剧本出现，见 设置 → 案件 App） */
   const [showCaseApp, setShowCaseApp] = useState(false);
+  /** 手机端（触屏 + 窄屏）：案件 App 换成「左证据板 + 右剧情室」横屏分屏，不再用旧抽屉 */
+  const isPhoneShell = usePhoneShell();
   // showPaletteSheet 已删除（卡片配色已移除）
   const [showCssSheet, setShowCssSheet] = useState(false);
   const [showModelSheet, setShowModelSheet] = useState(false);  /** 剧本设置（输出长度）子弹窗 */
@@ -4113,7 +4117,9 @@ ${lastSpeakerNote}
   syncEnsembleFontFamily(currentScript?.fontFamily);
   return (
     <div
-      className="ensemble-scope flex flex-col h-full relative bg-[#f6f6f8] text-[#1a1a1a] font-sans overflow-hidden"
+      className={`ensemble-scope flex flex-col h-full relative bg-[#f6f6f8] text-[#1a1a1a] font-sans overflow-hidden${
+        isPhoneShell && showCaseApp ? " pc-split" : ""
+      }`}
       style={
         currentScript?.fontFamily
           ? { fontFamily: `"${currentScript.fontFamily}", "Songti SC", "Noto Sans SC", system-ui, sans-serif` }
@@ -5029,6 +5035,7 @@ ${lastSpeakerNote}
           <EnsembleToolsSheet
             open={showToolsSheet}
             onClose={() => setShowToolsSheet(false)}
+            onlyIds={isPhoneShell ? ["storyDirection", "model"] : undefined}
             activeIds={
               [
                 currentScript.customCss?.trim() ? "customCss" : null,
@@ -6407,8 +6414,14 @@ ${lastSpeakerNote}
           )}
 
           {/* ═══════════ 案件 App（2026-11-27）：绑定的剧本才出现 ═══════════
-              半屏抽屉盖在剧情室上，聊天室不关；求的草稿只回填输入框，App 不对外发消息。 */}
-          {showCaseApp && currentScript && (
+              半屏抽屉盖在剧情室上，聊天室不关；求的草稿只回填输入框，App 不对外发消息。
+              2026-12-24：手机端不再用这个抽屉（拆掉旧手机界面），改成横屏分屏：
+              左证据板（可拖纸/便利贴/拉线/划线注释），右剧情室（同一份会话，
+              底部还是 ＋ / 输入框 / 下一轮）。改纸与板面款式锁在电脑，手机不进制版台。 */}
+          {showCaseApp && currentScript && isPhoneShell && (
+            <PhoneBoardPane onClose={() => setShowCaseApp(false)} />
+          )}
+          {showCaseApp && currentScript && !isPhoneShell && (
             <CaseAppDrawer
               scriptId={currentScript.id}
               scriptTitle={currentScript.title}

@@ -295,11 +295,13 @@ function mergeBlockEdit(
     return out;
 }
 
-export function BoardStage(props: { design: BoardDesign }) {
-    const { design } = props;
+export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
+    const { design, mobile } = props;
     const [cards, setCards] = useState<StageCard[]>(buildCards);
     /** 挂载后恢复：先读整体板面（卡位置/槽位/线/便利贴/共识），无数据时再退回旧的拆封表 */
     const restoredRef = useRef(false);
+    /** 互通包导入板面布局后，本页要重读一次存档（+1 触发下面的恢复 effect 重跑） */
+    const [restoreTick, setRestoreTick] = useState(0);
     useEffect(() => {
         const saved = readBoardState();
         if (saved) {
@@ -323,7 +325,7 @@ export function BoardStage(props: { design: BoardDesign }) {
         }
         // 恢复完成后再开口，写回 effect 才不会用默认值盖掉存档
         restoredRef.current = true;
-    }, []);
+    }, [restoreTick]);
 
     /** 挂载后恢复划线与注释（合并件与文字类原件共用一份） */
     useEffect(() => {
@@ -555,6 +557,8 @@ export function BoardStage(props: { design: BoardDesign }) {
         sync();
         const onStorage = (e: StorageEvent) => {
             if (!e.key || e.key === "board-studio:paper-overrides:v1") sync();
+            // 互通包导入板面布局：重读一次存档，纸的位置/便利贴/线跟着换
+            if (e.key === "board-studio:board-state:v1") setRestoreTick((n) => n + 1);
         };
         const onVisible = () => {
             if (document.visibilityState === "visible") sync();
@@ -1870,24 +1874,27 @@ export function BoardStage(props: { design: BoardDesign }) {
                                             {merged[rc.evidenceId] ? "撤出共识" : "并入共识"}
                                         </button>
                                     )}
-                                    {/* 去制版台改这张纸：新标签页打开，带上「材料 + 人」 */}
-                                    <button
-                                        type="button"
-                                        className="bst-read-edit"
-                                        onClick={() => {
-                                            writeHandoff({
-                                                caseId: CASE.id,
-                                                evidenceId: rc.evidenceId,
-                                                evidenceName: rev?.name ?? rc.title,
-                                                owner: rc.owner,
-                                                doc: rp ?? createPaperDoc("police"),
-                                                at: Date.now(),
-                                            });
-                                            window.open("/paper-studio", "_blank");
-                                        }}
-                                    >
-                                        {rp ? "改这张纸" : "给这张配纸"}
-                                    </button>
+                                    {/* 去制版台改这张纸：新标签页打开，带上「材料 + 人」。
+                                        手机端不开放制版台（改纸锁在电脑），这个键直接不出现。 */}
+                                    {!mobile && (
+                                        <button
+                                            type="button"
+                                            className="bst-read-edit"
+                                            onClick={() => {
+                                                writeHandoff({
+                                                    caseId: CASE.id,
+                                                    evidenceId: rc.evidenceId,
+                                                    evidenceName: rev?.name ?? rc.title,
+                                                    owner: rc.owner,
+                                                    doc: rp ?? createPaperDoc("police"),
+                                                    at: Date.now(),
+                                                });
+                                                window.open("/paper-studio", "_blank");
+                                            }}
+                                        >
+                                            {rp ? "改这张纸" : "给这张配纸"}
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>

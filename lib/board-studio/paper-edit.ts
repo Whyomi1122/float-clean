@@ -137,8 +137,9 @@ export interface BoardState {
     takenLines: BoardLineState[];
 }
 
-export function readBoardState(): BoardState | null {
-    const raw = readJson<Partial<BoardState>>(BOARD_STATE_KEY);
+/** 归一化一块板面状态：认不出/没卡就返回 null（读本机与读互通包共用这一套） */
+export function normalizeBoardState(input: unknown): BoardState | null {
+    const raw = input as Partial<BoardState> | null | undefined;
     if (!raw || typeof raw !== "object") return null;
     if (!Array.isArray(raw.cards) || !raw.cards.length) return null;
     const cleanCards = raw.cards.filter(
@@ -153,6 +154,10 @@ export function readBoardState(): BoardState | null {
         consPos: raw.consPos && typeof raw.consPos === "object" ? raw.consPos : {},
         takenLines: Array.isArray(raw.takenLines) ? raw.takenLines.filter((l) => l && typeof l.id === "string") : [],
     };
+}
+
+export function readBoardState(): BoardState | null {
+    return normalizeBoardState(readJson<Partial<BoardState>>(BOARD_STATE_KEY));
 }
 
 export function writeBoardState(state: BoardState): void {
@@ -228,7 +233,8 @@ export function withSeedEdits(local: PaperEdits): PaperEdits {
 }
 
 // ── 互通包（2026-12-23）：把「改过的纸 + 划线注释」打成一个文件，电脑 ↔ 手机互相搬 ──
-// 只带这两样（板面布局/便利贴/线/拆封状态都不带，免得两边互相覆盖）。
+// 2026-12-24 起连板面布局一起带（纸的位置/槽位、便利贴、线、共识带位置、收起的线、拆封）。
+// 旧包没有 boardState 字段也能正常读，只是不带布局。
 export const BOARD_SYNC_TAG = "float-board-sync";
 export const BOARD_SYNC_VERSION = 1;
 
@@ -241,17 +247,22 @@ export interface BoardSyncPack {
     overrides: PaperOverrides;
     /** 划线/注释：key = 纸的 key（和 paperEdits 的 key 一样） */
     edits: PaperEdits;
+    /** 板面布局（可选：老包没有这字段） */
+    boardState?: BoardState;
 }
 
-/** 导出：本机改过的纸 + 划线注释，连仓库自带那份（永久入库）一起给，换设备拿到就是完整的一份 */
+/** 导出：本机改过的纸 + 划线注释 + 板面布局，连仓库自带那份（永久入库）一起给，换设备拿到就是完整的一份 */
 export function buildBoardSyncPack(): BoardSyncPack {
-    return {
+    const pack: BoardSyncPack = {
         tag: BOARD_SYNC_TAG,
         version: BOARD_SYNC_VERSION,
         exportedAt: Date.now(),
         overrides: withSeedOverrides(readOverrides()),
         edits: withSeedEdits(readPaperEdits()),
     };
+    const boardState = readBoardState();
+    if (boardState) pack.boardState = boardState;
+    return pack;
 }
 
 /**
@@ -301,24 +312,33 @@ export function parseBoardSyncPack(input: unknown): BoardSyncPack | null {
             if (Object.keys(blocks).length) edits[key] = blocks;
         }
     }
-    return {
+    const pack: BoardSyncPack = {
         tag: BOARD_SYNC_TAG,
         version: BOARD_SYNC_VERSION,
         exportedAt: typeof obj.exportedAt === "number" ? obj.exportedAt : 0,
         overrides,
         edits,
     };
+    const boardState = normalizeBoardState(obj.boardState);
+    if (boardState) pack.boardState = boardState;
+    return pack;
 }
 
 /** 导入：并进本机（同一张纸两边都有改动时，导入的这份覆盖本机这份；没提到的保持不动） */
-export function importBoardSyncPack(pack: BoardSyncPack): { overrides: number; edits: number } {
+export function importBoardSyncPack(pack: BoardSyncPack): { overrides: number; edits: number; boardState: boolean } {
     const ov = readOverrides();
     for (const [key, doc] of Object.entries(pack.overrides)) ov[key] = doc;
     writeJson(OVERRIDE_KEY, ov);
     const ed = readPaperEdits();
     for (const [key, doc] of Object.entries(pack.edits)) ed[key] = doc;
     writeJson(PAPER_EDITS_KEY, ed);
-    return { overrides: Object.keys(pack.overrides).length, edits: Object.keys(pack.edits).length };
+    // 板面布局：这份说了算，整份覆盖本机（纸的位置/槽位、便利贴、线、共识带、拆封）
+    if (pack.boardState) writeBoardState(pack.boardState);
+    return {
+        overrides: Object.keys(pack.overrides).length,
+        edits: Object.keys(pack.edits).length,
+        boardState: !!pack.boardState,
+    };
 }
 
 /** 把保存的划线/注释套到当前底稿上（按段下标对齐；底稿换版也只覆写存在的段） */

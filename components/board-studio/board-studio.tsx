@@ -49,8 +49,8 @@ export function BoardStudio(props: { onClose?: () => void }) {
         const pack = buildBoardSyncPack();
         const n = Object.keys(pack.overrides).length;
         const m = Object.keys(pack.edits).length;
-        if (!n && !m) {
-            setSyncMsg("这台机器还没有改过的纸或划线注释");
+        if (!n && !m && !pack.boardState) {
+            setSyncMsg("这台机器还没有改过的纸、划线注释或板面布局");
             return;
         }
         const text = JSON.stringify(pack, null, 2);
@@ -63,7 +63,7 @@ export function BoardStudio(props: { onClose?: () => void }) {
         a.click();
         a.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        setSyncMsg(`已导出：改过的纸 ${n} 张 · 划线注释 ${m} 张纸`);
+        setSyncMsg(`已导出：改过的纸 ${n} 张 · 划线注释 ${m} 张纸${pack.boardState ? " · 板面布局 1 份" : ""}`);
     };
     const importSync = async (file: File) => {
         try {
@@ -74,9 +74,14 @@ export function BoardStudio(props: { onClose?: () => void }) {
                 return;
             }
             const got = importBoardSyncPack(pack);
-            // 板面那边监听 localStorage 变化不会自己刷新，直接重新读一遍
+            // 板面那边监听 localStorage 变化不会自己刷新，直接重新读一遍（纸 + 布局各喊一次）
             window.dispatchEvent(new StorageEvent("storage", { key: "board-studio:paper-overrides:v1" }));
-            setSyncMsg(`已导入：改过的纸 ${got.overrides} 张 · 划线注释 ${got.edits} 张纸（同一张纸本机有的会被这份覆盖）`);
+            if (got.boardState) {
+                window.dispatchEvent(new StorageEvent("storage", { key: "board-studio:board-state:v1" }));
+            }
+            setSyncMsg(
+                `已导入：改过的纸 ${got.overrides} 张 · 划线注释 ${got.edits} 张纸${got.boardState ? " · 板面布局已整份覆盖本机" : "（这份包没带板面布局）"}`,
+            );
         } catch {
             setSyncMsg("读不了这个文件");
         }
@@ -133,7 +138,7 @@ export function BoardStudio(props: { onClose?: () => void }) {
 
                 <div className="bs-sync">
                     <b>互通</b>
-                    <p>把这台机器上「改过的纸 + 划线注释」打成一个文件；另一台（手机 / 电脑）点导入就搬过去。板面布局、便利贴、线不带。</p>
+                    <p>把这台机器上「改过的纸 + 划线注释 + 板面布局」打成一个文件；另一台（手机 / 电脑）点导入就搬过去。导入的那份说了算。</p>
                     <div className="bs-sync-row">
                         <button type="button" className="bs-sync-btn" onClick={exportSync}>
                             导出改过的纸
