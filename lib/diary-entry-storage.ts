@@ -13,11 +13,13 @@ const ENTRIES_KEY = "ai_phone_diary_entries_v1";
 const TIMER_KEY = "ai_phone_diary_entry_timer_settings_v1";
 export const DIARY_ENTRY_FONT_ASSET_KEY = "ai_phone_diary_entry_font_asset_v1";
 export const DIARY_ENTRY_FONT_SCALE_KEY = "ai_phone_diary_entry_font_scale_v1";
+export const DIARY_ENTRY_PAPER_ASSET_KEY = "ai_phone_diary_entry_paper_asset_v1";
 
 registerKvMigration(ENTRIES_KEY);
 registerKvMigration(TIMER_KEY);
 registerKvMigration(DIARY_ENTRY_FONT_ASSET_KEY);
 registerKvMigration(DIARY_ENTRY_FONT_SCALE_KEY);
+registerKvMigration(DIARY_ENTRY_PAPER_ASSET_KEY);
 
 function generateId(prefix: string): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return `${prefix}_${crypto.randomUUID()}`;
@@ -158,6 +160,21 @@ export function saveDiaryEntryFontAssetId(assetId: string | null): void {
     kvSet(DIARY_ENTRY_FONT_ASSET_KEY, id);
   } else {
     kvRemove(DIARY_ENTRY_FONT_ASSET_KEY);
+  }
+}
+
+export function loadDiaryEntryPaperAssetId(): string | null {
+  const raw = kvGet(DIARY_ENTRY_PAPER_ASSET_KEY);
+  const id = typeof raw === "string" ? raw.trim() : "";
+  return id || null;
+}
+
+export function saveDiaryEntryPaperAssetId(assetId: string | null): void {
+  const id = typeof assetId === "string" ? assetId.trim() : "";
+  if (id) {
+    kvSet(DIARY_ENTRY_PAPER_ASSET_KEY, id);
+  } else {
+    kvRemove(DIARY_ENTRY_PAPER_ASSET_KEY);
   }
 }
 

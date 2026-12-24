@@ -265,7 +265,10 @@
   overflow: hidden;
   border-radius: 20px;
   background:
-    linear-gradient(180deg, #fffdf7, var(--dn-paper) 22%, #fcf9ef);
+    linear-gradient(180deg, rgba(255, 253, 247, 0.82), rgba(252, 249, 239, 0.72)),
+    var(--dn-paper-image, linear-gradient(180deg, #fffdf7, var(--dn-paper) 22%, #fcf9ef));
+  background-size: cover;
+  background-position: center;
   border: 1px solid var(--dn-paper-line);
   box-shadow: 0 18px 40px rgba(70, 56, 24, 0.16), 0 2px 6px rgba(70, 56, 24, 0.08);
   color: var(--dn-ink-soft);
@@ -917,4 +920,30 @@
   border-radius: 999px;
   background: var(--c-text-title, #2c3440);
   color: #ffffff;
+}
+
+/* 风格面板 · 手帐纸区 */
+.diary-entry-app .diary-paper-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--c-card-border, #e0e0e0);
+}
+
+.diary-entry-app .diary-paper-section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.diary-entry-app .diary-paper-section-title strong {
+  font-size: 14px;
+  color: var(--c-text-title, #2c3440);
+}
+
+.diary-entry-app .diary-paper-section-title span {
+  font-size: 12px;
+  color: var(--c-text, #797e85);
 }

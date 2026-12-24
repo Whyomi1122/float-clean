@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
-import { Bot, ChevronLeft, ChevronRight, Clock3, NotebookPen, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
+import { Bot, ChevronLeft, ChevronRight, Clock3, NotebookPen, Palette, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
 import { DotsThree } from "@phosphor-icons/react";
 
 import { DiaryNoteEditor } from "./diary-note-editor";
@@ -20,9 +20,11 @@ import {
   loadDiaryEntries,
   loadDiaryEntryFontAssetId,
   loadDiaryEntryFontScale,
+  loadDiaryEntryPaperAssetId,
   loadDiaryEntryTimerSettings,
   saveDiaryEntryFontAssetId,
   saveDiaryEntryFontScale,
+  saveDiaryEntryPaperAssetId,
   saveDiaryEntryTimerSettings,
 } from "@/lib/diary-entry-storage";
 import { collectDiaryMediaIds, deleteDiaryMediaRecord, revokeDiaryMediaObjectUrl } from "@/lib/diary-media-storage";
@@ -137,6 +139,8 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
   const [diaryFontAssetId, setDiaryFontAssetId] = useState<string | null>(() => loadDiaryEntryFontAssetId());
   const [diaryFontDataUrl, setDiaryFontDataUrl] = useState<string | null>(null);
   const [diaryFontScale, setDiaryFontScale] = useState<number>(() => loadDiaryEntryFontScale());
+  const [diaryPaperAssetId, setDiaryPaperAssetId] = useState<string | null>(() => loadDiaryEntryPaperAssetId());
+  const [diaryPaperDataUrl, setDiaryPaperDataUrl] = useState<string | null>(null);
   // Merge in the module-level tracker so background generation (timer, or a
   // batch started before leaving the app) is visible again after re-entry.
   const trackedGeneratingIds = useDiaryGenerating();
@@ -148,6 +152,7 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
   const entryMainRef = useRef<HTMLElement | null>(null);
   const entryTrashRef = useRef<HTMLDivElement | null>(null);
   const fontFileRef = useRef<HTMLInputElement | null>(null);
+  const paperFileRef = useRef<HTMLInputElement | null>(null);
   const entryDragRef = useRef<DiaryEntryDragSession | null>(null);
   const entryDragClickSuppressedRef = useRef(false);
   const entryDragClickSuppressTimerRef = useRef<number | null>(null);
@@ -198,6 +203,30 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
       : "";
   }, [diaryFontDataUrl]);
 
+  useEffect(() => {
+    if (!diaryPaperAssetId) {
+      setDiaryPaperDataUrl(null);
+      return;
+    }
+    let cancelled = false;
+    void getThemeAssetDataUrl(diaryPaperAssetId).then((dataUrl) => {
+      if (cancelled) return;
+      if (dataUrl) {
+        setDiaryPaperDataUrl(dataUrl);
+        return;
+      }
+      saveDiaryEntryPaperAssetId(null);
+      setDiaryPaperAssetId(null);
+      setDiaryPaperDataUrl(null);
+      notify("手帐纸图片丢失，已恢复默认纸");
+    }).catch(() => {
+      if (cancelled) return;
+      setDiaryPaperDataUrl(null);
+      notify("手帐纸加载失败，暂时使用默认纸");
+    });
+    return () => { cancelled = true; };
+  }, [diaryPaperAssetId, notify]);
+
   const handleDiaryFontUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -233,14 +262,44 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
     notify("已恢复默认日记字体");
   }, [notify]);
 
+  const handleDiaryPaperUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    try {
+      const assetId = await saveThemeAssetFromBlob(file, "diary_paper");
+      const dataUrl = await getThemeAssetDataUrl(assetId);
+      if (!dataUrl) {
+        throw new Error("纸图资源没有保存成功");
+      }
+      saveDiaryEntryPaperAssetId(assetId);
+      setDiaryPaperAssetId(assetId);
+      setDiaryPaperDataUrl(dataUrl);
+      notify(`手帐纸已更换：${file.name}`);
+    } catch (error) {
+      notify("手帐纸上传失败：" + String(error));
+    }
+  }, [notify]);
+
+  const handleDiaryPaperReset = useCallback(() => {
+    saveDiaryEntryPaperAssetId(null);
+    setDiaryPaperAssetId(null);
+    setDiaryPaperDataUrl(null);
+    notify("已恢复默认手帐纸");
+  }, [notify]);
+
   const diaryEntryStyle = useMemo(() => {
     return {
       ...(diaryFontDataUrl
         ? { "--diary-entry-font-family": `"${DIARY_USER_FONT_FAMILY}", "NoteWall Ximai", var(--app-font-family)` }
         : {}),
+      ...(diaryPaperDataUrl
+        ? { "--dn-paper-image": `url("${diaryPaperDataUrl}")` }
+        : {}),
       "--diary-entry-font-scale": String(diaryFontScale),
     } as CSSProperties;
-  }, [diaryFontDataUrl, diaryFontScale]);
+  }, [diaryFontDataUrl, diaryPaperDataUrl, diaryFontScale]);
 
   const deleteEntry = useCallback((entry: DiaryEntry) => {
     deleteDiaryEntry(entry.id);
@@ -681,7 +740,23 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
           className="hidden"
           onChange={handleDiaryFontUpload}
         />
+        <input
+          ref={paperFileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleDiaryPaperUpload}
+        />
         <span className="diary-entry-header-actions">
+          <button
+            type="button"
+            className="note-wall-menu-btn"
+            onClick={() => setFontPanelOpen(true)}
+            aria-label="风格"
+            title="风格"
+          >
+            <Palette size={20} strokeWidth={1.7} />
+          </button>
           {activeTab === "character" ? (
             <button
               type="button"
@@ -791,6 +866,20 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
           </div>
         )}
       </main>
+
+      {fontPanelOpen ? (
+        <DiaryEntryStylePanel
+          hasCustomFont={Boolean(diaryFontDataUrl)}
+          fontScale={diaryFontScale}
+          hasCustomPaper={Boolean(diaryPaperDataUrl)}
+          onUploadFont={() => fontFileRef.current?.click()}
+          onFontScaleChange={handleDiaryFontScaleChange}
+          onResetFont={handleDiaryFontReset}
+          onUploadPaper={() => paperFileRef.current?.click()}
+          onResetPaper={handleDiaryPaperReset}
+          onClose={() => setFontPanelOpen(false)}
+        />
+      ) : null}
 
       {writePanelOpen ? (
         <DiaryEntryWritePanel
@@ -1021,19 +1110,25 @@ function DiaryEntryCard({
   );
 }
 
-function DiaryEntryFontPanel({
+function DiaryEntryStylePanel({
   hasCustomFont,
-  scale,
-  onUpload,
-  onScaleChange,
-  onReset,
+  fontScale,
+  hasCustomPaper,
+  onUploadFont,
+  onFontScaleChange,
+  onResetFont,
+  onUploadPaper,
+  onResetPaper,
   onClose,
 }: {
   hasCustomFont: boolean;
-  scale: number;
-  onUpload: () => void;
-  onScaleChange: (scale: number) => void;
-  onReset: () => void;
+  fontScale: number;
+  hasCustomPaper: boolean;
+  onUploadFont: () => void;
+  onFontScaleChange: (scale: number) => void;
+  onResetFont: () => void;
+  onUploadPaper: () => void;
+  onResetPaper: () => void;
   onClose: () => void;
 }) {
   return (
@@ -1041,7 +1136,7 @@ function DiaryEntryFontPanel({
       <section className="diary-font-panel" onClick={event => event.stopPropagation()}>
         <header>
           <div>
-            <h2>日记字体</h2>
+            <h2>风格</h2>
             <p>{hasCustomFont ? "已使用自定义字体" : "当前使用默认手写字体"}</p>
           </div>
           <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="关闭">
@@ -1049,7 +1144,7 @@ function DiaryEntryFontPanel({
           </button>
         </header>
 
-        <button type="button" className="diary-font-upload-action" onClick={onUpload}>
+        <button type="button" className="diary-font-upload-action" onClick={onUploadFont}>
           <span className="diary-font-upload-mark" aria-hidden="true">Aa</span>
           <span>上传字体</span>
         </button>
@@ -1057,21 +1152,37 @@ function DiaryEntryFontPanel({
         <label className="diary-font-size-control">
           <span>
             <strong>字号</strong>
-            <em>{Math.round(scale * 100)}%</em>
+            <em>{Math.round(fontScale * 100)}%</em>
           </span>
           <input
             type="range"
             min="0.85"
             max="1.25"
             step="any"
-            value={scale}
-            onChange={event => onScaleChange(Number(event.target.value))}
+            value={fontScale}
+            onChange={event => onFontScaleChange(Number(event.target.value))}
           />
         </label>
 
-        <button type="button" className="diary-font-reset-btn" onClick={onReset}>
-          恢复默认
+        <button type="button" className="diary-font-reset-btn" onClick={onResetFont}>
+          恢复默认字体
         </button>
+
+        <section className="diary-paper-section">
+          <div className="diary-paper-section-title">
+            <strong>手帐纸</strong>
+            <span>{hasCustomPaper ? "已使用自定义纸" : "当前使用默认纸"}</span>
+          </div>
+          <button type="button" className="diary-font-upload-action" onClick={onUploadPaper}>
+            <span className="diary-font-upload-mark" aria-hidden="true">紙</span>
+            <span>上传纸图</span>
+          </button>
+          {hasCustomPaper ? (
+            <button type="button" className="diary-font-reset-btn" onClick={onResetPaper}>
+              恢复默认纸
+            </button>
+          ) : null}
+        </section>
       </section>
     </div>
   );
