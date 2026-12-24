@@ -8,7 +8,7 @@
  * 没有日期标题、没有水印，纸本来就是空白的。
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ImagePlus, Trash2, X } from "lucide-react";
+import { ChevronLeft, ImagePlus, Trash2, X } from "lucide-react";
 
 import {
   createJournalPage,
@@ -43,6 +43,9 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
   /** 翻页动画方向：翻页时短暂持有，动画结束清空。 */
   const [flipDir, setFlipDir] = useState<"back" | "fwd" | null>(null);
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
+  /** 滑动翻页：记录起点；翻完一页内抑制点击（避免滑动误进编辑器）。 */
+  const touchStartXRef = useRef<number | null>(null);
+  const swipedRef = useRef(false);
   const notify = useCallback((message: string) => {
     onNotice?.(message);
   }, [onNotice]);
@@ -88,16 +91,20 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
     notify("已撕掉这一页。");
   }, [notify, refreshBook]);
 
+  const closeEditor = useCallback(() => {
+    setEditingPageId(null);
+    refreshBook();
+    setPageIndex(index => Math.max(0, Math.min(index, loadJournalBook().pages.length - 1)));
+  }, [refreshBook]);
+
   if (editingPageId) {
     const editingPage = loadJournalBook().pages.find(page => page.id === editingPageId) ?? null;
     return (
       <JournalPageEditor
         key={editingPageId}
         page={editingPage}
-        onClose={() => {
-          setEditingPageId(null);
-          refreshBook();
-        }}
+        onClose={closeEditor}
+        onDelete={handleDeletePage}
         onNotice={notify}
       />
     );
@@ -143,8 +150,27 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                     type="button"
                     key={currentPage.id}
                     className={`journal-paper${flipDir ? ` journal-flip-${flipDir}` : ""}`}
-                    onClick={() => setEditingPageId(currentPage.id)}
-                    aria-label="编辑这一页"
+                    onClick={() => {
+                      if (swipedRef.current) {
+                        swipedRef.current = false;
+                        return;
+                      }
+                      setEditingPageId(currentPage.id);
+                    }}
+                    onTouchStart={event => {
+                      touchStartXRef.current = event.touches[0]?.clientX ?? null;
+                      swipedRef.current = false;
+                    }}
+                    onTouchEnd={event => {
+                      const startX = touchStartXRef.current;
+                      touchStartXRef.current = null;
+                      if (startX === null || flipDir) return;
+                      const deltaX = (event.changedTouches[0]?.clientX ?? startX) - startX;
+                      if (Math.abs(deltaX) < 48) return;
+                      swipedRef.current = true;
+                      handleFlip(deltaX < 0 ? 1 : -1);
+                    }}
+                    aria-label="这一页"
                   >
                   {currentPage.images.length > 0 ? (
                     <span className="journal-paper-images">
@@ -159,39 +185,7 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                     <span className="journal-paper-placeholder">点一下，开始写这页</span>
                   )}
                 </button>
-                <div className="journal-page-nav">
-                  <button
-                    type="button"
-                    className="journal-nav-btn"
-                    disabled={pageIndex <= 0 || flipDir !== null}
-                    onClick={() => handleFlip(-1)}
-                    aria-label="上一页"
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-                  <span className="journal-page-index">
-                    {pageIndex + 1} / {book.pages.length}
-                  </span>
-                  <button
-                    type="button"
-                    className="journal-nav-btn"
-                    disabled={pageIndex >= book.pages.length - 1 || flipDir !== null}
-                    onClick={() => handleFlip(1)}
-                    aria-label="下一页"
-                  >
-                    <ChevronRight size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    className="journal-nav-btn journal-nav-danger"
-                    onClick={() => handleDeletePage(currentPage)}
-                    aria-label="撕掉这一页"
-                    title="撕掉这一页"
-                  >
-                    <Trash2 size={18} />
-                  </button>
                 </div>
-              </div>
             ) : (
               <div className="journal-empty">
                 <p>这本子还是空白的。</p>
@@ -226,12 +220,14 @@ function JournalPageThumb({ mediaId }: { mediaId: string }) {
   );
 }
 
-function JournalPageEditor({ page, onClose, onNotice }: {
+function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
   page: JournalPage | null;
   onClose: () => void;
+  onDelete: (page: JournalPage) => void;
   onNotice: (message: string) => void;
 }) {
   const [text, setText] = useState(page?.text ?? "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [images, setImages] = useState<JournalDraftImage[]>(
     page?.images.map(image => ({ mediaId: image.mediaId, url: null })) ?? [],
   );
@@ -303,6 +299,23 @@ function JournalPageEditor({ page, onClose, onNotice }: {
           <p>写完点左上角保存退回本子</p>
         </div>
         <span className="journal-header-actions">
+          <button
+            type="button"
+            className="note-wall-menu-btn"
+            onClick={() => {
+              if (!page) return;
+              if (!confirmDelete) {
+                setConfirmDelete(true);
+                return;
+              }
+              setConfirmDelete(false);
+              onDelete(page);
+            }}
+            aria-label="撕掉这一页"
+            title="撕掉这一页"
+          >
+            <Trash2 size={20} strokeWidth={1.7} color={confirmDelete ? "#b25c5c" : undefined} />
+          </button>
           <button
             type="button"
             className="note-wall-menu-btn"
