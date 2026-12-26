@@ -8,7 +8,7 @@ import { HAND_FONTS, type HandFontId } from "@/lib/paper-studio/hand-fonts";
 import { PAPER_ORGS, createPaperDoc, resolvePaperSeal } from "@/lib/paper-studio/presets";
 import { formatDate, formatTitle } from "@/lib/paper-studio/format";
 import { readHandoff, saveOverride, type PaperHandoff } from "@/lib/board-studio/paper-edit";
-import { PHONE_LAYOUT_DEFAULT, loadPhoneLayout, phonePaperOf, savePhoneLayout, type PhoneLayout, type PhonePaperSize } from "@/lib/board-studio/phone-layout";
+import { PHONE_LAYOUT_DEFAULT, PHONE_PAPER_PRESETS, loadPhoneLayout, phonePaperOf, savePhoneLayout, type PhoneLayout, type PhonePaperSize } from "@/lib/board-studio/phone-layout";
 import { paperCardSize } from "@/lib/board-studio/paper-card-size";
 import {
     MAX_EXTRA_LINES,
@@ -789,6 +789,9 @@ export function PaperStudio() {
                         <p className="studio-hint" style={{ marginBottom: 8 }}>
                             按纸种各存一套（判决书 / 笔录 / 照片 / 监控截图…各算各的），这里只改「{PAPER_KIND_LABEL[doc.kind]}」这一种；
                             换左边的文书种类就换一套。电脑端的纸不变，拖完立刻存；中列下面有手机端预览。
+                            {PHONE_PAPER_PRESETS[doc.kind]
+                                ? "（这一种属于检察厅 / 警察署文字材料，预设 82% / 76% / 155%）"
+                                : ""}
                         </p>
                         <label className="studio-phone-row">
                             <span>
