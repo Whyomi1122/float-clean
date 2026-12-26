@@ -239,8 +239,7 @@ export function BoardStudio(props: { onClose?: () => void }) {
                             <BoardStage design={d} mobile phone={pl} />
                         </div>
                         <p className="bs-phone-hint">
-                            手机端预览 · 板子占屏宽 {Math.round(pl.boardWidthRatio * 100)}% · 纸 {Math.round(pl.paperW * 100)}%
-                            × {Math.round(pl.paperH * 100)}% · 字 {Math.round(pl.fontScale * 100)}%（手机端实际的阅读层尺寸不在这里，预览里点开纸看到的是电脑端的大小）
+                            手机端预览 · 板子占屏宽 {Math.round(pl.boardWidthRatio * 100)}%（纸的宽高 / 字大小按纸种各存一套，在制版台「做纸」页右列调；预览里点开纸看到的是电脑端阅读层的大小）
                         </p>
                     </div>
                 )}

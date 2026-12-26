@@ -16,6 +16,8 @@ import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/li
 import type { CaseIdentity } from "@/lib/case-engine/types";
 import { applyPaperEdits, markUnsealed, overrideKey, readBoardState, readOverrides, readPaperEdits, readUnsealed, withSeedEdits, withSeedOverrides, writeBoardState, writeHandoff, writePaperEdits, type BoardStickyState, type PaperDocEdit, type PaperEdits, type PaperOverrides } from "@/lib/board-studio/paper-edit";
 import type { PhoneLayout } from "@/lib/board-studio/phone-layout";
+import { phonePaperOf } from "@/lib/board-studio/phone-layout";
+import { paperCardSize } from "@/lib/board-studio/paper-card-size";
 import { loadCharacters } from "@/lib/character-storage";
 import { draftNoteWithAi, hasNoteAi } from "@/lib/board-studio/note-ai";
 
@@ -184,17 +186,14 @@ function mergePictureDocs(items: Array<{ owner: CaseIdentity; doc: PaperDoc }>):
     return { ...base, meta, blocks, signs };
 }
 
+/** 这张卡是哪种纸（改过纸种就跟着变）；手机端按纸种配尺寸要用它 */
+function cardKind(evidenceId: string, owner?: CaseIdentity, overrides: PaperOverrides = {}): string | undefined {
+    return owner ? paperFor(evidenceId, owner, overrides)?.kind : EV_BY_ID[evidenceId]?.paper?.kind;
+}
+
 /** 卡片尺寸由纸种推导；给了人就看这个人手里那张（改过纸种，尺寸跟着变） */
 function cardSize(evidenceId: string, owner?: CaseIdentity, overrides: PaperOverrides = {}): { w: number; h: number } {
-    const kind = owner ? paperFor(evidenceId, owner, overrides)?.kind : EV_BY_ID[evidenceId]?.paper?.kind;
-    if (kind === "cctv_frame") return { w: 126, h: 72 };
-    if (kind === "photo") return { w: 122, h: 101 };
-    if (kind === "general_sticky") return { w: 64, h: 64 };
-    if (kind === "general_clipping") return { w: 96, h: 115 };
-    if (kind === "general_id") return { w: 96, h: 119 };
-    if (kind === "general_note") return { w: 100, h: 132 };
-    if (kind === "general_fax") return { w: 108, h: 140 };
-    return { w: 100, h: 141 };
+    return paperCardSize(cardKind(evidenceId, owner, overrides));
 }
 
 /** 钉子位置（纸的右上角内侧） */
@@ -335,9 +334,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
      * 没传就是老样子（整板缩进一屏、纸和电脑端一样大）——电脑端、以及手机端还没接这套时都不受影响。
      */
     const PL = mobile && phone ? phone : null;
-    const PW = PL ? PL.paperW : 1;
-    const PH = PL ? PL.paperH : 1;
-    const PF = PL ? PL.fontScale : 1;
+    /** 手机端某个纸种的纸尺寸（纸宽 / 纸高 / 字大小）；没接这套 = 原样 1 */
+    const phoneSizeOfKind = (kind?: string) => (PL ? phonePaperOf(PL, kind) : { paperW: 1, paperH: 1, fontScale: 1 });
     const [cards, setCards] = useState<StageCard[]>(buildCards);
     /** 挂载后恢复：先读整体板面（卡位置/槽位/线/便利贴/共识），无数据时再退回旧的拆封表 */
     const restoredRef = useRef(false);
@@ -643,10 +641,12 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
         const s = r.width / W || scale;
         return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
     };
-    /** 卡片（纸）在板上的尺寸：手机端接了 phone-layout 就乘上纸宽/纸高系数，电脑端原样 */
+    /** 卡片（纸）在板上的尺寸：手机端接了 phone-layout 就按纸种乘上纸宽/纸高系数，电脑端原样 */
     const sizeOf = (evidenceId: string, owner?: CaseIdentity) => {
         const s = cardSize(evidenceId, owner, overrides);
-        return PL ? { w: s.w * PW, h: s.h * PH } : s;
+        if (!PL) return s;
+        const p = phoneSizeOfKind(cardKind(evidenceId, owner, overrides));
+        return { w: s.w * p.paperW, h: s.h * p.paperH };
     };
 
     useEffect(() => {
@@ -699,7 +699,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", up);
         };
-    }, [view.s, overrides, PW, PH]);
+    }, [view.s, overrides, PL]);
 
     /** 手势要读最新的 scale/zoom/pan，但不想它们一变就重挂监听 */
     const liveView = useRef({ scale, zoom, pan, stageBox });
@@ -854,7 +854,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
             m[`sticky:${n.id}`] = { key: `sticky:${n.id}`, pinX: n.x + 77, pinY: n.y + 2, x: n.x, y: n.y, w: 90, h: 64 };
         }
         return m;
-    }, [cards, stickies, merged, overrides, PW, PH]);
+    }, [cards, stickies, merged, overrides, PL]);
 
     /**
      * 放大后在空白处单指拖动 = 平移板子。
@@ -1848,6 +1848,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
                         const s = sizeOf(c.evidenceId, c.owner);
                         const rev = EV_BY_ID[c.evidenceId];
                         const cardPaper = paperFor(c.evidenceId, c.owner, overrides);
+                        /** 这张纸在手机端按纸种对应的字号系数（电脑端恒为 1） */
+                        const pf = phoneSizeOfKind(cardPaper?.kind ?? cardKind(c.evidenceId, c.owner, overrides)).fontScale;
                         return (
                             <div
                                 key={c.key}
@@ -1900,7 +1902,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
                                             同一个 462 宽的设计稿，排版宽度越窄、字相对卡片就越大（电脑端系数 1，照旧 462） */}
                                         <div
                                             className="bst-paper-scale"
-                                            style={{ width: 462 / PF, transform: `scale(${(s.w / (462 / PF))})`, transformOrigin: "top left" }}
+                                            style={{ width: 462 / pf, transform: `scale(${s.w / (462 / pf)})`, transformOrigin: "top left" }}
                                         >
                                             <PaperSheet doc={cardPaper} />
                                         </div>

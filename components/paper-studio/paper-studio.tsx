@@ -8,7 +8,8 @@ import { HAND_FONTS, type HandFontId } from "@/lib/paper-studio/hand-fonts";
 import { PAPER_ORGS, createPaperDoc, resolvePaperSeal } from "@/lib/paper-studio/presets";
 import { formatDate, formatTitle } from "@/lib/paper-studio/format";
 import { readHandoff, saveOverride, type PaperHandoff } from "@/lib/board-studio/paper-edit";
-import { PHONE_LAYOUT_DEFAULT, loadPhoneLayout, savePhoneLayout, type PhoneLayout } from "@/lib/board-studio/phone-layout";
+import { PHONE_LAYOUT_DEFAULT, loadPhoneLayout, phonePaperOf, savePhoneLayout, type PhoneLayout, type PhonePaperSize } from "@/lib/board-studio/phone-layout";
+import { paperCardSize } from "@/lib/board-studio/paper-card-size";
 import {
     MAX_EXTRA_LINES,
     MAX_EXTRA_LINE_LEN,
@@ -53,17 +54,29 @@ export function PaperStudio() {
     const [toast, setToast] = useState("");
     /** 从板面点「改这张纸」进来的：知道在改哪张纸、谁的份 */
     const [handoff, setHandoff] = useState<PaperHandoff | null>(null);
-    /** 手机端的纸尺寸（所有纸共用一套）：做纸这边调，板面那边只管板子占屏宽 */
+    /** 手机端纸尺寸：按纸种各一套（做纸这边调，板面那边只管板子占屏宽） */
     const [pl, setPl] = useState<PhoneLayout>(PHONE_LAYOUT_DEFAULT);
 
     useEffect(() => {
         setPl(loadPhoneLayout());
     }, []);
 
-    /** 拖一下就存（不另设保存键，跟「存回板面」互不干扰） */
-    const patchPl = (part: Partial<PhoneLayout>) => {
+    /** 拖一下就存（不另设保存键，跟「存回板面」互不干扰）；只改当前这个纸种 */
+    const patchPhonePaper = (kind: PaperKind, part: Partial<PhonePaperSize>) => {
         setPl((prev) => {
-            const next = { ...prev, ...part };
+            const cur = phonePaperOf(prev, kind);
+            const next: PhoneLayout = { ...prev, papers: { ...prev.papers, [kind]: { ...cur, ...part } } };
+            savePhoneLayout(next);
+            return next;
+        });
+    };
+
+    /** 当前纸种这套手机端尺寸还原成预设 */
+    const resetPhonePaper = (kind: PaperKind) => {
+        setPl((prev) => {
+            const papers = { ...prev.papers };
+            delete papers[kind];
+            const next: PhoneLayout = { ...prev, papers };
             savePhoneLayout(next);
             return next;
         });
@@ -287,6 +300,12 @@ export function PaperStudio() {
     }, [flash]);
 
     const org = PAPER_ORGS[doc.orgId];
+    /** 手机端：当前这个纸种的一整套尺寸 + 它在手机板面上的实际大小（按手机横屏 960 宽、板子占屏宽算） */
+    const cellPaper = phonePaperOf(pl, doc.kind);
+    const baseCard = paperCardSize(doc.kind);
+    const phoneBoardScale = (960 * pl.boardWidthRatio) / 1000;
+    const phoneCardW = baseCard.w * cellPaper.paperW * phoneBoardScale;
+    const phoneCardH = baseCard.h * cellPaper.paperH * phoneBoardScale;
     const seal = resolvePaperSeal(doc.orgId, doc.seal);
     const extraFull = doc.extras.length >= MAX_EXTRA_LINES;
     const kindsHere = ORG_KINDS[doc.orgId];
@@ -704,9 +723,31 @@ export function PaperStudio() {
                     </div>
                 </div>
 
-                {/* 中：实时预览 */}
+                {/* 中：实时预览（上面电脑端那张纸，下面手机端板面上这张纸的样子） */}
                 <div className="studio-col mid">
                     <PaperSheet doc={doc} />
+                    <div className="studio-phone-preview">
+                        <h4>手机端 · 这张纸在板面上的样子</h4>
+                        <div className="studio-phone-cards">
+                            <div className="studio-phone-item">
+                                <PhoneCard doc={doc} w={phoneCardW} h={phoneCardH} fontScale={cellPaper.fontScale} />
+                                <span>
+                                    板面上 1:1（约 {Math.round(phoneCardW)}×{Math.round(phoneCardH)}）
+                                </span>
+                            </div>
+                            <div className="studio-phone-item">
+                                <PhoneCard doc={doc} w={phoneCardW * 2.5} h={phoneCardH * 2.5} fontScale={cellPaper.fontScale} />
+                                <span>放大 2.5 倍看字</span>
+                            </div>
+                        </div>
+                        <p className="studio-hint">
+                            电脑端这张纸 {baseCard.w}×{baseCard.h} → 手机端乘「纸宽 {Math.round(cellPaper.paperW * 100)}% / 纸高{" "}
+                            {Math.round(cellPaper.paperH * 100)}%」，按手机横屏 960 宽、板子占屏宽{" "}
+                            {Math.round(pl.boardWidthRatio * 100)}% 折出来的大小（板子占屏宽在「板面」那边调）。
+                            <br />
+                            纸里的字比电脑端大 {Math.round(cellPaper.fontScale * 100)}%（同一份文字，只改尺寸）。
+                        </p>
+                    </div>
                 </div>
 
                 {/* 右：版式 */}
@@ -744,48 +785,55 @@ export function PaperStudio() {
                         </p>
                     </div>
                     <div className="studio-group">
-                        <h4>手机端尺寸（做纸用 · 所有纸共用）</h4>
+                        <h4>手机端尺寸 · {PAPER_KIND_LABEL[doc.kind]}</h4>
+                        <p className="studio-hint" style={{ marginBottom: 8 }}>
+                            按纸种各存一套（判决书 / 笔录 / 照片 / 监控截图…各算各的），这里只改「{PAPER_KIND_LABEL[doc.kind]}」这一种；
+                            换左边的文书种类就换一套。电脑端的纸不变，拖完立刻存；中列下面有手机端预览。
+                        </p>
                         <label className="studio-phone-row">
                             <span>
-                                纸宽<b>{Math.round(pl.paperW * 100)}%</b>
+                                纸宽<b>{Math.round(cellPaper.paperW * 100)}%</b>
                             </span>
                             <input
                                 type="range"
                                 min={0.4}
                                 max={1.4}
                                 step={0.01}
-                                value={pl.paperW}
-                                onChange={(e) => patchPl({ paperW: Number(e.target.value) })}
+                                value={cellPaper.paperW}
+                                onChange={(e) => patchPhonePaper(doc.kind, { paperW: Number(e.target.value) })}
                             />
                         </label>
                         <label className="studio-phone-row">
                             <span>
-                                纸高<b>{Math.round(pl.paperH * 100)}%</b>
+                                纸高<b>{Math.round(cellPaper.paperH * 100)}%</b>
                             </span>
                             <input
                                 type="range"
                                 min={0.4}
                                 max={1.4}
                                 step={0.01}
-                                value={pl.paperH}
-                                onChange={(e) => patchPl({ paperH: Number(e.target.value) })}
+                                value={cellPaper.paperH}
+                                onChange={(e) => patchPhonePaper(doc.kind, { paperH: Number(e.target.value) })}
                             />
                         </label>
                         <label className="studio-phone-row">
                             <span>
-                                字大小<b>{Math.round(pl.fontScale * 100)}%</b>
+                                字大小<b>{Math.round(cellPaper.fontScale * 100)}%</b>
                             </span>
                             <input
                                 type="range"
                                 min={1}
                                 max={3}
                                 step={0.05}
-                                value={pl.fontScale}
-                                onChange={(e) => patchPl({ fontScale: Number(e.target.value) })}
+                                value={cellPaper.fontScale}
+                                onChange={(e) => patchPhonePaper(doc.kind, { fontScale: Number(e.target.value) })}
                             />
                         </label>
+                        <button type="button" className="studio-add" onClick={() => resetPhonePaper(doc.kind)}>
+                            这一种还原预设
+                        </button>
                         <p className="studio-hint">
-                            只管手机端板面上纸的尺寸，电脑端的纸不变；拖完立刻存。板子占屏宽在「板面」那边调。
+                            板子占屏宽（整块板多大）在「板面」那边调。
                             <br />
                             纸缩得越小、字放得越大，手机上那张缩略纸就越好认（文字内容两边同一份）。
                         </p>
@@ -821,6 +869,21 @@ export function PaperStudio() {
             </div>
 
             {toast ? <div className="studio-toast">{toast}</div> : null}
+        </div>
+    );
+}
+
+/**
+ * 手机端板面上那张缩略纸：跟证据板卡片同一套算法——
+ * 462 宽的设计稿按「462 ÷ 字号系数」排版，再缩到卡片宽（字因此相对放大），超出卡片的部分裁掉。
+ */
+function PhoneCard(props: { doc: PaperDoc; w: number; h: number; fontScale: number }) {
+    const base = 462 / props.fontScale;
+    return (
+        <div className="studio-phone-card" style={{ width: props.w, height: props.h }}>
+            <div style={{ width: base, transform: `scale(${props.w / base})`, transformOrigin: "top left" }}>
+                <PaperSheet doc={props.doc} />
+            </div>
         </div>
     );
 }

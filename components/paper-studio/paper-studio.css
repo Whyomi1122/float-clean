@@ -1108,8 +1108,10 @@
 .studio-col.mid {
     background: #e6eaee;
     display: flex;
-    justify-content: center;
-    align-items: flex-start;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 22px;
     padding-top: 24px;
 }
 
@@ -1287,6 +1289,49 @@
     color: #949ca6;
     line-height: 1.6;
     margin: 4px 0 0;
+}
+
+/* 手机端预览（制版台中列、电脑端纸下面）：这张纸在手机端板面上的大小 */
+.studio-phone-preview {
+    width: 100%;
+    max-width: 520px;
+    padding: 12px 14px 10px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(32, 38, 46, 0.08);
+}
+
+.studio-phone-preview > h4 {
+    margin: 0 0 10px;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: #949ca6;
+    font-weight: 600;
+}
+
+.studio-phone-cards {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.studio-phone-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 10px;
+    color: #949ca6;
+}
+
+.studio-phone-card {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 1px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 /* 手机端纸尺寸（制版台右列）：三根滑杆，拖完立刻存 */
