@@ -694,7 +694,6 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             dist0: number;
             px: number;
             py: number;
-            raf: number;
             next: { zoom: number; pan: { x: number; y: number } } | null;
         } | null = null;
         /** 捏完 400ms 内的 click 一律吞掉：放大时顺手把手指抬起来，不能点开一张纸 */
@@ -713,14 +712,12 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             my: (t[0].clientY + t[1].clientY) / 2,
         });
 
-        const flush = () => {
-            if (!g) return;
-            g.raf = 0;
-            const n = g.next;
-            g.next = null;
-            if (!n) return;
-            setZoom(n.zoom);
-            setPan(n.pan);
+        /** 手势期间直接改画布的 transform：setState 会整块板重渲染，手机上捏起来一卡一卡的 */
+        const preview = (z: number, p: { x: number; y: number }) => {
+            const live = liveView.current;
+            const v = boardViewOf(live.scale, z, p, live.stageBox, true);
+            const node = canvasRef.current;
+            if (node) node.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
         };
 
         const onStart = (e: TouchEvent) => {
@@ -735,7 +732,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             const live = liveView.current;
             const v = boardViewOf(live.scale, live.zoom, live.pan, live.stageBox, true);
             const m = two(e.touches);
-            g = { zoom0: live.zoom, dist0: m.d, px: (m.mx - v.x) / v.s, py: (m.my - v.y) / v.s, raf: 0, next: null };
+            g = { zoom0: live.zoom, dist0: m.d, px: (m.mx - v.x) / v.s, py: (m.my - v.y) / v.s, next: null };
         };
 
         const onMove = (e: TouchEvent) => {
@@ -748,19 +745,27 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             // 起手时中点底下的那一点，放大后还要在中点底下
             const wantX = m.mx - g.px * s1;
             const wantY = m.my - g.py * s1;
-            g.next = {
-                zoom: z1,
-                pan: { x: wantX - (live.stageBox.w - W * s1) / 2, y: wantY - (live.stageBox.h - H * s1) / 2 },
+            const panNext = {
+                x: wantX - (live.stageBox.w - W * s1) / 2,
+                y: wantY - (live.stageBox.h - H * s1) / 2,
             };
-            if (!g.raf) g.raf = window.requestAnimationFrame(flush);
+            g.next = { zoom: z1, pan: panNext };
+            preview(z1, panNext);
         };
 
         const onEnd = (e: TouchEvent) => {
             if (!g || e.touches.length >= 2) return;
-            if (g.raf) window.cancelAnimationFrame(g.raf);
-            flush();
+            const n = g.next;
             g = null;
             swallowUntil = Date.now() + 400;
+            if (n) {
+                setZoom(n.zoom);
+                setPan(n.pan);
+            } else {
+                // 只是两指轻点、没动过：把可能写过的 transform 照现在的 state 归位
+                const live = liveView.current;
+                preview(live.zoom, live.pan);
+            }
         };
 
         el.addEventListener("touchstart", onStart, { passive: false });
@@ -785,18 +790,22 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
         if (!mobile || (!reader && !consReader)) return;
         setImgFitW(0);
         const raf = window.requestAnimationFrame(() => {
-            const box = stageRef.current?.querySelector<HTMLElement>(".bst-read-paper.bst-read-image");
+            // 单份阅读层的纸栏、以及共识图片的竖排容器（两个都挂了 .bst-read-image）
+            const box = stageRef.current?.querySelector<HTMLElement>(".bst-read-image");
             const sheet = box?.querySelector<HTMLElement>(".ps-sheet");
             if (!box || !sheet) return;
             const w = sheet.offsetWidth;
             const h = sheet.offsetHeight;
-            const maxH = box.clientHeight;
+            if (!w || !h) return;
+            // 容器里除了纸还有别的东西（共识那行「【…】持有」小标、内边距）：先扣掉，剩下的才是纸能用的高
+            const extra = Math.max(0, box.scrollHeight - h);
+            const maxH = box.clientHeight - extra;
             const maxW = box.clientWidth;
-            if (!w || !h || !maxH) return;
+            if (maxH <= 0) return;
             setImgFitW(Math.max(140, Math.min(maxW, (maxH * w) / h)));
         });
         return () => window.cancelAnimationFrame(raf);
-    }, [mobile, reader, consReader]);
+    }, [mobile, reader, consReader, mergePhase]);
 
     /** 图片类的纸宽度写进 CSS 变量；没量到就不写，走 phone-case.css 里的 480 兜底 */
     const imgFitStyle = imgFitW ? ({ "--rd-img-w": `${imgFitW}px` } as CSSProperties) : undefined;
@@ -823,8 +832,52 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
         return m;
     }, [cards, stickies, merged, overrides]);
 
+    /**
+     * 放大后在空白处单指拖动 = 平移板子。
+     * 拖动期间直接改画布 transform（不走 setState，整块板重渲染会卡）；松手才把 pan 提交进 state。
+     * 没拖（就是点一下空白）仍按原样：清掉选中/菜单。
+     */
+    const startStagePan = (e: React.PointerEvent) => {
+        if (!e.isPrimary) return;
+        const sx = e.clientX;
+        const sy = e.clientY;
+        const p0 = pan;
+        const z0 = zoom;
+        const sc = scale;
+        const box = stageBox;
+        let last: { x: number; y: number } | null = null;
+        const mv = (ev: PointerEvent) => {
+            if (ev.pointerId !== e.pointerId) return;
+            const dx = ev.clientX - sx;
+            const dy = ev.clientY - sy;
+            if (!last && Math.abs(dx) + Math.abs(dy) < 6) return;
+            last = { x: p0.x + dx, y: p0.y + dy };
+            const v = boardViewOf(sc, z0, last, box, true);
+            const node = canvasRef.current;
+            if (node) node.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
+        };
+        const up = (ev: PointerEvent) => {
+            if (ev.pointerId !== e.pointerId) return;
+            window.removeEventListener("pointermove", mv);
+            window.removeEventListener("pointerup", up);
+            window.removeEventListener("pointercancel", up);
+            if (last) {
+                setPan(last);
+            } else {
+                setSelCard(null);
+                setMenu(null);
+                setUnsealPrompt(null);
+            }
+        };
+        window.addEventListener("pointermove", mv);
+        window.addEventListener("pointerup", up);
+        window.addEventListener("pointercancel", up);
+    };
+
     /** 从钉子上拉出一根线；松手落在另一张纸/便利贴上成线 */
     const startLink = (fromKey: string, e: React.PointerEvent) => {
+        // 第二根手指落下（双指放大）不算拉线
+        if (mobile && !e.isPrimary) return;
         e.stopPropagation();
         e.preventDefault();
         const start = toBoard(e.clientX, e.clientY);
@@ -1722,11 +1775,15 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                     className="bst-canvas"
                     ref={canvasRef}
                     onPointerDown={(e) => {
-                        if (e.target === e.currentTarget) {
-                            setSelCard(null);
-                            setMenu(null);
-                            setUnsealPrompt(null);
+                        if (e.target !== e.currentTarget) return;
+                        // 放大后：空白处单指拖 = 平移板子（没拖动就照旧当「点空白」）
+                        if (mobile && zoom > 1.02) {
+                            startStagePan(e);
+                            return;
                         }
+                        setSelCard(null);
+                        setMenu(null);
+                        setUnsealPrompt(null);
                     }}
                     onContextMenu={(e) => {
                         e.preventDefault();
@@ -1777,6 +1834,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                                     dragKey === c.key ? "drag" : "",
                                 ].join(" ")}
                                 onPointerDown={(e) => {
+                                    // 第二根手指落下（双指放大）不算拖纸：只认主动的那根
+                                    if (mobile && !e.isPrimary) return;
                                     dragRef.current = { key: c.key, sx: e.clientX, sy: e.clientY, ox: c.x, oy: c.y, moved: false };
                                     setDragKey(c.key);
                                 }}
@@ -1835,6 +1894,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                             className={["bst-note", dragSticky === n.id ? "drag" : "", n.star ? "star" : ""].join(" ")}
                             style={{ left: n.x, top: n.y, transform: `rotate(${tiltOf(ni, design.tilt)}deg)` }}
                             onPointerDown={(e) => {
+                                // 第二根手指落下（双指放大）不算拖便利贴
+                                if (mobile && !e.isPrimary) return;
                                 e.stopPropagation();
                                 const sx = e.clientX;
                                 const sy = e.clientY;
@@ -1842,8 +1903,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                                 const oy = n.y;
                                 let moved = false;
                                 const mv = (ev: PointerEvent) => {
-                                    const dx = (ev.clientX - sx) / scale;
-                                    const dy = (ev.clientY - sy) / scale;
+                                    const dx = (ev.clientX - sx) / view.s;
+                                    const dy = (ev.clientY - sy) / view.s;
                                     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
                                     // 每一步都写回坐标，线才能实时跟着便利贴走
                                     setStickies((prev) =>
@@ -1964,6 +2025,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                                     style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow, cursor: "grab", transform: `rotate(${tiltOf(ci, design.tilt)}deg)` }}
                                     onPointerDown={(e) => {
                                         if (e.button !== 0) return;
+                                        // 第二根手指落下（双指放大）不算拖共识纸
+                                        if (mobile && !e.isPrimary) return;
                                         const sx = e.clientX;
                                         const sy = e.clientY;
                                         const ox = pos.x;
@@ -1971,8 +2034,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                                         let moved = false;
                                         setDragCons(cs.ev);
                                         const mv = (ev: PointerEvent) => {
-                                            const dx = (ev.clientX - sx) / scale;
-                                            const dy = (ev.clientY - sy) / scale;
+                                            const dx = (ev.clientX - sx) / view.s;
+                                            const dy = (ev.clientY - sy) / view.s;
                                             if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
                                             setConsPos((prev) => ({
                                                 ...prev,
@@ -2174,7 +2237,11 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                                     </div>
                                 ) : isPicture ? (
                                     // 图片类：相同内容合成一张；有出入的按来源标注，签名并排
-                                    <div className="bst-merge-stack">
+                                    // mobile：挂 .bst-read-image + --rd-img-w，尺寸和单份图片类拉齐（整张见、不滚动）
+                                    <div
+                                        className={`bst-merge-stack${mobile ? " bst-read-image" : ""}`}
+                                        style={mobile ? imgFitStyle : undefined}
+                                    >
                                         {(() => {
                                             const picDocs = srcs
                                                 .map((c) => ({ owner: c.owner, doc: paperFor(c.evidenceId, c.owner, overrides) }))

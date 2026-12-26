@@ -50,7 +50,23 @@ export const PRESETS: Record<BoardPresetId, { name: string; note: string; base: 
 
 export const DEFAULT_DESIGN: BoardDesign = PRESETS[1].base;
 
+/**
+ * 手机端默认款式（2026-12-26 用户报数）：照用户电脑上「透明」款调好的三项抄一份——
+ * 底不透明度 30%、背景模糊 1px、投影强度 55%。电脑端不受影响（那边读制版台存在本机的款式）。
+ */
+export const PHONE_DESIGN: BoardDesign = { ...PRESETS[1].base, opacity: 0.3, blur: 1, shadow: 0.55 };
+
 export const STORAGE_KEY = "board-design-v1";
+
+/** 手机端读款式：本机没存过（手机上不能改制版台）就用 PHONE_DESIGN，存过就照存的来 */
+export function loadPhoneDesign(): BoardDesign {
+    try {
+        if (!window.localStorage.getItem(STORAGE_KEY)) return PHONE_DESIGN;
+    } catch {
+        return PHONE_DESIGN;
+    }
+    return loadDesign();
+}
 
 export function loadDesign(): BoardDesign {
     try {

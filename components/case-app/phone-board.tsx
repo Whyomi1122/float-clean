@@ -7,16 +7,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DEFAULT_DESIGN, loadDesign, type BoardDesign } from "@/lib/board-design";
+import { loadPhoneDesign, type BoardDesign } from "@/lib/board-design";
 import { BoardStage } from "@/components/board-studio/stage";
 import "./phone-case.css";
 
 export function PhoneBoardPane(props: { onClose: () => void }) {
-    const [d, setD] = useState<BoardDesign>(DEFAULT_DESIGN);
+    const [d, setD] = useState<BoardDesign>(() => loadPhoneDesign());
 
     useEffect(() => {
-        // 板面款式只在电脑的制版台里改；手机读同一份本地款式，只读不写
-        setD({ ...loadDesign(), pin: "red", line: "crimson", light: "tl" });
+        // 板面款式只在电脑的制版台里改；手机读同一份本地款式，只读不写。
+        // 手机本机没存过 → 用照电脑「透明」款抄下来的 PHONE_DESIGN（见 lib/board-design.ts）
+        setD({ ...loadPhoneDesign(), pin: "red", line: "crimson", light: "tl" });
     }, []);
 
     return (

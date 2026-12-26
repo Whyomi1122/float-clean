@@ -136,16 +136,7 @@
 .pc-board .bst-read-paper .ps-sheet,
 .pc-board .bst-merge-view .ps-sheet,
 .pc-board .bst-merge-stack .ps-sheet {
-    zoom: 0.8;
-}
-
-/* 图片类的纸（现场照片 / 监控截图）：整张塞进纸栏，不许上下滑。
-   宽度由 stage.tsx 按「纸栏可用高度 × 这张纸的宽高比」算好写进 --rd-img-w；
-   算不出来（还没量到）就退回 480 设计宽 */
-.pc-board .bst-read-image .ps-sheet {
-    zoom: 1;
-    width: var(--rd-img-w, 480px);
-    max-width: 100%;
+    zoom: 0.88;
 }
 
 .pc-board .bst-merge-stack .ps-sheet {
@@ -158,6 +149,23 @@
     max-width: 100%;
 }
 
+/* 图片类的纸（现场照片 / 监控截图 / 共识里的图片）：整张塞进容器，不许上下滑。
+   宽度由 stage.tsx 按「容器可用的高 × 这张纸的宽高比」算好写进 --rd-img-w；
+   算不出来（还没量到）就退回 480 设计宽。
+   写在 .bst-merge-stack 那两条后面，同权重时靠后生效 */
+.pc-board .bst-read-image .ps-sheet,
+.pc-board .bst-merge-stack.bst-read-image .ps-sheet {
+    zoom: 1;
+    width: var(--rd-img-w, 480px);
+    max-width: 100%;
+}
+
+/* 共识图片：容器宽度跟着图片走，别留 552 的空条 */
+.pc-board .bst-merge-stack.bst-read-image {
+    width: fit-content;
+    max-width: 100%;
+}
+
 .pc-board .bst-merge-view.is-mobile {
     gap: 16px;
 }
@@ -165,10 +173,10 @@
 /* 注释栏（原来写成 .bst-note-side，那条规则没生效过；真正的类名是 .bst-note-rail）。
    纸放大后注释栏的字也跟上，否则一边 14px 一边 10px 看着像两张纸叠在一起 */
 .pc-board .bst-merge-view.is-mobile .bst-note-rail {
-    flex: 0 0 152px;
-    width: 152px;
+    flex: 0 0 160px;
+    width: 160px;
     min-width: 0;
-    max-width: 152px;
+    max-width: 160px;
 }
 
 .pc-board .bst-note-rail-head {
