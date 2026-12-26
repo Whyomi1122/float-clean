@@ -8,7 +8,7 @@
  * 没有日期标题、没有水印，纸本来就是空白的。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ImagePlus, Sticker, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ImagePlus, Layers, Sticker, Trash2, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 
 import {
@@ -33,6 +33,15 @@ import {
   getDiaryMediaObjectUrl,
   revokeDiaryMediaObjectUrl,
 } from "@/lib/diary-media-storage";
+import {
+  DEFAULT_JOURNAL_PAPER_ID,
+  DEFAULT_JOURNAL_TEMPLATE_ID,
+  JOURNAL_PAPERS,
+  JOURNAL_TEMPLATES,
+  journalCoverUrl,
+  journalPaperUrl,
+  journalTemplateUrl,
+} from "@/lib/journal-papers";
 
 type JournalAppProps = {
   onBack: () => void;
@@ -44,6 +53,45 @@ type JournalDraftImage = {
   mediaId: string;
   url: string | null;
 };
+
+/** 纸页 A5 宽高比（148:210）。展示态和编辑态都按这个比例。 */
+const PAPER_ASPECT = 148 / 210;
+
+/**
+ * 量出纸页在给定框子里按 A5 比例放得下的最大宽度（像素）。
+ * keepHeight：取历史最大高度（编辑页键盘弹出时框子变矮，纸页不跟着缩，靠滚动看下半页）。
+ */
+function usePaperWidth(
+  frameRef: React.RefObject<HTMLDivElement | null>,
+  options?: { keepHeight?: boolean; active?: boolean },
+): number {
+  const keepHeight = options?.keepHeight ?? false;
+  const active = options?.active ?? true;
+  const [width, setWidth] = useState(0);
+  const maxHeightRef = useRef(0);
+  useEffect(() => {
+    if (!active) return;
+    const frame = frameRef.current;
+    if (!frame) return;
+    const measure = () => {
+      const rect = frame.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return;
+      if (keepHeight) maxHeightRef.current = Math.max(maxHeightRef.current, rect.height);
+      const available = keepHeight ? maxHeightRef.current : rect.height;
+      const fit = Math.floor(Math.min(rect.width, available * PAPER_ASPECT));
+      setWidth(current => (current === fit ? current : fit));
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(frame);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [active, frameRef, keepHeight]);
+  return width;
+}
 
 export function JournalApp({ onBack, onNotice }: JournalAppProps) {
   const [book, setBook] = useState<JournalBook>({ pages: [] });
@@ -87,6 +135,14 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
   const currentPage = book.pages.length > 0
     ? book.pages[Math.min(pageIndex, book.pages.length - 1)]
     : null;
+
+  /** 纸页可用空间的量尺 + 当前该乘多宽（铺开的本子里整页放在框内）。 */
+  const bookFrameRef = useRef<HTMLDivElement | null>(null);
+  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened });
+  /** 别在下面露一截的「前页」用哪张纸：优先前一页，其次后一页，都没有就用当前页的纸。 */
+  const peekPaperId = (
+    book.pages[pageIndex - 1] ?? book.pages[pageIndex + 1] ?? currentPage
+  )?.paper ?? DEFAULT_JOURNAL_PAPER_ID;
 
   const openBook = useCallback(() => {
     setOpened(true);
@@ -152,14 +208,8 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
       <main className="journal-main">
         {!opened ? (
           <div className="journal-shelf">
-            <button type="button" className="journal-cover" onClick={openBook} aria-label="翻开手账本">
+            <button type="button" className="journal-cover" onClick={openBook} aria-label="翻开手账本" style={{ backgroundImage: `url(${journalCoverUrl()})` }}>
               <span className="journal-cover-pages" aria-hidden="true" />
-              <span className="journal-cover-spine" aria-hidden="true" />
-              <span className="journal-cover-ribbon" aria-hidden="true" />
-              <span className="journal-cover-label">
-                <strong>手账本</strong>
-                <em>{book.pages.length > 0 ? `${book.pages.length} 页` : "空白的"}</em>
-              </span>
             </button>
             <div className="journal-shelf-caption">
               <strong>我的手账</strong>
@@ -168,15 +218,28 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
           </div>
         ) : (
           <div className="journal-book-view">
-            <div className="journal-book-shell">
-              <span className="journal-book-binding" aria-hidden="true" />
-              <span className="journal-book-ribbon" aria-hidden="true" />
+            <div className="journal-page-frame" ref={bookFrameRef}>
               {currentPage ? (
-                <div className="journal-page-stack">
-                  <button
-                    type="button"
-                    key={currentPage.id}
-                    className={`journal-paper${flipDir ? ` journal-flip-${flipDir}` : ""}`}
+                <div
+                  className="journal-book-shell"
+                  style={sheetWidth > 0 ? { width: `${sheetWidth + 34}px` } : undefined}
+                >
+                  <span className="journal-book-binding" aria-hidden="true" />
+                  <span className="journal-book-ribbon" aria-hidden="true" />
+                  <div
+                    className="journal-page-stack"
+                    style={sheetWidth > 0 ? { width: `${sheetWidth}px` } : undefined}
+                  >
+                    <span
+                      className="journal-paper-peek"
+                      aria-hidden="true"
+                      style={{ backgroundImage: `url(${journalPaperUrl(peekPaperId)})` }}
+                    />
+                    <button
+                      type="button"
+                      key={currentPage.id}
+                      className={`journal-paper${flipDir ? ` journal-flip-${flipDir}` : ""}`}
+                      style={{ backgroundImage: `url(${journalPaperUrl(currentPage.paper)})` }}
                     onClick={() => {
                       if (swipedRef.current) {
                         swipedRef.current = false;
@@ -199,6 +262,14 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                     }}
                     aria-label="这一页"
                   >
+                    {journalTemplateUrl(currentPage.template) ? (
+                      <img
+                        className="journal-sheet-template"
+                        src={journalTemplateUrl(currentPage.template) ?? undefined}
+                        alt=""
+                        draggable={false}
+                      />
+                    ) : null}
                   {currentPage.images.length > 0 ? (
                     <span className="journal-paper-images">
                       {currentPage.images.map(image => (
@@ -236,12 +307,13 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                     <span className="journal-paper-placeholder">点一下，开始写这页</span>
                   )}
                 </button>
+                  </div>
                 </div>
-            ) : (
-              <div className="journal-empty">
-                <p>这本子还是空白的。</p>
-              </div>
-            )}
+              ) : (
+                <div className="journal-empty">
+                  <p>这本子还是空白的。</p>
+                </div>
+              )}
             </div>
             <button type="button" className="journal-new-page-btn" onClick={handleCreatePage}>
               新的一页
@@ -291,12 +363,22 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
   const [materialsOpen, setMaterialsOpen] = useState(false);
   const [materialCategory, setMaterialCategory] = useState<JournalMaterialCategory>("tape");
   const paperRef = useRef<HTMLDivElement | null>(null);
+  /** 这一页的纸（特种纸底纹 id）与内页版式（线稿 id）。 */
+  const [paper, setPaper] = useState(page?.paper || DEFAULT_JOURNAL_PAPER_ID);
+  const [template, setTemplate] = useState(page?.template || DEFAULT_JOURNAL_TEMPLATE_ID);
+  const [paperPanelOpen, setPaperPanelOpen] = useState(false);
+  const [paperTab, setPaperTab] = useState<"paper" | "layout">("paper");
+  /** 纸页外面那层「能有多大」的框子；纸页按 A5 比例在框内取最大宽，键盘弹出纸页不缩。 */
+  const editorFrameRef = useRef<HTMLDivElement | null>(null);
+  const sheetWidth = usePaperWidth(editorFrameRef, { keepHeight: true });
   /**
    * 纸页的基准尺寸（像素）。贴纸按基准尺寸定位，纸页因为键盘弹出/工具栏出现而
    * 变矮时贴纸不会跟着按比例跑位（妹妹实机反馈：输入法一升，素材就被挤走）。
-   * 取历史上量到的最大尺寸，键盘收起后自动回到最大尺寸。
    */
-  const [paperBase, setPaperBase] = useState<{ w: number; h: number } | null>(null);
+  const paperBase = useMemo(
+    () => (sheetWidth > 0 ? { w: sheetWidth, h: sheetWidth / PAPER_ASPECT } : null),
+    [sheetWidth],
+  );
   const dragRef = useRef<{
     id: string;
     pointerId: number;
@@ -325,28 +407,6 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
     });
     return () => {
       cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    const paper = paperRef.current;
-    if (!paper) return;
-    const measure = () => {
-      const rect = paper.getBoundingClientRect();
-      if (rect.width < 1 || rect.height < 1) return;
-      setPaperBase(current => {
-        if (!current) return { w: rect.width, h: rect.height };
-        if (rect.width <= current.w + 0.5 && rect.height <= current.h + 0.5) return current;
-        return { w: Math.max(current.w, rect.width), h: Math.max(current.h, rect.height) };
-      });
-    };
-    measure();
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    observer?.observe(paper);
-    window.addEventListener("resize", measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", measure);
     };
   }, []);
 
@@ -551,9 +611,11 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
       text,
       images: images.map(image => ({ mediaId: image.mediaId })),
       stickers,
+      paper,
+      template,
     });
     onClose();
-  }, [images, onClose, page, stickers, text]);
+  }, [images, onClose, page, paper, stickers, template, text]);
 
   return (
     <section className="diary-app journal-app journal-editor-app">
@@ -571,6 +633,7 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
             className="note-wall-menu-btn"
             onClick={() => {
               setMaterialsOpen(open => !open);
+              setPaperPanelOpen(false);
               setSelectedStickerId(null);
             }}
             aria-label="贴素材"
@@ -587,6 +650,19 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
             disabled={imageBusy}
           >
             <ImagePlus size={20} strokeWidth={1.7} />
+          </button>
+          <button
+            type="button"
+            className="note-wall-menu-btn"
+            onClick={() => {
+              setPaperPanelOpen(open => !open);
+              setMaterialsOpen(false);
+              setSelectedStickerId(null);
+            }}
+            aria-label="换纸"
+            title="换纸"
+          >
+            <Layers size={20} strokeWidth={1.7} />
           </button>
         </span>
       </header>
@@ -617,18 +693,34 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
           </div>
         ) : null}
         <div
-          className="journal-editor-paper"
-          ref={paperRef}
+          className="journal-editor-frame"
+          ref={editorFrameRef}
           onPointerDown={() => setSelectedStickerId(null)}
         >
-          <textarea
-            className="journal-editor-textarea"
-            value={text}
-            onChange={event => setText(event.target.value)}
-            placeholder="想写什么就写什么…"
-            aria-label="手账正文"
-          />
-          <div className="journal-sticker-layer">
+          <div
+            className="journal-editor-sheet"
+            ref={paperRef}
+            style={{
+              width: sheetWidth > 0 ? `${sheetWidth}px` : undefined,
+              backgroundImage: `url(${journalPaperUrl(paper)})`,
+            }}
+          >
+            {journalTemplateUrl(template) ? (
+              <img
+                className="journal-sheet-template"
+                src={journalTemplateUrl(template) ?? undefined}
+                alt=""
+                draggable={false}
+              />
+            ) : null}
+            <textarea
+              className="journal-editor-textarea"
+              value={text}
+              onChange={event => setText(event.target.value)}
+              placeholder="想写什么就写什么…"
+              aria-label="手账正文"
+            />
+            <div className="journal-sticker-layer">
             {stickers.map((sticker, index) => {
               const material = materialMap.get(sticker.materialId);
               if (!material) return null;
@@ -663,6 +755,7 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
         <div className="journal-editor-footer">
@@ -749,6 +842,76 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
                 </button>
               ))}
           </div>
+        </div>
+      ) : null}
+
+      {paperPanelOpen ? (
+        <div className="journal-material-panel journal-paper-panel">
+          <div className="journal-material-head">
+            <strong>换纸</strong>
+            <button
+              type="button"
+              className="journal-material-close"
+              onClick={() => setPaperPanelOpen(false)}
+              aria-label="收起换纸面板"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <div className="journal-material-tabs">
+            <button
+              type="button"
+              className={`journal-material-tab${paperTab === "paper" ? " is-active" : ""}`}
+              onClick={() => setPaperTab("paper")}
+            >
+              纸张
+            </button>
+            <button
+              type="button"
+              className={`journal-material-tab${paperTab === "layout" ? " is-active" : ""}`}
+              onClick={() => setPaperTab("layout")}
+            >
+              版式
+            </button>
+          </div>
+          {paperTab === "paper" ? (
+            <div className="journal-paper-grid">
+              {JOURNAL_PAPERS.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`journal-paper-item${paper === item.id ? " is-active" : ""}`}
+                  onClick={() => setPaper(item.id)}
+                  aria-label={item.name}
+                >
+                  <img src={journalPaperUrl(item.id)} alt="" draggable={false} />
+                  <span>{item.name}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="journal-paper-grid">
+              {JOURNAL_TEMPLATES.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`journal-paper-item journal-template-item${template === item.id ? " is-active" : ""}`}
+                  onClick={() => setTemplate(item.id)}
+                  aria-label={item.name}
+                >
+                  <span
+                    className="journal-template-thumb"
+                    style={{ backgroundImage: `url(${journalPaperUrl(paper)})` }}
+                  >
+                    {journalTemplateUrl(item.id) ? (
+                      <img src={journalTemplateUrl(item.id) ?? undefined} alt="" draggable={false} />
+                    ) : null}
+                  </span>
+                  <span>{item.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ) : null}
 

@@ -6,6 +6,7 @@
  * 纯本地、零费用。
  */
 import { kvGet, kvRemove, kvSet, registerKvMigration } from "./kv-db";
+import { DEFAULT_JOURNAL_PAPER_ID, DEFAULT_JOURNAL_TEMPLATE_ID } from "./journal-papers";
 import {
   deleteDiaryMediaRecord,
   revokeDiaryMediaObjectUrl,
@@ -46,6 +47,10 @@ export type JournalPage = {
   text: string;
   images: JournalPageImage[];
   stickers: JournalPageSticker[];
+  /** 纸面：特种纸底纹 id（lib/journal-papers.ts）。老页没有这个字段 → 读出来按雪花纸。 */
+  paper: string;
+  /** 内页版式线稿 id（blank / daily-1-2 / daily-3-4 / year-2027）。 */
+  template: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -119,7 +124,9 @@ function normalizePage(raw: unknown): JournalPage | null {
     })
     .filter((sticker): sticker is JournalPageSticker => Boolean(sticker))
     .slice(0, MAX_STICKERS_PER_PAGE);
-  return { id, text, images, stickers, createdAt, updatedAt };
+  const paper = cleanText(record.paper, 60).trim() || DEFAULT_JOURNAL_PAPER_ID;
+  const template = cleanText(record.template, 60).trim() || DEFAULT_JOURNAL_TEMPLATE_ID;
+  return { id, text, images, stickers, paper, template, createdAt, updatedAt };
 }
 
 function normalizeBook(raw: unknown): JournalBook {
@@ -168,6 +175,8 @@ export function createJournalPage(): JournalPage {
     text: "",
     images: [],
     stickers: [],
+    paper: DEFAULT_JOURNAL_PAPER_ID,
+    template: DEFAULT_JOURNAL_TEMPLATE_ID,
     createdAt: now,
     updatedAt: now,
   };
@@ -179,7 +188,13 @@ export function createJournalPage(): JournalPage {
 /** 更新一页内容（文本/图片引用），保留 id 与 createdAt。 */
 export function updateJournalPage(
   id: string,
-  patch: { text?: string; images?: JournalPageImage[]; stickers?: JournalPageSticker[] },
+  patch: {
+    text?: string;
+    images?: JournalPageImage[];
+    stickers?: JournalPageSticker[];
+    paper?: string;
+    template?: string;
+  },
 ): JournalPage | null {
   if (!id) return null;
   const book = loadJournalBook();
@@ -218,6 +233,12 @@ export function updateJournalPage(
         .filter((sticker): sticker is JournalPageSticker => Boolean(sticker))
         .slice(0, MAX_STICKERS_PER_PAGE)
       : existing.stickers,
+    paper: patch.paper !== undefined
+      ? (cleanText(patch.paper, 60).trim() || DEFAULT_JOURNAL_PAPER_ID)
+      : existing.paper,
+    template: patch.template !== undefined
+      ? (cleanText(patch.template, 60).trim() || DEFAULT_JOURNAL_TEMPLATE_ID)
+      : existing.template,
     updatedAt: new Date().toISOString(),
   };
   saveJournalBook({ pages: book.pages.map(page => (page.id === id ? next : page)) });
