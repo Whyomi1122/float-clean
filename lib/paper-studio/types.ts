@@ -36,6 +36,7 @@ export type PaperKind =
     | "police_call"
     | "police_report"
     | "police_duty"
+    | "police_attendance"
     | "medical"
     | "hospital_er"
     | "hospital_prescription"
@@ -199,6 +200,7 @@ export const PAPER_KIND_LABEL: Record<PaperKind, string> = {
     police_call: "通话详单",
     police_report: "报案回执",
     police_duty: "值班表",
+    police_attendance: "在场人员记录",
     medical: "诊断书",
     hospital_er: "急诊记录",
     hospital_prescription: "处方笺",
@@ -258,6 +260,7 @@ export const ORG_KINDS: Record<OrgId, PaperKind[]> = {
         "police_call",
         "police_report",
         "police_duty",
+        "police_attendance",
         "cctv_frame",
         "photo",
     ],

@@ -103,6 +103,7 @@ export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
     police_call: "police",
     police_report: "police",
     police_duty: "police",
+    police_attendance: "police",
     prosec: "prosecution",
     prosec_indict: "prosecution",
     prosec_noncharge: "prosecution",
@@ -124,7 +125,11 @@ export const PAPER_KIND_ORG: Record<PaperKind, OrgId> = {
     photo: "police",
 };
 
-const FICTION_NOTE = "本文件为虚构创作素材，不指向任何真实机构与人物。";
+/**
+ * 页脚那行虚构声明（2026-12-26 用户定）：清空——模板里也不再印。
+ * 常量留着（各模板的 footer: FICTION_NOTE 都还引用它），要恢复只改这一行。
+ */
+const FICTION_NOTE = "";
 
 /** 纸上盖指印用的素材（public 下：整枚完整椭圆指纹，透明底、暗红墨；v2 换过文件，避开旧图缓存） */
 export const PAPER_FINGERPRINT_SRC = "/paper-fingerprint-v2.png";
@@ -412,6 +417,7 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
             no: `${org.noPrefix}0147`,
             pageLabel: "p.2 / 5",
             meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
                 { k: "嫌疑人姓名", kSub: "피의자 성명", v: "金成帝" },
                 { k: "住民编号", kSub: "주민등록번호", v: "□□□□□□-□□□□□□□" },
                 { k: "住址", kSub: "주소", v: "首尔铜雀区○○洞" },
@@ -464,6 +470,8 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
                 { k: "陈述日时", kSub: "진술일시", v: "2027. 03. 12. 01:40 ~ 02:15" },
                 { k: "陈述地点", kSub: "진술장소", v: "铜雀警察署调查科 3 号室" },
                 { k: "在场人", kSub: "입회인", v: "无" },
+                { k: "方位", kSub: "위치", v: "首尔铜雀区鹰岩站 9 号出口附近" },
+                { k: "条件", kSub: "조건", v: "夜间 · 照明正常" },
             ],
             blocks: [
                 { type: "hl", text: "陈述内容", sub: "진술 내용" },
@@ -681,6 +689,8 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
                 { k: "受理编号", kSub: "접수번호", v: "2027-신고-○号" },
                 { k: "报案日时", kSub: "신고일시", v: "2027. 03. 11. 23:41" },
                 { k: "报案人", kSub: "신고인", v: "车东勋（保安）" },
+                { k: "受理日", kSub: "접수일", v: "2027. 03. 11." },
+                { k: "事由", kSub: "사건", v: "在鹰岩站 9 号出口被人推倒" },
                 { k: "联络方式", kSub: "연락처", v: "010-○○○○-○○○○" },
                 { k: "内容要旨", kSub: "내용요지", v: "在鹰岩站 9 号出口被人推倒" },
                 { k: "接收警员", kSub: "접수자", v: "警査 金成帝" },
@@ -725,6 +735,39 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
             extras: [],
             signs: [{ k: "编制人", kSub: "작성자", v: "警査 金成帝", font: "seongje" }],
             date: "2027. 03. 01.",
+            footer: FICTION_NOTE,
+            tone: "white",
+            layout: "table",
+        };
+    }
+
+    /**
+     * 在场人员记录（2026-12-26 新增，用户点头）：以前案件借「值班表」这张纸改，
+     * 现在制版台自己一张纸，标题 / 字段 / 正文都在这儿定，证据板只填值。
+     */
+    if (kind === "police_attendance") {
+        return {
+            version: 1,
+            kind,
+            orgId,
+            title: "在场人员记录",
+            titleSub: "참석자 명부",
+            no: `${org.noPrefix}0147`,
+            pageLabel: "p.1 / 1",
+            meta: [
+                { k: "案件编号", kSub: "사건번호", v: `${org.noPrefix}0147` },
+                { k: "讯问日时", kSub: "신문일시", v: "2027. 03. 12. 01:10" },
+                { k: "在场人员", kSub: "참석자", v: "办案警员 2 名、值班组长 1 名" },
+                { k: "翻译", kSub: "통역", v: "（栏位空白）" },
+            ],
+            blocks: [
+                { type: "p", text: "在场人员一栏：办案警员两名、值班组长一名。" },
+                { type: "q", text: "备注：嫌疑人可以正常沟通。" },
+                { type: "gap", text: "—— 未注明依据与沟通方式 ——" },
+            ],
+            extras: [],
+            signs: [{ k: "编制人", kSub: "작성자", v: "警査 金成帝", font: "seongje" }],
+            date: "2027. 03. 12.",
             footer: FICTION_NOTE,
             tone: "white",
             layout: "table",
@@ -1256,7 +1299,8 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
             kind,
             orgId,
             // 画面就是纸：机位写在 no 里（烧在左上角），时间码放在 time 块（烧在右下角）
-            title: "",
+            // 标题（画面字幕）2026-12-26 定：跟模板走「监控截图」，证据板不再自己加标题
+            title: "监控截图",
             titleSub: "",
             no: "CAM 07",
             pageLabel: "",
@@ -1283,6 +1327,8 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
             meta: [
                 { k: "患者姓名", kSub: "환자 성명", v: "金成帝" },
                 { k: "出生日期", kSub: "생년월일", v: "1994. 03. 12." },
+                { k: "就诊日时", kSub: "진료일시", v: "2027. 12. 01. 09:30" },
+                { k: "科别", kSub: "진료과", v: "神经外科" },
                 { k: "性别", kSub: "성별", v: "男" },
                 { k: "病名", kSub: "병명", v: "头部挫伤、脑震荡疑似" },
                 { k: "发病日", kSub: "발병일", v: "2027. 11. 30." },
@@ -1317,6 +1363,8 @@ function buildPaperDoc(kind: PaperKind): PaperDoc {
         no: "CAM 07",
         pageLabel: "",
         meta: [
+            { k: "拍摄时间", kSub: "촬영시각", v: "2027. 11. 30. 23:41" },
+            { k: "拍摄对象", kSub: "대상", v: "被害人倒地位置" },
             { k: "拍摄人", kSub: "촬영자", v: "警査 金成帝" },
             { k: "拍摄地点", kSub: "촬영장소", v: "首尔铜雀区○○路 12" },
             { k: "备注", kSub: "비고", v: "23:41:12 帧" },

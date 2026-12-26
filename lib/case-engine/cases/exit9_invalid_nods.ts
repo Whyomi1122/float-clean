@@ -4,7 +4,17 @@
 // 其余（谁怎么递、庭上怎么争、说什么话）由剧情 AI 现场写 —— AI 不许新增证据、不许改正文。
 
 import type { CasePackage } from "../types";
+import type { PaperDoc } from "../../paper-studio/types";
 import { createPaperDoc } from "../../paper-studio/presets";
+
+/**
+ * 制版台是唯一标准（2026-12-26 用户定）：
+ * 标题 / 抬头 / 字段名（k / kSub）一律照制版台模板，案件这边只填「值」——
+ * 按字段名覆盖模板默认值，模板里没给的字段保持模板原样；正文按本案实际。
+ */
+function fillMeta(base: PaperDoc["meta"], values: Record<string, string>): PaperDoc["meta"] {
+    return base.map((line) => (values[line.k] !== undefined ? { ...line, v: values[line.k] } : line));
+}
 
 /**
  * E-02 的真纸：直接拿制版台的「讯问笔录」套版，再把这张案子的值填进去。
@@ -12,23 +22,19 @@ import { createPaperDoc } from "../../paper-studio/presets";
  */
 const E02_PAPER = {
     ...createPaperDoc("police"),
-    // 抬头写本案实际机关：案子发生在西大门署，不是预设的首尔铜雀警察署
-    orgName: "西大门警察署",
-    orgKo: "서대문경찰서",
-    title: "讯问笔录",
-    titleSub: "피의자신문조서",
     no: "2027-형제-0147",
     pageLabel: "p.2 / 5",
     date: "2027. 03. 12.",
-    meta: [
-        { k: "案件编号", kSub: "사건번호", v: "2027-형제-0147" },
-        { k: "嫌疑人", kSub: "피의자", v: "吴世理" },
-        { k: "讯问日时", kSub: "신문일시", v: "2027. 03. 12. 01:10 ~ 02:40" },
-        { k: "讯问人", kSub: "신문자", v: "警査 金成帝" },
-        { k: "翻译", kSub: "통역", v: "（未入镜 / 栏位空）" },
-    ],
+    meta: fillMeta(createPaperDoc("police").meta, {
+        案件编号: "2027-형제-0147",
+        嫌疑人姓名: "吴世理",
+        职业: "自营（小商店）",
+        讯问时间: "2027. 03. 12. 01:10 ~ 02:40",
+        讯问人: "警査 金成帝",
+        参与人: "（未入镜 / 栏位空）",
+    }),
     blocks: [
-        { type: "p" as const, text: "23:41:07　警查金成帝到场。「움직이지 마」两次。对方未应答。" },
+        { type: "p" as const, text: "23:41:07　警査金成帝到场。「움직이지 마」两次。对方未应答。" },
         { type: "gap" as const, text: "—— p.3 · p.4 未提供 ——" },
         { type: "q" as const, text: "问：是你先动手的吗。" },
         { type: "p" as const, text: "嫌疑人点头。" },
@@ -38,7 +44,7 @@ const E02_PAPER = {
     signs: [
         { k: "嫌疑人", kSub: "피의자", v: "（指印）", style: "ink" as const },
         { k: "讯问人", kSub: "신문자", v: "警査 金成帝", font: "seongje" as const },
-        { k: "翻译", kSub: "통역", v: "", style: "ink" as const },
+        { k: "翻译", kSub: "통역인", v: "", style: "ink" as const },
     ],
     footer: "",
 };
@@ -109,24 +115,19 @@ const E02_MERGED_PAPER = {
 };
 
 /**
- * E-06 的真纸：讯问在场人员记录（一张值班表）。
+ * E-06 的真纸：讯问在场人员记录（2026-12-26 起是制版台自己的纸种 police_attendance，不再借值班表）。
  */
 const E06_PAPER = {
-    ...createPaperDoc("police_duty"),
-    // 同上：值班表也是西大门署出的，抬头不能跟预设走
-    orgName: "西大门警察署",
-    orgKo: "서대문경찰서",
-    title: "在场人员记录",
-    titleSub: "참석자 명부",
+    ...createPaperDoc("police_attendance"),
     no: "2027-형제-0147",
     pageLabel: "p.1 / 1",
     date: "2027. 03. 12.",
-    meta: [
-        { k: "案件编号", kSub: "사건번호", v: "2027-형제-0147" },
-        { k: "讯问日时", kSub: "신문일시", v: "2027. 03. 12. 01:10" },
-        { k: "在场人员", kSub: "참석자", v: "办案警员 2 名、值班组长 1 名" },
-        { k: "翻译", kSub: "통역", v: "（栏位空白）" },
-    ],
+    meta: fillMeta(createPaperDoc("police_attendance").meta, {
+        案件编号: "2027-형제-0147",
+        讯问日时: "2027. 03. 12. 01:10",
+        在场人员: "办案警员 2 名、值班组长 1 名",
+        翻译: "（栏位空白）",
+    }),
     blocks: [
         { type: "p" as const, text: "在场人员一栏：办案警员两名、值班组长一名。" },
         { type: "q" as const, text: "备注：嫌疑人可以正常沟通。" },
@@ -198,21 +199,19 @@ const E01_PAPER = {
  */
 const E04_PAPER = {
     ...createPaperDoc("medical"),
-    orgName: "首尔圣母医院",
-    orgKo: "서울성모병원",
-    title: "诊　断　书",
-    titleSub: "진단서",
     no: "2027-응급-0312",
     pageLabel: "急诊记录 · 节选",
     date: "2027. 03. 12.",
-    meta: [
-        { k: "患者姓名", kSub: "환자 성명", v: "吴世理" },
-        { k: "出生日期", kSub: "생년월일", v: "1996. 08. 04." },
-        { k: "就诊日时", kSub: "진료일시", v: "2027. 03. 12. 02:55" },
-        { k: "科别", kSub: "진료과", v: "急诊医学科" },
-        { k: "病名", kSub: "병명", v: "左腕舟骨骨裂（未移位）" },
-        { k: "用途", kSub: "용도", v: "侦查参考用" },
-    ],
+    meta: fillMeta(createPaperDoc("medical").meta, {
+        患者姓名: "吴世理",
+        出生日期: "1996. 08. 04.",
+        就诊日时: "2027. 03. 12. 02:55",
+        科别: "急诊医学科",
+        病名: "左腕舟骨骨裂（未移位）",
+        发病日: "2027. 03. 12.",
+        诊断日: "2027. 03. 12.",
+        用途: "侦查参考用",
+    }),
     blocks: [
         { type: "hl" as const, text: "医　见", sub: "소　견" },
         { type: "p" as const, text: "左腕舟骨骨裂，未移位，石膏固定四到六周。" },
@@ -230,19 +229,16 @@ const E04_PAPER = {
  */
 const E05_PAPER = {
     ...createPaperDoc("photo"),
-    // 当夜 00:07 在警署门口拍的：抬头必须跟本案一致（西大门署），不照搬预设的铜雀署
-    orgName: "西大门警察署",
-    orgKo: "서대문경찰서",
-    title: "写字板 · 现场照片",
-    titleSub: "현장 사진",
     no: "00:07",
     pageLabel: "",
     date: "2027. 03. 12.",
-    meta: [
-        { k: "拍摄时间", kSub: "촬영시각", v: "2027. 03. 12. 00:07" },
-        { k: "拍摄对象", kSub: "대상", v: "吴世理手中的写字板" },
-        { k: "拍摄人", kSub: "촬영자", v: "（不详）" },
-    ],
+    meta: fillMeta(createPaperDoc("photo").meta, {
+        拍摄时间: "2027. 03. 12. 00:07",
+        拍摄对象: "吴世理手中的写字板",
+        拍摄人: "（不详）",
+        拍摄地点: "铜雀警察署 门口",
+        备注: "",
+    }),
     blocks: [
         { type: "q" as const, text: "「我点头只是在说我听到了。请更正笔录。」" },
         { type: "gap" as const, text: "—— 下半行没拍全 ——" },
@@ -252,10 +248,9 @@ const E05_PAPER = {
     scene: "clipboard" as const,
 };
 
-/** E-03 第一次讯问录像：套「监控截图」模板（画面就是纸，机位与时间码烧在画面里） */
+/** E-03 第一次讯问录像：套「监控截图」模板（画面就是纸，机位与时间码烧在画面里；标题照模板「监控截图」） */
 const E03_PAPER = {
     ...createPaperDoc("cctv_frame"),
-    title: "讯问录像 · 截图",
     no: "讯问室 CAM-2",
     blocks: [{ type: "time" as const, text: "08:03" }],
     date: "2027. 03. 12.",
@@ -264,18 +259,18 @@ const E03_PAPER = {
 /** F-01 2024 年商铺纠纷记录：套「报案回执」模板；报警人栏是被告本人（不是被报警人） */
 const F01_PAPER = {
     ...createPaperDoc("police_report"),
-    orgName: "西大门警察署",
-    orgKo: "서대문경찰서",
-    title: "报案受理回执",
-    titleSub: "신고 접수증",
     no: "2024-형제-0912",
     pageLabel: "旧档 · 节选",
     date: "2024. 09. 12.",
-    meta: [
-        { k: "报案人", kSub: "신고인", v: "吴世理" },
-        { k: "受理日", kSub: "접수일", v: "2024. 09. 12." },
-        { k: "事由", kSub: "사건", v: "商铺货箱失窃" },
-    ],
+    meta: fillMeta(createPaperDoc("police_report").meta, {
+        受理编号: "2024-신고-0912",
+        报案日时: "2024. 09. 12.",
+        报案人: "吴世理",
+        受理日: "2024. 09. 12.",
+        事由: "商铺货箱失窃",
+        内容要旨: "替店主寻找被偷的货箱",
+        处理结果: "",
+    }),
     blocks: [
         { type: "p" as const, text: "报案人一栏：吴世理。事由：替店主寻找被偷的货箱。" },
         { type: "gap" as const, text: "—— 卷宗只留这一页，前后缺 ——" },
@@ -287,18 +282,21 @@ const F01_PAPER = {
 /** F-02 30 米外目击者陈述：套「陈述笔录」模板；匿名 112 记录 */
 const F02_PAPER = {
     ...createPaperDoc("police_statement"),
-    orgName: "西大门警察署",
-    orgKo: "서대문경찰서",
-    title: "陈述笔录",
-    titleSub: "진술조서",
     no: "2027-형제-0147",
     pageLabel: "112 记录 · 节选",
     date: "2027. 03. 12.",
-    meta: [
-        { k: "陈述人", kSub: "진술인", v: "匿名目击者" },
-        { k: "方位", kSub: "위치", v: "约 30 米外" },
-        { k: "条件", kSub: "조건", v: "夜间 · 通道照明故障 · 未戴眼镜" },
-    ],
+    meta: fillMeta(createPaperDoc("police_statement").meta, {
+        案件编号: "2027-형제-0147",
+        陈述人姓名: "匿名目击者",
+        出生日期: "",
+        职业: "",
+        住址: "",
+        与案件关系: "匿名目击者",
+        陈述日时: "",
+        陈述地点: "112 记录",
+        方位: "约 30 米外",
+        条件: "夜间 · 通道照明故障 · 未戴眼镜",
+    }),
     blocks: [
         { type: "q" as const, text: "「那个聋子推的。」" },
         { type: "p" as const, text: "询问时天已黑，通道照明故障；目击者自述未戴眼镜，距离约三十米。" },
@@ -357,7 +355,7 @@ export const EXIT9_INVALID_NODS: CasePackage = {
         },
         {
             id: "E-02",
-            name: "西大门署现场笔录（节选）",
+            name: "首尔铜雀警察署 讯问笔录（节选）",
             paper: E02_PAPER,
             paperByOwner: E02_PAPER_BY_OWNER,
             mergedPaper: E02_MERGED_PAPER,
@@ -683,12 +681,12 @@ export const EXIT9_INVALID_NODS: CasePackage = {
             identity: "金成帝",
             account: "kim_sd",
             content: {
-                title: "西大门警察署",
-                ko: "서대문경찰서",
+                title: "首尔铜雀警察署",
+                ko: "서울동작경찰서",
                 cards: [
                     {
-                        title: "西大门警察署 · 案件受理",
-                        ko: "서대문경찰서 · 사건 접수",
+                        title: "首尔铜雀警察署 · 案件受理",
+                        ko: "서울동작경찰서 · 사건 접수",
                         meta: "2027-03-12 03:12 · 案号 2027-0291",
                         secret: true,
                     },
@@ -703,12 +701,12 @@ export const EXIT9_INVALID_NODS: CasePackage = {
             sneaky: {
                 account: "金成帝的工号",
                 content: {
-                    title: "西大门警察署",
-                    ko: "서대문경찰서",
+                    title: "首尔铜雀警察署",
+                    ko: "서울동작경찰서",
                     cards: [
                         {
-                            title: "西大门警察署 · 案件受理",
-                            ko: "서대문경찰서 · 사건 접수",
+                            title: "首尔铜雀警察署 · 案件受理",
+                            ko: "서울동작경찰서 · 사건 접수",
                             meta: "2027-03-12 03:12 · 案号 2027-0291",
                             secret: true,
                         },
