@@ -144,10 +144,10 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
 
   /** 纸页可用空间的量尺 + 当前该乘多宽（铺开的本子里整页放在框内）。 */
   const bookFrameRef = useRef<HTMLDivElement | null>(null);
-  /** 书壳内边距（左书脊 32 + 右 18）+ 露前页向右下伸出的余量（12），量纸宽时先扣掉，纸页不撑破书壳。 */
-  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened, insetX: 62, insetY: 42 });
+  /** 书壳薄边（左 14 + 右 12）+ 给框子留的余量（8），量纸宽时先扣掉，纸页不撑破书壳。 */
+  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened, insetX: 34, insetY: 38 });
   /**
-   * 纸页后面叠着「前页」：优先前两页，没有就往后找，都没有就用当前页的纸（只露纸边）。
+   * 左侧露出的前页窄条：优先前一页，没有就前后找，都没有就用当前页的纸（只露一条边）。
    */
   const peekCandidates = [
     book.pages[pageIndex - 1],
@@ -157,7 +157,6 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
     currentPage,
   ].filter((page): page is JournalPage => Boolean(page));
   const peekPaper1 = peekCandidates[0]?.paper ?? DEFAULT_JOURNAL_PAPER_ID;
-  const peekPaper2 = peekCandidates[1]?.paper ?? peekPaper1;
 
   const openBook = useCallback(() => {
     setOpened(true);
@@ -237,21 +236,15 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
               {currentPage ? (
                 <div
                   className="journal-book-shell"
-                  style={sheetWidth > 0 ? { width: `${sheetWidth + 50}px` } : undefined}
+                  style={sheetWidth > 0 ? { width: `${sheetWidth + 26}px` } : undefined}
                 >
-                  <span className="journal-book-binding" aria-hidden="true" />
-                  <span className="journal-book-ribbon" aria-hidden="true" />
                   <div
                     className="journal-page-stack"
                     style={sheetWidth > 0 ? { width: `${sheetWidth}px` } : undefined}
                   >
+                    <span className="journal-paper-under" aria-hidden="true" />
                     <span
-                      className="journal-paper-peek journal-paper-peek-2"
-                      aria-hidden="true"
-                      style={{ backgroundImage: `url(${journalPaperUrl(peekPaper2)})` }}
-                    />
-                    <span
-                      className="journal-paper-peek journal-paper-peek-1"
+                      className="journal-paper-peek"
                       aria-hidden="true"
                       style={{ backgroundImage: `url(${journalPaperUrl(peekPaper1)})` }}
                     />

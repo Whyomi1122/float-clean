@@ -1024,24 +1024,59 @@
   aspect-ratio: 21 / 40;
 }
 
-/* 纸页后面叠着的前页：往右下错开一点 + 微微转开，露出纸边（照 tinytype 特刊的层叠摆放） */
+/* 纸页左边露出的前一页窄条：同材质、压暗一点，只露 12px 一条边 */
 .journal-paper-peek {
   position: absolute;
-  inset: 0;
+  left: -12px;
+  top: 0;
+  bottom: 0;
+  width: 12px;
   z-index: 0;
-  border-radius: 4px 10px 10px 4px;
+  border-radius: 3px 0 0 3px;
   background-size: cover;
-  background-position: center;
-  box-shadow: 0 4px 10px rgba(23, 36, 58, 0.14);
+  background-position: left center;
+  box-shadow: -2px 4px 10px rgba(23, 36, 58, 0.14);
   pointer-events: none;
 }
 
-.journal-paper-peek-1 {
-  transform: translate(6px, 4px) rotate(1deg);
+.journal-paper-peek::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(14, 22, 36, 0.1), rgba(14, 22, 36, 0.3));
 }
 
-.journal-paper-peek-2 {
-  transform: translate(12px, 8px) rotate(2deg);
+/* 纸页底下垫的一层装饰纸边（底部露出 7px 做厚度感；不是真下一页，颜色故意和雪花纸错开） */
+.journal-paper-under {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 0;
+  bottom: -7px;
+  z-index: 0;
+  border-radius: 3px 12px 12px 3px;
+  background: linear-gradient(180deg, #e8dfcf, #ddd2be);
+  box-shadow: 0 3px 8px rgba(23, 36, 58, 0.18);
+  pointer-events: none;
+}
+
+/* 装订线（纯 CSS）：贴纸页左缘一道细沟槽暗影，不画缝线点 */
+.journal-page-stack::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 12, 24, 0) 0%,
+    rgba(6, 12, 24, 0.26) 50%,
+    rgba(6, 12, 24, 0.62) 100%
+  );
+  pointer-events: none;
 }
 
 .journal-paper {
@@ -1061,10 +1096,10 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  /* 左缘压一道从暗到亮的柔和阴影：纸是从左边书脊里长出来的 */
+  /* 左缘压一道从暗到亮的柔和阴影 + 贴装订线那道 1px 暗线：纸是从左边装订处长出来的 */
   box-shadow:
     inset 20px 0 22px -15px rgba(14, 22, 36, 0.5),
-    inset 2px 0 0 rgba(255, 255, 255, 0.22),
+    inset 1px 0 0 rgba(6, 12, 24, 0.5),
     0 10px 24px rgba(23, 36, 58, 0.18),
     0 1px 4px rgba(23, 36, 58, 0.1);
   overflow: hidden;
@@ -1368,16 +1403,16 @@
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
-/* 摊开的本子容器：深蓝封面边 + 装订线 + 丝带书签 */
+/* 摊开的本子容器：float 蓝的壳，薄薄一圈（底边略宽，留着露下层纸边） */
 .journal-book-shell {
   position: relative;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   width: 100%;
-  /* 厚壳：左边书脊那一侧特意加宽（32px），其余三边均匀 */
-  padding: 16px 18px 18px 32px;
-  border-radius: 16px 22px 22px 16px;
+  /* 薄边：左 14 给装订线 + 露前页窄条，右 12，上 10，底 16 让下层纸边露在壳里 */
+  padding: 10px 12px 16px 14px;
+  border-radius: 14px 18px 18px 14px;
   background:
     repeating-linear-gradient(
       45deg,
@@ -1396,67 +1431,6 @@
 /* 本子外缘：参考的那本没有缝线，去掉 */
 .journal-book-shell::after {
   content: none;
-}
-
-/* 左侧书脊区：壳在这边更宽，里面有竖向明暗分界 + 靠纸那道沟槽暗线（纸像从左边长出来） */
-.journal-book-binding {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 32px;
-  border-radius: 16px 0 0 16px;
-  background:
-    /* 贴纸那一侧的沟槽：暗线 + 一点亮边 */
-    linear-gradient(
-      90deg,
-      rgba(6, 12, 24, 0) 0,
-      rgba(6, 12, 24, 0) 72%,
-      rgba(6, 12, 24, 0.5) 88%,
-      rgba(255, 255, 255, 0.12) 94%,
-      rgba(6, 12, 24, 0.34) 100%
-    ),
-    /* 书脊本体明暗：外沿暗 → 中部亮 → 贴纸处再压暗 */
-    linear-gradient(
-      90deg,
-      rgba(6, 12, 24, 0.36) 0%,
-      rgba(6, 12, 24, 0.14) 30%,
-      rgba(255, 255, 255, 0.12) 60%,
-      rgba(6, 12, 24, 0.14) 78%,
-      rgba(6, 12, 24, 0.3) 100%
-    );
-  pointer-events: none;
-}
-
-/* 沟槽上一条柔和的高光（不再画缝线点） */
-.journal-book-binding::after {
-  content: "";
-  position: absolute;
-  right: 3px;
-  top: 10px;
-  bottom: 10px;
-  width: 1px;
-  border-radius: 1px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.24) 14%,
-    rgba(255, 255, 255, 0.24) 86%,
-    rgba(255, 255, 255, 0) 100%
-  );
-}
-
-/* 本子左下露出的丝带书签角 */
-.journal-book-ribbon {
-  position: absolute;
-  left: 34px;
-  bottom: -12px;
-  width: 14px;
-  height: 22px;
-  border-radius: 0 0 3px 3px;
-  background: linear-gradient(180deg, #8fb0dd, #6f94c4);
-  box-shadow: 0 2px 4px rgba(34, 54, 83, 0.32);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
 }
 
 /* 翻页动画：翻出 240ms（跟手账 JS 时序一致），换页后纸页重新挂载淡入 */
