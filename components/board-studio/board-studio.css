@@ -453,6 +453,18 @@
     cursor: pointer;
 }
 
+/* 手机端双指放大后出现的「回全览」：只在 mobile 下渲染 */
+.bst-zoom-reset {
+    margin-left: auto;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: #12140f;
+    background: #d9d3c4;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
 .bst-stage {
     position: relative;
     flex: 1;

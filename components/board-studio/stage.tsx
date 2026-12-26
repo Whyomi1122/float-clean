@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PaperSheet } from "@/components/paper-studio/paper-sheet";
 import "@/components/paper-studio/paper-studio.css";
 // 2026-12-24：板面自己的样式表。以前只有电脑制版台（board-studio.tsx）import 了这份，
@@ -38,6 +38,30 @@ const SIZE_BY_KIND: Record<string, { w: number; ratio: number }> = {
     table: { w: 108, ratio: 1.3 },
 };
 const DEFAULT_SIZE = { w: 100, ratio: 1.414 };
+
+/**
+ * 板子在舞台上实际的缩放与左上角位置（屏幕像素）。
+ * 电脑端照旧：贴左上角（0,0）、只按 scale 缩。
+ * 手机端：整块板先缩进一屏居中；用户双指放大后 zoom>1，内容比舞台大就按 pan 平移，
+ * 并且钳住两边——不许把板子拖到露出空白。
+ */
+function boardViewOf(
+    scale: number,
+    zoom: number,
+    pan: { x: number; y: number },
+    stage: { w: number; h: number },
+    mobile?: boolean,
+): { s: number; x: number; y: number } {
+    const s = scale * zoom;
+    if (!mobile) return { s, x: 0, y: 0 };
+    const cw = W * s;
+    const ch = H * s;
+    const cx = (stage.w - cw) / 2;
+    const cy = (stage.h - ch) / 2;
+    const x = cw <= stage.w ? cx : Math.min(0, Math.max(stage.w - cw, cx + pan.x));
+    const y = ch <= stage.h ? cy : Math.min(0, Math.max(stage.h - ch, cy + pan.y));
+    return { s, x, y };
+}
 
 type Slot = "intake" | "reading" | "conclusion";
 
@@ -223,6 +247,11 @@ function isTextKind(kind: string): boolean {
     return kind !== "cctv_frame";
 }
 
+/** 图片类的纸（现场照片 / 监控截图）：纸的宽高由画面决定，手机阅读层要整张看得见 */
+function isImageKind(kind: string): boolean {
+    return kind === "photo" || kind === "cctv_frame";
+}
+
 /** 划选范围：单段时 index…start..end；跨段时再带末段下标与末段里的终点（起段 end 收到段尾） */
 type SpanPick = { index: number; start: number; end: number; toIndex?: number; toEnd?: number };
 
@@ -363,10 +392,13 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
     /** 点未拆封的卡：先弹「拆封」确认（不可反悔，防误触）；存的是卡片 key */
     const [unsealPrompt, setUnsealPrompt] = useState<string | null>(null);
     const [scale, setScale] = useState(0.8);
-    /** 手机端整块板缩进一屏后左右/上下居中；电脑端保持贴左上角不变 */
-    const [boardOffset, setBoardOffset] = useState({ x: 0, y: 0 });
     /** 舞台实际大小：手机端菜单按屏幕 1:1 画，要拿它贴边钳一下 */
     const [stageBox, setStageBox] = useState({ w: 0, h: 0 });
+    /** 手机端手动放大：zoom 1 = 整板缩进一屏（全览），最大 3 倍；pan 是相对居中位置的位移（屏幕像素） */
+    const [zoom, setZoom] = useState(1);
+    const [pan, setPan] = useState({ x: 0, y: 0 });
+    /** 手机端图片类的纸（现场照片 / 监控截图）要整张看得见：按纸栏可用高度反推出来的宽度（px） */
+    const [imgFitW, setImgFitW] = useState(0);
     const [dragKey, setDragKey] = useState<string | null>(null);
     /** 本机改过的纸：只存这台电脑的浏览器里，不进案件包 */
     const [overrides, setOverrides] = useState<PaperOverrides>({});
@@ -586,11 +618,14 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
     const lastMoved = useRef(false);
     /** 合并件那张纸的容器：划选区时要在这个范围里量字位置 */
     const mergedPaperRef = useRef<HTMLDivElement | null>(null);
-    /** 屏幕坐标 → 板面坐标（板子被 scale 缩过，得除回去） */
+    /** 板子在舞台上实际的缩放与位置：手机端居中（再叠手动放大/平移），电脑端照旧贴左上角 */
+    const view = useMemo(() => boardViewOf(scale, zoom, pan, stageBox, mobile), [scale, zoom, pan, stageBox, mobile]);
+    /** 屏幕坐标 → 板面坐标（板子被 scale 缩过、还可能被手动放大，得除回去） */
     const toBoard = (clientX: number, clientY: number) => {
         const r = canvasRef.current?.getBoundingClientRect();
         if (!r) return { x: 0, y: 0 };
-        return { x: (clientX - r.left) / scale, y: (clientY - r.top) / scale };
+        const s = r.width / W || scale;
+        return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
     };
 
     useEffect(() => {
@@ -600,13 +635,6 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             const s = Math.min(r.width / W, r.height / H);
             setScale(s);
             setStageBox({ w: r.width, h: r.height });
-            // 手机端：整块板缩进一屏后居中（电脑端不动，保持原来的贴左上角）
-            if (mobile) {
-                setBoardOffset({
-                    x: Math.max(0, (r.width - W * s) / 2),
-                    y: Math.max(0, (r.height - H * s) / 2),
-                });
-            }
         };
         measure();
         window.addEventListener("resize", measure);
@@ -617,8 +645,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
         const move = (e: PointerEvent) => {
             const d = dragRef.current;
             if (!d) return;
-            const dx = (e.clientX - d.sx) / scale;
-            const dy = (e.clientY - d.sy) / scale;
+            const dx = (e.clientX - d.sx) / view.s;
+            const dy = (e.clientY - d.sy) / view.s;
             // 只有真的动过（超过阈值）才算手动摆过；点一下卡时的微小抖动不能把它打成 pinned，
             // 否则「整理」会以为每张卡都是手动摆的、一点不动
             if (!d.moved && Math.abs(dx) <= 3 && Math.abs(dy) <= 3) return;
@@ -647,7 +675,131 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", up);
         };
-    }, [scale, overrides]);
+    }, [view.s, overrides]);
+
+    /** 手势要读最新的 scale/zoom/pan，但不想它们一变就重挂监听 */
+    const liveView = useRef({ scale, zoom, pan, stageBox });
+    liveView.current = { scale, zoom, pan, stageBox };
+
+    /**
+     * 手机端双指捏合放大 / 缩小（1 倍＝整板全览，最大 3 倍）。
+     * 两指中点是锚点：起手时中点底下那块板一直留在中点底下；两指一起挪就等于平移。
+     * 用 touch 事件而不是 pointer：pointer 是每根手指各报各的，拿不到「两指之间」的距离。
+     */
+    useEffect(() => {
+        const el = stageRef.current;
+        if (!mobile || !el) return;
+        let g: {
+            zoom0: number;
+            dist0: number;
+            px: number;
+            py: number;
+            raf: number;
+            next: { zoom: number; pan: { x: number; y: number } } | null;
+        } | null = null;
+        /** 捏完 400ms 内的 click 一律吞掉：放大时顺手把手指抬起来，不能点开一张纸 */
+        let swallowUntil = 0;
+        const swallow = (ev: MouseEvent) => {
+            if (Date.now() < swallowUntil) {
+                ev.stopPropagation();
+                ev.preventDefault();
+            }
+        };
+        el.addEventListener("click", swallow, true);
+
+        const two = (t: TouchList) => ({
+            d: Math.max(1, Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)),
+            mx: (t[0].clientX + t[1].clientX) / 2,
+            my: (t[0].clientY + t[1].clientY) / 2,
+        });
+
+        const flush = () => {
+            if (!g) return;
+            g.raf = 0;
+            const n = g.next;
+            g.next = null;
+            if (!n) return;
+            setZoom(n.zoom);
+            setPan(n.pan);
+        };
+
+        const onStart = (e: TouchEvent) => {
+            const t = e.target as HTMLElement | null;
+            // 阅读层 / 菜单里的双指手势不动板子（纸里面还要上下滑）
+            if (t?.closest?.(".bst-read, .bst-menu")) return;
+            if (e.touches.length !== 2) return;
+            e.preventDefault();
+            // 两指落下时第一根可能已经在拖纸了：把拖动掐掉
+            dragRef.current = null;
+            setDragKey(null);
+            const live = liveView.current;
+            const v = boardViewOf(live.scale, live.zoom, live.pan, live.stageBox, true);
+            const m = two(e.touches);
+            g = { zoom0: live.zoom, dist0: m.d, px: (m.mx - v.x) / v.s, py: (m.my - v.y) / v.s, raf: 0, next: null };
+        };
+
+        const onMove = (e: TouchEvent) => {
+            if (!g || e.touches.length < 2) return;
+            e.preventDefault();
+            const live = liveView.current;
+            const m = two(e.touches);
+            const z1 = clamp(g.zoom0 * (m.d / g.dist0), 1, 3);
+            const s1 = live.scale * z1;
+            // 起手时中点底下的那一点，放大后还要在中点底下
+            const wantX = m.mx - g.px * s1;
+            const wantY = m.my - g.py * s1;
+            g.next = {
+                zoom: z1,
+                pan: { x: wantX - (live.stageBox.w - W * s1) / 2, y: wantY - (live.stageBox.h - H * s1) / 2 },
+            };
+            if (!g.raf) g.raf = window.requestAnimationFrame(flush);
+        };
+
+        const onEnd = (e: TouchEvent) => {
+            if (!g || e.touches.length >= 2) return;
+            if (g.raf) window.cancelAnimationFrame(g.raf);
+            flush();
+            g = null;
+            swallowUntil = Date.now() + 400;
+        };
+
+        el.addEventListener("touchstart", onStart, { passive: false });
+        el.addEventListener("touchmove", onMove, { passive: false });
+        el.addEventListener("touchend", onEnd);
+        el.addEventListener("touchcancel", onEnd);
+        return () => {
+            el.removeEventListener("click", swallow, true);
+            el.removeEventListener("touchstart", onStart);
+            el.removeEventListener("touchmove", onMove);
+            el.removeEventListener("touchend", onEnd);
+            el.removeEventListener("touchcancel", onEnd);
+        };
+    }, [mobile]);
+
+    /**
+     * 手机端图片类的纸（现场照片 / 监控截图）：整张塞进纸栏、不许上下滑。
+     * 做法：先按 480 设计宽量一次「宽高比 + 纸栏可用高」，再反推一个宽度写进 --rd-img-w。
+     * 只在开合阅读层时触发，不跟着 imgFitW 再算，免得量来量去抖动。
+     */
+    useEffect(() => {
+        if (!mobile || (!reader && !consReader)) return;
+        setImgFitW(0);
+        const raf = window.requestAnimationFrame(() => {
+            const box = stageRef.current?.querySelector<HTMLElement>(".bst-read-paper.bst-read-image");
+            const sheet = box?.querySelector<HTMLElement>(".ps-sheet");
+            if (!box || !sheet) return;
+            const w = sheet.offsetWidth;
+            const h = sheet.offsetHeight;
+            const maxH = box.clientHeight;
+            const maxW = box.clientWidth;
+            if (!w || !h || !maxH) return;
+            setImgFitW(Math.max(140, Math.min(maxW, (maxH * w) / h)));
+        });
+        return () => window.cancelAnimationFrame(raf);
+    }, [mobile, reader, consReader]);
+
+    /** 图片类的纸宽度写进 CSS 变量；没量到就不写，走 phone-case.css 里的 480 兜底 */
+    const imgFitStyle = imgFitW ? ({ "--rd-img-w": `${imgFitW}px` } as CSSProperties) : undefined;
 
     const cardByKey = useMemo(() => {
         const m: Record<string, StageCard> = {};
@@ -1086,10 +1238,13 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                 return { n, quote: pickQuoteOf(doc, pick), paragraph: pickParagraphOf(doc, pick) };
             }),
         );
+        /** 手机端的图片类纸（现场照片 / 监控截图）：走「整张看得见」的宽度，不跟文字一起放大 */
+        const imgPaper = mobile && isImageKind(doc.kind);
         return (
             <div className={`bst-merge-view${mobile ? " is-mobile" : ""}`} ref={mergeViewRef}>
                 <div
-                    className="bst-read-paper bst-merged-editable"
+                    className={`bst-read-paper bst-merged-editable${imgPaper ? " bst-read-image" : ""}`}
+                    style={imgPaper ? imgFitStyle : undefined}
                     ref={mergedPaperRef}
                     onMouseUp={(e) => onUp(e.clientX, e.clientY)}
                     onTouchEnd={(e) => {
@@ -1547,6 +1702,19 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             <div className="bst-bar">
                 <b>九号出口 · 无效点头</b>
                 <span>2027고합0147</span>
+                {/* 手机端：双指放大之后多出来的一键回全览（电脑端不显示） */}
+                {mobile && zoom > 1.02 ? (
+                    <button
+                        type="button"
+                        className="bst-zoom-reset"
+                        onClick={() => {
+                            setZoom(1);
+                            setPan({ x: 0, y: 0 });
+                        }}
+                    >
+                        回全览
+                    </button>
+                ) : null}
             </div>
 
             <div className="bst-stage" ref={stageRef}>
@@ -1571,7 +1739,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                         setUnsealPrompt(null);
                         setMenu({ kind: "board", x: Math.max(0, Math.min(pt.x, W - 180)), y: Math.max(0, Math.min(pt.y, H - 96)) });
                     }}
-                    style={{ width: W, height: H, left: boardOffset.x, top: boardOffset.y, transform: `scale(${scale})`, background: bg, backdropFilter: `blur(${design.blur}px)`, color: ink }}
+                    style={{ width: W, height: H, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, background: bg, backdropFilter: `blur(${design.blur}px)`, color: ink }}
                 >
                     {/* 透明款：背后透出房间照片。现场款不画，就是透黑一块 */}
                     {design.preset === 1 ? (
@@ -1870,8 +2038,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                 {menu && mobile && (() => {
                     const mw = 290;
                     const mh = 250;
-                    const x = Math.max(4, Math.min(boardOffset.x + menu.x * scale, Math.max(4, stageBox.w - mw - 4)));
-                    const y = Math.max(4, Math.min(boardOffset.y + menu.y * scale, Math.max(4, stageBox.h - mh - 4)));
+                    const x = Math.max(4, Math.min(view.x + menu.x * view.s, Math.max(4, stageBox.w - mw - 4)));
+                    const y = Math.max(4, Math.min(view.y + menu.y * view.s, Math.max(4, stageBox.h - mh - 4)));
                     return (
                         <div
                             className={`bst-menu bst-menu-raised${menu.kind === "board" ? " bst-menu-board" : ""}`}
@@ -1921,7 +2089,10 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                                     )}
                                 </div>
                                 {editable && editDoc ? renderPaperEditor(editDoc) : (
-                                    <div className="bst-read-paper">
+                                    <div
+                                        className={`bst-read-paper${mobile && rp && isImageKind(rp.kind) ? " bst-read-image" : ""}`}
+                                        style={mobile && rp && isImageKind(rp.kind) ? imgFitStyle : undefined}
+                                    >
                                         {rp ? (
                                             <PaperSheet doc={rp} />
                                         ) : (

@@ -126,8 +126,9 @@
     overflow: auto;
 }
 
+/* 纸栏宽度跟着纸走（纸放大/缩小后，注释栏要贴着纸，不要留一条大缝） */
 .pc-board .bst-read-paper {
-    width: 552px;
+    width: fit-content;
     max-width: 100%;
     overflow: auto;
 }
@@ -135,10 +136,18 @@
 .pc-board .bst-read-paper .ps-sheet,
 .pc-board .bst-merge-view .ps-sheet,
 .pc-board .bst-merge-stack .ps-sheet {
-    zoom: 1.15;
+    zoom: 0.8;
 }
 
-.pc-board .bst-read-paper .ps-sheet.ps-kind-cctv_frame,
+/* 图片类的纸（现场照片 / 监控截图）：整张塞进纸栏，不许上下滑。
+   宽度由 stage.tsx 按「纸栏可用高度 × 这张纸的宽高比」算好写进 --rd-img-w；
+   算不出来（还没量到）就退回 480 设计宽 */
+.pc-board .bst-read-image .ps-sheet {
+    zoom: 1;
+    width: var(--rd-img-w, 480px);
+    max-width: 100%;
+}
+
 .pc-board .bst-merge-stack .ps-sheet {
     width: 100%;
     max-width: 480px;
@@ -181,7 +190,7 @@
 
 .pc-board .bst-note-card-text,
 .pc-board .bst-note-edit-input {
-    font-size: 13.5px;
+    font-size: 12.5px;
 }
 
 /* 手机端就地菜单（便利贴 / 线 / 板面）：板面缩到 0.5 倍时菜单跟着缩，字只剩 5~6px。
@@ -218,6 +227,19 @@
 .pc-board .bst-input {
     padding: 8px 10px;
     font-size: 14px;
+}
+
+/* 板子本体上双指是「放大板面」的（stage.tsx 里接管了 touch 事件），
+   这里关掉浏览器自己的整页缩放/下拉；阅读层是 .bst-read（画布外面），纸里照旧能上下滑 */
+.pc-board .bst-canvas {
+    touch-action: none;
+}
+
+/* 手机端「回全览」：按手指尺寸放大（双指放大后出现在板面顶栏右侧） */
+.pc-board .bst-zoom-reset {
+    padding: 6px 14px;
+    font-size: 13px;
+    border-radius: 6px;
 }
 
 /* 竖屏提示：手机端强制横屏 */
