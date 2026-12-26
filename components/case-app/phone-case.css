@@ -173,10 +173,10 @@
 /* 注释栏（原来写成 .bst-note-side，那条规则没生效过；真正的类名是 .bst-note-rail）。
    纸放大后注释栏的字也跟上，否则一边 14px 一边 10px 看着像两张纸叠在一起 */
 .pc-board .bst-merge-view.is-mobile .bst-note-rail {
-    flex: 0 0 160px;
-    width: 160px;
+    flex: 0 0 142px;
+    width: 142px;
     min-width: 0;
-    max-width: 160px;
+    max-width: 142px;
 }
 
 .pc-board .bst-note-rail-head {
