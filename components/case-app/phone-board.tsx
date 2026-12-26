@@ -8,22 +8,26 @@
 
 import { useEffect, useState } from "react";
 import { loadPhoneDesign, type BoardDesign } from "@/lib/board-design";
+import { loadPhoneLayout, type PhoneLayout } from "@/lib/board-studio/phone-layout";
 import { BoardStage } from "@/components/board-studio/stage";
 import "./phone-case.css";
 
 export function PhoneBoardPane(props: { onClose: () => void }) {
     const [d, setD] = useState<BoardDesign>(() => loadPhoneDesign());
+    /** 手机端尺寸（板子占屏宽 + 按纸种的纸宽/纸高/字大小）：在电脑制版台里调，手机这里只读 */
+    const [pl, setPl] = useState<PhoneLayout | null>(null);
 
     useEffect(() => {
         // 板面款式只在电脑的制版台里改；手机读同一份本地款式，只读不写。
         // 手机本机没存过 → 用照电脑「透明」款抄下来的 PHONE_DESIGN（见 lib/board-design.ts）
         setD({ ...loadPhoneDesign(), pin: "red", line: "crimson", light: "tl" });
+        setPl(loadPhoneLayout());
     }, []);
 
     return (
         <div className="pc-board">
             <div className="pc-board-stage">
-                <BoardStage design={d} mobile />
+                <BoardStage design={d} mobile phone={pl ?? undefined} />
             </div>
 
             {/* 竖屏提示：手机端建议横屏。不替用户转屏（全屏会弹出系统提示条，碍事），
