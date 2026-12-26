@@ -144,8 +144,8 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
 
   /** 纸页可用空间的量尺 + 当前该乘多宽（铺开的本子里整页放在框内）。 */
   const bookFrameRef = useRef<HTMLDivElement | null>(null);
-  /** 书壳内边距（左右 20+18）+ 露前页向右下伸出的余量（约 10），量纸宽时先扣掉，纸页不撑破书壳。 */
-  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened, insetX: 56, insetY: 44 });
+  /** 书壳内边距（左书脊 32 + 右 18）+ 露前页向右下伸出的余量（12），量纸宽时先扣掉，纸页不撑破书壳。 */
+  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened, insetX: 62, insetY: 42 });
   /**
    * 纸页后面叠着「前页」：优先前两页，没有就往后找，都没有就用当前页的纸（只露纸边）。
    */
@@ -237,7 +237,7 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
               {currentPage ? (
                 <div
                   className="journal-book-shell"
-                  style={sheetWidth > 0 ? { width: `${sheetWidth + 34}px` } : undefined}
+                  style={sheetWidth > 0 ? { width: `${sheetWidth + 50}px` } : undefined}
                 >
                   <span className="journal-book-binding" aria-hidden="true" />
                   <span className="journal-book-ribbon" aria-hidden="true" />
