@@ -15,6 +15,7 @@ import { boardColor, boardInk, lineColor, paperColor, pinColor, SCENE_SRC, type 
 import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
 import { applyPaperEdits, markUnsealed, overrideKey, readBoardState, readOverrides, readPaperEdits, readUnsealed, withSeedEdits, withSeedOverrides, writeBoardState, writeHandoff, writePaperEdits, type BoardStickyState, type PaperDocEdit, type PaperEdits, type PaperOverrides } from "@/lib/board-studio/paper-edit";
+import type { PhoneLayout } from "@/lib/board-studio/phone-layout";
 import { loadCharacters } from "@/lib/character-storage";
 import { draftNoteWithAi, hasNoteAi } from "@/lib/board-studio/note-ai";
 
@@ -327,8 +328,16 @@ function mergeBlockEdit(
     return out;
 }
 
-export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
-    const { design, mobile } = props;
+export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone?: PhoneLayout }) {
+    const { design, mobile, phone } = props;
+    /**
+     * 手机端尺寸（只在 mobile 且传了 phone 时生效）：板宽占屏比 / 纸宽 / 纸高 / 字放大。
+     * 没传就是老样子（整板缩进一屏、纸和电脑端一样大）——电脑端、以及手机端还没接这套时都不受影响。
+     */
+    const PL = mobile && phone ? phone : null;
+    const PW = PL ? PL.paperW : 1;
+    const PH = PL ? PL.paperH : 1;
+    const PF = PL ? PL.fontScale : 1;
     const [cards, setCards] = useState<StageCard[]>(buildCards);
     /** 挂载后恢复：先读整体板面（卡位置/槽位/线/便利贴/共识），无数据时再退回旧的拆封表 */
     const restoredRef = useRef(false);
@@ -627,19 +636,27 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
         const s = r.width / W || scale;
         return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
     };
+    /** 卡片（纸）在板上的尺寸：手机端接了 phone-layout 就乘上纸宽/纸高系数，电脑端原样 */
+    const sizeOf = (evidenceId: string, owner?: CaseIdentity) => {
+        const s = cardSize(evidenceId, owner, overrides);
+        return PL ? { w: s.w * PW, h: s.h * PH } : s;
+    };
 
     useEffect(() => {
         const measure = () => {
             const r = stageRef.current?.getBoundingClientRect();
             if (!r) return;
-            const s = Math.min(r.width / W, r.height / H);
+            // 手机端接了「手机端尺寸」就按「板子占屏宽多少」算缩放（超出高度的部分居中裁掉）；
+            // 没接（电脑端 / 老样子）仍是整板缩进一屏
+            const s = PL ? (r.width * PL.boardWidthRatio) / W : Math.min(r.width / W, r.height / H);
             setScale(s);
             setStageBox({ w: r.width, h: r.height });
         };
         measure();
         window.addEventListener("resize", measure);
         return () => window.removeEventListener("resize", measure);
-    }, [mobile]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [mobile, PL?.boardWidthRatio]);
 
     useEffect(() => {
         const move = (e: PointerEvent) => {
@@ -654,7 +671,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             setCards((prev) =>
                 prev.map((c) => {
                     if (c.key !== d.key) return c;
-                    const s = cardSize(c.evidenceId, c.owner, overrides);
+                    const s = sizeOf(c.evidenceId, c.owner);
                     return {
                         ...c,
                         x: clamp(d.ox + dx, -20, W - s.w + 20),
@@ -675,7 +692,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", up);
         };
-    }, [view.s, overrides]);
+    }, [view.s, overrides, PW, PH]);
 
     /** 手势要读最新的 scale/zoom/pan，但不想它们一变就重挂监听 */
     const liveView = useRef({ scale, zoom, pan, stageBox });
@@ -821,7 +838,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
         const m: Record<string, { key: string; pinX: number; pinY: number; x: number; y: number; w: number; h: number }> = {};
         for (const c of cards) {
             if (merged[c.evidenceId]) continue;
-            const s = cardSize(c.evidenceId, c.owner, overrides);
+            const s = sizeOf(c.evidenceId, c.owner);
             const p = pinPos(c, s);
             m[c.key] = { key: c.key, pinX: p.x, pinY: p.y, x: c.x, y: c.y, w: s.w, h: s.h };
         }
@@ -830,7 +847,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             m[`sticky:${n.id}`] = { key: `sticky:${n.id}`, pinX: n.x + 77, pinY: n.y + 2, x: n.x, y: n.y, w: 90, h: 64 };
         }
         return m;
-    }, [cards, stickies, merged, overrides]);
+    }, [cards, stickies, merged, overrides, PW, PH]);
 
     /**
      * 放大后在空白处单指拖动 = 平移板子。
@@ -1820,7 +1837,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                     </div>
 
                     {visible.map((c, ci) => {
-                        const s = cardSize(c.evidenceId, c.owner, overrides);
+                        const s = sizeOf(c.evidenceId, c.owner);
                         const rev = EV_BY_ID[c.evidenceId];
                         const cardPaper = paperFor(c.evidenceId, c.owner, overrides);
                         return (
@@ -1871,7 +1888,12 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                                     </>
                                 ) : cardPaper ? (
                                     <div className="bst-paper-wrap">
-                                        <div className="bst-paper-scale" style={{ width: 462, transform: `scale(${s.w / 462})`, transformOrigin: "top left" }}>
+                                        {/* 手机端要「纸变小、字变大」：纸按 462 / 字号系数 排版再缩到卡片宽 ——
+                                            同一个 462 宽的设计稿，排版宽度越窄、字相对卡片就越大（电脑端系数 1，照旧 462） */}
+                                        <div
+                                            className="bst-paper-scale"
+                                            style={{ width: 462 / PF, transform: `scale(${(s.w / (462 / PF))})`, transformOrigin: "top left" }}
+                                        >
                                             <PaperSheet doc={cardPaper} />
                                         </div>
                                         <span className="bst-paper-owner">{NAMES[c.owner]}</span>
@@ -1961,7 +1983,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
 
                     {/* 纸角的钉子：按住拖到另一张纸/便利贴上，松手成一条线 */}
                     {visible.map((c) => {
-                        const s = cardSize(c.evidenceId, c.owner, overrides);
+                        const s = sizeOf(c.evidenceId, c.owner);
                         const p = pinPos(c, s);
                         return (
                             <i
@@ -2015,7 +2037,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                     </svg>
 
                     {consensus.map((cs, ci) => {
-                        const s = cardSize(cs.ev);
+                        const s = sizeOf(cs.ev);
                         const srcs = cards.filter((c) => c.evidenceId === cs.ev);
                         const pos = consPos[cs.ev] ?? { x: SHARED_X, y: cs.y };
                         return (

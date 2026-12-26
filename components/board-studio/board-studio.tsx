@@ -13,6 +13,7 @@ import {
     type BoardPresetId,
 } from "@/lib/board-design";
 import { buildBoardSyncPack, importBoardSyncPack, parseBoardSyncPack } from "@/lib/board-studio/paper-edit";
+import { PHONE_LAYOUT_DEFAULT, loadPhoneLayout, savePhoneLayout, type PhoneLayout } from "@/lib/board-studio/phone-layout";
 import { BoardStage } from "./stage";
 import "./board-studio.css";
 
@@ -20,10 +21,29 @@ export function BoardStudio(props: { onClose?: () => void }) {
     const [d, setD] = useState<BoardDesign>(DEFAULT_DESIGN);
     const [dirty, setDirty] = useState(false);
     const [savedAt, setSavedAt] = useState("");
+    /** 右边看电脑端还是手机端（手机端只是预览，不改电脑端的任何东西） */
+    const [side, setSide] = useState<"pc" | "phone">("pc");
+    /** 手机端尺寸：手机端自己一版尺寸，文字内容跟电脑端同一份 */
+    const [pl, setPl] = useState<PhoneLayout>(PHONE_LAYOUT_DEFAULT);
+    const [plDirty, setPlDirty] = useState(false);
+    const [plSavedAt, setPlSavedAt] = useState("");
 
     useEffect(() => {
         setD({ ...loadDesign(), pin: "red", line: "crimson", light: "tl" });
+        setPl(loadPhoneLayout());
     }, []);
+
+    const patchPhone = (part: Partial<PhoneLayout>) => {
+        setPl((prev) => ({ ...prev, ...part }));
+        setPlDirty(true);
+    };
+
+    const doSavePhone = () => {
+        savePhoneLayout(pl);
+        setPlDirty(false);
+        const now = new Date();
+        setPlSavedAt(`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
+    };
 
     const patch = (part: Partial<BoardDesign>) => {
         setD((prev) => ({ ...prev, ...part }));
@@ -136,6 +156,50 @@ export function BoardStudio(props: { onClose?: () => void }) {
                     <span className={dirty ? "dirty" : ""}>{dirty ? "有改动未保存" : savedAt ? `已存本地 · ${savedAt}` : "已存本地"}</span>
                 </div>
 
+                <div className="bs-phone">
+                    <b>手机端尺寸</b>
+                    <p>手机端自己一版尺寸（板子占屏宽、纸的宽高、字放大）；纸里的文字、划线注释跟电脑端是同一份，只有尺寸各调各的。调完点右边的「手机端」看效果。</p>
+                    <Row label="板子占屏宽" value={`${Math.round(pl.boardWidthRatio * 100)}%`}>
+                        <input
+                            type="range"
+                            min={0.4}
+                            max={1.1}
+                            step={0.01}
+                            value={pl.boardWidthRatio}
+                            onChange={(e) => patchPhone({ boardWidthRatio: Number(e.target.value) })}
+                        />
+                    </Row>
+                    <Row label="纸宽" value={`${Math.round(pl.paperW * 100)}%`}>
+                        <input type="range" min={0.4} max={1.4} step={0.01} value={pl.paperW} onChange={(e) => patchPhone({ paperW: Number(e.target.value) })} />
+                    </Row>
+                    <Row label="纸高" value={`${Math.round(pl.paperH * 100)}%`}>
+                        <input type="range" min={0.4} max={1.4} step={0.01} value={pl.paperH} onChange={(e) => patchPhone({ paperH: Number(e.target.value) })} />
+                    </Row>
+                    <Row label="字大小" value={`${Math.round(pl.fontScale * 100)}%`}>
+                        <input type="range" min={1} max={3} step={0.05} value={pl.fontScale} onChange={(e) => patchPhone({ fontScale: Number(e.target.value) })} />
+                    </Row>
+                    <div className="bs-actions">
+                        <button type="button" className={`bs-save${plDirty ? " dirty" : ""}`} onClick={doSavePhone}>
+                            {plDirty ? "保存手机端" : "已保存"}
+                        </button>
+                        <button
+                            type="button"
+                            className="bs-reset"
+                            onClick={() => {
+                                setPl(PHONE_LAYOUT_DEFAULT);
+                                setPlDirty(true);
+                            }}
+                        >
+                            还原默认
+                        </button>
+                    </div>
+                    <div className="bs-foot">
+                        <span className={plDirty ? "dirty" : ""}>
+                            {plDirty ? "有改动未保存" : plSavedAt ? `已存本地 · ${plSavedAt}` : "已存本地"}
+                        </span>
+                    </div>
+                </div>
+
                 <div className="bs-sync">
                     <b>互通</b>
                     <p>把这台机器上「改过的纸 + 划线注释 + 板面布局」打成一个文件；另一台（手机 / 电脑）点导入就搬过去。导入的那份说了算。</p>
@@ -163,7 +227,30 @@ export function BoardStudio(props: { onClose?: () => void }) {
             </div>
 
             <div className="bs-right">
-                <BoardStage design={d} />
+                <div className="bs-tabs">
+                    <button type="button" className={side === "pc" ? "on" : ""} onClick={() => setSide("pc")}>
+                        电脑端
+                    </button>
+                    <button type="button" className={side === "phone" ? "on" : ""} onClick={() => setSide("phone")}>
+                        手机端
+                    </button>
+                </div>
+                {side === "pc" ? (
+                    <div className="bs-stage-pc">
+                        <BoardStage design={d} />
+                    </div>
+                ) : (
+                    <div className="bs-phone-view">
+                        {/* 手机横屏（960×432）按比例预览：板子 / 纸 / 字都按左边「手机端尺寸」当前的值画 */}
+                        <div className="bs-phone-screen">
+                            <BoardStage design={d} mobile phone={pl} />
+                        </div>
+                        <p className="bs-phone-hint">
+                            手机端预览 · 板子占屏宽 {Math.round(pl.boardWidthRatio * 100)}% · 纸 {Math.round(pl.paperW * 100)}%
+                            × {Math.round(pl.paperH * 100)}% · 字 {Math.round(pl.fontScale * 100)}%（手机端实际的阅读层尺寸不在这里，预览里点开纸看到的是电脑端的大小）
+                        </p>
+                    </div>
+                )}
             </div>
         </div>
     );

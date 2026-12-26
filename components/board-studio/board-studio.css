@@ -415,6 +415,88 @@
     color: rgba(232, 230, 225, 0.35);
 }
 
+/* ---------- 手机端尺寸（制版台里调，手机端自己一版尺寸） ---------- */
+.bs-phone {
+    margin-top: 18px;
+    padding: 10px 10px 9px;
+    border: 1px dashed rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
+}
+
+.bs-phone b {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+    color: rgba(232, 230, 225, 0.85);
+}
+
+.bs-phone p {
+    margin: 0 0 10px;
+    font-size: 10px;
+    line-height: 1.6;
+    color: rgba(232, 230, 225, 0.42);
+}
+
+/* 右边：电脑端 / 手机端 页签 */
+.bs-tabs {
+    display: flex;
+    flex: none;
+    gap: 6px;
+}
+
+.bs-tabs button {
+    padding: 4px 14px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: rgba(232, 230, 225, 0.6);
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.bs-tabs button.on {
+    color: #12140f;
+    background: #d9d4c4;
+    border-color: #d9d4c4;
+}
+
+.bs-stage-pc {
+    flex: 1;
+    min-height: 0;
+}
+
+/* 手机端预览：手机横屏 960×432 的框，板子按「板子占屏宽」画在里面 */
+.bs-phone-view {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 0;
+}
+
+.bs-phone-screen {
+    width: 100%;
+    max-width: 960px;
+    aspect-ratio: 960 / 432;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #000;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 16px 34px rgba(0, 0, 0, 0.55);
+}
+
+.bs-phone-hint {
+    margin: 0;
+    max-width: 960px;
+    font-size: 10px;
+    line-height: 1.6;
+    color: rgba(232, 230, 225, 0.35);
+    text-align: center;
+}
+
 /* ---------- 板本体（电脑端与手机端共用） ---------- */
 .bst-wrap {
     display: flex;
