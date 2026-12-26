@@ -505,6 +505,16 @@
     min-height: 0;
 }
 
+/* 手机端（接了手机端尺寸）：整个「顶栏 + 板子窗口」锁成 20:9 的框（= 制版台手机端预览 960×432），
+   宽度占满、高度按比例算；容器比它高时上下留黑（居中由 .pc-board-stage 的 flex 负责）。
+   2026-12-26 用户定：呈现窗口固定，不再双指放大 / 拖动板子。 */
+.bst-wrap.is-phone {
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    aspect-ratio: 20 / 9;
+}
+
 .bst-bar {
     display: flex;
     align-items: center;
@@ -570,6 +580,12 @@
     background-size: cover;
     background-position: center 42%;
     pointer-events: none;
+}
+
+/* 手机端那张 2.2:1 的房间：铺在「板子露出来的那一条」上（位置由 stage.tsx 按当前可见范围给），
+   上下居中裁边，不跟电脑端抢 background-position: center 42% */
+.bst-scene.is-phone {
+    background-position: center center;
 }
 
 /* 玻璃底色：压在照片上；不透明度越低，背后房间越清楚 */

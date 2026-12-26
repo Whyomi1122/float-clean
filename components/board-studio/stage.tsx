@@ -11,7 +11,7 @@ import "./board-studio.css";
 import { createPaperDoc } from "@/lib/paper-studio/presets";
 import type { PaperDoc, PaperNote } from "@/lib/paper-studio/types";
 import { CASES } from "@/lib/case-engine/cases";
-import { boardColor, boardInk, lineColor, paperColor, pinColor, SCENE_SRC, type BoardDesign } from "@/lib/board-design";
+import { boardColor, boardInk, lineColor, paperColor, PHONE_SCENE_SRC, pinColor, SCENE_SRC, type BoardDesign } from "@/lib/board-design";
 import { LABEL_BG, LABEL_COLOR_OF, LABEL_INK, clamp, type BoardLine } from "@/lib/case-engine/board-lines";
 import type { CaseIdentity } from "@/lib/case-engine/types";
 import { applyPaperEdits, markUnsealed, overrideKey, readBoardState, readOverrides, readPaperEdits, readUnsealed, withSeedEdits, withSeedOverrides, writeBoardState, writeHandoff, writePaperEdits, type BoardStickyState, type PaperDocEdit, type PaperEdits, type PaperOverrides } from "@/lib/board-studio/paper-edit";
@@ -45,25 +45,15 @@ const DEFAULT_SIZE = { w: 100, ratio: 1.414 };
 /**
  * 板子在舞台上实际的缩放与左上角位置（屏幕像素）。
  * 电脑端照旧：贴左上角（0,0）、只按 scale 缩。
- * 手机端：整块板先缩进一屏居中；用户双指放大后 zoom>1，内容比舞台大就按 pan 平移，
- * 并且钳住两边——不许把板子拖到露出空白。
+ * 手机端：整块板按「板子占屏宽」缩好后居中；比舞台高的部分上下居中裁掉。
+ * 2026-12-26 用户定：手机端不再接双指放大 / 拖动（呈现窗口固定），所以没有 zoom / pan 了。
  */
-function boardViewOf(
-    scale: number,
-    zoom: number,
-    pan: { x: number; y: number },
-    stage: { w: number; h: number },
-    mobile?: boolean,
-): { s: number; x: number; y: number } {
-    const s = scale * zoom;
+function boardViewOf(scale: number, stage: { w: number; h: number }, mobile?: boolean): { s: number; x: number; y: number } {
+    const s = scale;
     if (!mobile) return { s, x: 0, y: 0 };
     const cw = W * s;
     const ch = H * s;
-    const cx = (stage.w - cw) / 2;
-    const cy = (stage.h - ch) / 2;
-    const x = cw <= stage.w ? cx : Math.min(0, Math.max(stage.w - cw, cx + pan.x));
-    const y = ch <= stage.h ? cy : Math.min(0, Math.max(stage.h - ch, cy + pan.y));
-    return { s, x, y };
+    return { s, x: (stage.w - cw) / 2, y: (stage.h - ch) / 2 };
 }
 
 type Slot = "intake" | "reading" | "conclusion";
@@ -401,9 +391,6 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
     const [scale, setScale] = useState(0.8);
     /** 舞台实际大小：手机端菜单按屏幕 1:1 画，要拿它贴边钳一下 */
     const [stageBox, setStageBox] = useState({ w: 0, h: 0 });
-    /** 手机端手动放大：zoom 1 = 整板缩进一屏（全览），最大 3 倍；pan 是相对居中位置的位移（屏幕像素） */
-    const [zoom, setZoom] = useState(1);
-    const [pan, setPan] = useState({ x: 0, y: 0 });
     /** 手机端图片类的纸（现场照片 / 监控截图）要整张看得见：按纸栏可用高度反推出来的宽度（px） */
     const [imgFitW, setImgFitW] = useState(0);
     const [dragKey, setDragKey] = useState<string | null>(null);
@@ -625,15 +612,20 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
     const lastMoved = useRef(false);
     /** 合并件那张纸的容器：划选区时要在这个范围里量字位置 */
     const mergedPaperRef = useRef<HTMLDivElement | null>(null);
-    /** 板子在舞台上实际的缩放与位置：手机端居中（再叠手动放大/平移），电脑端照旧贴左上角 */
-    const view = useMemo(() => boardViewOf(scale, zoom, pan, stageBox, mobile), [scale, zoom, pan, stageBox, mobile]);
+    /** 板子在舞台上实际的缩放与位置：手机端居中，电脑端照旧贴左上角 */
+    const view = useMemo(() => boardViewOf(scale, stageBox, mobile), [scale, stageBox, mobile]);
     /**
-     * 板子有没有比舞台大（手机端板子按「占屏宽」放大后高度会超出屏幕）。
-     * 超出就得能上下拖——不然最下面那排纸永远看不到。
+     * 手机端专用背景（按可见比例 2.2:1 重裁的房间照片）该铺在哪：
+     * 就是板面被舞台露出来的那一条（板子比舞台高时，上下居中裁掉）。
+     * 2026-12-26 用户定：手机端不再双指放大/拖动，这条是固定的。
      */
-    const boardOverflow = mobile && (scale * zoom * W > stageBox.w + 1 || scale * zoom * H > stageBox.h + 1);
-    /** 手机端能拖板子：双指放大过，或者板子本来就比屏幕大 */
-    const canPanBoard = mobile && (zoom > 1.02 || boardOverflow);
+    const phoneScene = useMemo(() => {
+        if (!mobile || !PL) return null;
+        const s = view.s;
+        const stageH = stageBox.h;
+        if (!s || !stageH) return null;
+        return { top: Math.max(0, -view.y / s), height: Math.min(H, stageH / s) };
+    }, [mobile, PL, view, stageBox]);
     /** 屏幕坐标 → 板面坐标（板子被 scale 缩过、还可能被手动放大，得除回去） */
     const toBoard = (clientX: number, clientY: number) => {
         const r = canvasRef.current?.getBoundingClientRect();
@@ -701,109 +693,13 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
         };
     }, [view.s, overrides, PL]);
 
-    /** 手势要读最新的 scale/zoom/pan，但不想它们一变就重挂监听 */
-    const liveView = useRef({ scale, zoom, pan, stageBox });
-    liveView.current = { scale, zoom, pan, stageBox };
-
     /**
-     * 手机端双指捏合放大 / 缩小（1 倍＝整板全览，最大 3 倍）。
-     * 两指中点是锚点：起手时中点底下那块板一直留在中点底下；两指一起挪就等于平移。
-     * 用 touch 事件而不是 pointer：pointer 是每根手指各报各的，拿不到「两指之间」的距离。
+     * 2026-12-26 用户定（第十二批）：手机端「双指捏合放大 / 空白处单指拖板子」这一整套先摘掉。
+     * 板子的呈现窗口固定（板宽 = 舞台宽 × 板子占屏宽，水平居中、上下居中裁），先把比例定下来；
+     * 放大后再拖动的事等板子尺寸定死之后再接回来。
+     * 说明：手势那套用 touch 事件自己接管；摘掉后手机端恢复浏览器默认行为（整页不缩放由
+     * .pc-board .bst-canvas 的 touch-action: none 兜着）。
      */
-    useEffect(() => {
-        const el = stageRef.current;
-        if (!mobile || !el) return;
-        let g: {
-            zoom0: number;
-            dist0: number;
-            px: number;
-            py: number;
-            next: { zoom: number; pan: { x: number; y: number } } | null;
-        } | null = null;
-        /** 捏完 400ms 内的 click 一律吞掉：放大时顺手把手指抬起来，不能点开一张纸 */
-        let swallowUntil = 0;
-        const swallow = (ev: MouseEvent) => {
-            if (Date.now() < swallowUntil) {
-                ev.stopPropagation();
-                ev.preventDefault();
-            }
-        };
-        el.addEventListener("click", swallow, true);
-
-        const two = (t: TouchList) => ({
-            d: Math.max(1, Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)),
-            mx: (t[0].clientX + t[1].clientX) / 2,
-            my: (t[0].clientY + t[1].clientY) / 2,
-        });
-
-        /** 手势期间直接改画布的 transform：setState 会整块板重渲染，手机上捏起来一卡一卡的 */
-        const preview = (z: number, p: { x: number; y: number }) => {
-            const live = liveView.current;
-            const v = boardViewOf(live.scale, z, p, live.stageBox, true);
-            const node = canvasRef.current;
-            if (node) node.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
-        };
-
-        const onStart = (e: TouchEvent) => {
-            const t = e.target as HTMLElement | null;
-            // 阅读层 / 菜单里的双指手势不动板子（纸里面还要上下滑）
-            if (t?.closest?.(".bst-read, .bst-menu")) return;
-            if (e.touches.length !== 2) return;
-            e.preventDefault();
-            // 两指落下时第一根可能已经在拖纸了：把拖动掐掉
-            dragRef.current = null;
-            setDragKey(null);
-            const live = liveView.current;
-            const v = boardViewOf(live.scale, live.zoom, live.pan, live.stageBox, true);
-            const m = two(e.touches);
-            g = { zoom0: live.zoom, dist0: m.d, px: (m.mx - v.x) / v.s, py: (m.my - v.y) / v.s, next: null };
-        };
-
-        const onMove = (e: TouchEvent) => {
-            if (!g || e.touches.length < 2) return;
-            e.preventDefault();
-            const live = liveView.current;
-            const m = two(e.touches);
-            const z1 = clamp(g.zoom0 * (m.d / g.dist0), 1, 3);
-            const s1 = live.scale * z1;
-            // 起手时中点底下的那一点，放大后还要在中点底下
-            const wantX = m.mx - g.px * s1;
-            const wantY = m.my - g.py * s1;
-            const panNext = {
-                x: wantX - (live.stageBox.w - W * s1) / 2,
-                y: wantY - (live.stageBox.h - H * s1) / 2,
-            };
-            g.next = { zoom: z1, pan: panNext };
-            preview(z1, panNext);
-        };
-
-        const onEnd = (e: TouchEvent) => {
-            if (!g || e.touches.length >= 2) return;
-            const n = g.next;
-            g = null;
-            swallowUntil = Date.now() + 400;
-            if (n) {
-                setZoom(n.zoom);
-                setPan(n.pan);
-            } else {
-                // 只是两指轻点、没动过：把可能写过的 transform 照现在的 state 归位
-                const live = liveView.current;
-                preview(live.zoom, live.pan);
-            }
-        };
-
-        el.addEventListener("touchstart", onStart, { passive: false });
-        el.addEventListener("touchmove", onMove, { passive: false });
-        el.addEventListener("touchend", onEnd);
-        el.addEventListener("touchcancel", onEnd);
-        return () => {
-            el.removeEventListener("click", swallow, true);
-            el.removeEventListener("touchstart", onStart);
-            el.removeEventListener("touchmove", onMove);
-            el.removeEventListener("touchend", onEnd);
-            el.removeEventListener("touchcancel", onEnd);
-        };
-    }, [mobile]);
 
     /**
      * 手机端图片类的纸（现场照片 / 监控截图）：整张塞进纸栏、不许上下滑。
@@ -857,47 +753,9 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
     }, [cards, stickies, merged, overrides, PL]);
 
     /**
-     * 放大后在空白处单指拖动 = 平移板子。
-     * 拖动期间直接改画布 transform（不走 setState，整块板重渲染会卡）；松手才把 pan 提交进 state。
-     * 没拖（就是点一下空白）仍按原样：清掉选中/菜单。
+     * 2026-12-26 用户定（第十二批）：手机端「空白处单指拖板子」摘掉（连同上面的双指放大），
+     * 板子固定在 90% 宽的位置不动；点空白的处理回到下面的 onPointerDown 里。
      */
-    const startStagePan = (e: React.PointerEvent) => {
-        if (!e.isPrimary) return;
-        // 板子比屏幕大（手机端占屏宽调大了）或放大过，都可以在空白处拖；拖完松手记在 pan 里
-        const sx = e.clientX;
-        const sy = e.clientY;
-        const p0 = pan;
-        const z0 = zoom;
-        const sc = scale;
-        const box = stageBox;
-        let last: { x: number; y: number } | null = null;
-        const mv = (ev: PointerEvent) => {
-            if (ev.pointerId !== e.pointerId) return;
-            const dx = ev.clientX - sx;
-            const dy = ev.clientY - sy;
-            if (!last && Math.abs(dx) + Math.abs(dy) < 6) return;
-            last = { x: p0.x + dx, y: p0.y + dy };
-            const v = boardViewOf(sc, z0, last, box, true);
-            const node = canvasRef.current;
-            if (node) node.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
-        };
-        const up = (ev: PointerEvent) => {
-            if (ev.pointerId !== e.pointerId) return;
-            window.removeEventListener("pointermove", mv);
-            window.removeEventListener("pointerup", up);
-            window.removeEventListener("pointercancel", up);
-            if (last) {
-                setPan(last);
-            } else {
-                setSelCard(null);
-                setMenu(null);
-                setUnsealPrompt(null);
-            }
-        };
-        window.addEventListener("pointermove", mv);
-        window.addEventListener("pointerup", up);
-        window.addEventListener("pointercancel", up);
-    };
 
     /** 从钉子上拉出一根线；松手落在另一张纸/便利贴上成线 */
     const startLink = (fromKey: string, e: React.PointerEvent) => {
@@ -1776,23 +1634,12 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
     };
 
     return (
-        <div className="bst-wrap">
+        /* 手机端（接了手机端尺寸）：整个「顶栏 + 板子窗口」锁成 20:9 的框（跟制版台手机端预览一样），
+           板子在这个框里居中、上下居中裁 → 呈现窗口固定，不再跟着手势动 */
+        <div className={mobile && PL ? "bst-wrap is-phone" : "bst-wrap"}>
             <div className="bst-bar">
                 <b>九号出口 · 无效点头</b>
                 <span>2027고합0147</span>
-                {/* 手机端：双指放大之后多出来的一键回全览（电脑端不显示） */}
-                {mobile && (zoom > 1.02 || pan.x !== 0 || pan.y !== 0) ? (
-                    <button
-                        type="button"
-                        className="bst-zoom-reset"
-                        onClick={() => {
-                            setZoom(1);
-                            setPan({ x: 0, y: 0 });
-                        }}
-                    >
-                        {zoom > 1.02 ? "回全览" : "回中间"}
-                    </button>
-                ) : null}
             </div>
 
             <div className="bst-stage" ref={stageRef}>
@@ -1801,11 +1648,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
                     ref={canvasRef}
                     onPointerDown={(e) => {
                         if (e.target !== e.currentTarget) return;
-                        // 板子比屏幕大 / 放大过：空白处单指拖 = 上下（左右）看板子（没拖动就照旧当「点空白」）
-                        if (canPanBoard) {
-                            startStagePan(e);
-                            return;
-                        }
+                        // 手机端不再有「拖板子」：点空白就只是清掉选中/菜单
                         setSelCard(null);
                         setMenu(null);
                         setUnsealPrompt(null);
@@ -1826,8 +1669,16 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
                     {/* 透明款：背后透出房间照片。现场款不画，就是透黑一块 */}
                     {design.preset === 1 ? (
                         <div
-                            className="bst-scene"
-                            style={{ backgroundImage: `url(${SCENE_SRC})`, filter: `blur(${design.blur}px)` }}
+                            className={`bst-scene${phoneScene ? " is-phone" : ""}`}
+                            style={{
+                                backgroundImage: `url(${phoneScene ? PHONE_SCENE_SRC : SCENE_SRC})`,
+                                filter: `blur(${design.blur}px)`,
+                                /* 手机端：单独一张按可见比例 2.2:1 重裁的房间，只铺「板子露出来的那一条」；
+                                   上下各多给 8 个板面单位，免得模糊把边缘吃出来 */
+                                ...(phoneScene
+                                    ? { inset: "auto", left: 0, width: W, top: phoneScene.top - 8, height: phoneScene.height + 16 }
+                                    : null),
+                            }}
                         />
                     ) : null}
                     {/* 玻璃底色：压在照片上面，照片才是“透过玻璃看见”，不是“贴在照片上” */}

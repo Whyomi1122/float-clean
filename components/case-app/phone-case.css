@@ -62,6 +62,10 @@
 .pc-board-stage {
     position: absolute;
     inset: 0;
+    /* 手机端呈现窗口锁成 20:9（见 board-studio.css 的 .bst-wrap.is-phone）：屏幕比 20:9 高时上下留黑居中 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 /* 浮窗最顶上的一条窗口条（约 20px），只剩中间的「···」拖动把手。

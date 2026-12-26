@@ -9,6 +9,11 @@ export type LineId = "crimson" | "white" | "yellow";
 
 /** 透明款背后的房间照片（public 下：暗室 + 吊灯 + 桌面） */
 export const SCENE_SRC = "/board-scene.jpg";
+/**
+ * 手机端那张：按手机板子「可见那一条」的比例（约 2.2:1）从原图重裁 —— 完整吊灯 +
+ * 完整 DETECTIVE 字母 + 桌面打字机上半截（原图 y=80 起，1754×797）。电脑端继续用原图。
+ */
+export const PHONE_SCENE_SRC = "/board-scene-phone.jpg";
 /** 纸上的指印素材（public 下：整枚完整椭圆指纹，透明底、暗红墨；v2 换过文件，避开旧图缓存） */
 export const PAPER_FINGERPRINT_SRC = "/paper-fingerprint-v2.png";
 
