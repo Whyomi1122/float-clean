@@ -365,6 +365,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
     const [scale, setScale] = useState(0.8);
     /** 手机端整块板缩进一屏后左右/上下居中；电脑端保持贴左上角不变 */
     const [boardOffset, setBoardOffset] = useState({ x: 0, y: 0 });
+    /** 舞台实际大小：手机端菜单按屏幕 1:1 画，要拿它贴边钳一下 */
+    const [stageBox, setStageBox] = useState({ w: 0, h: 0 });
     const [dragKey, setDragKey] = useState<string | null>(null);
     /** 本机改过的纸：只存这台电脑的浏览器里，不进案件包 */
     const [overrides, setOverrides] = useState<PaperOverrides>({});
@@ -597,6 +599,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
             if (!r) return;
             const s = Math.min(r.width / W, r.height / H);
             setScale(s);
+            setStageBox({ w: r.width, h: r.height });
             // 手机端：整块板缩进一屏后居中（电脑端不动，保持原来的贴左上角）
             if (mobile) {
                 setBoardOffset({
@@ -1445,6 +1448,100 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
         );
     };
 
+    /**
+     * 就地菜单的内容（板面 / 线 / 便利贴）。位置由外面那层给：
+     * 电脑端画在板子里（跟着板子缩放），手机端画在 .bst-stage 屏幕层（不跟着缩）。
+     */
+    const renderMenuBody = () => {
+        if (!menu) return null;
+        return (
+            <>
+                {menu.kind === "board" && (
+                    <>
+                        <b>板面</b>
+                        <span className="bst-menu-board-sub">空白处右键 · 整理会全部归位</span>
+                        <div className="bst-menu-row">
+                            <button type="button" onClick={addSticky}>
+                                贴便利贴
+                            </button>
+                            <button
+                                type="button"
+                                className="ghost"
+                                onClick={() => {
+                                    setCards((prev) => organizeCards(prev));
+                                    setMenu(null);
+                                }}
+                            >
+                                整理
+                            </button>
+                        </div>
+                    </>
+                )}
+
+                {menu.kind === "line" && (
+                    <>
+                        <b>{lines.find((l) => l.id === menu.id)?.members.length} 份材料</b>
+                        <div className="bst-menu-row">
+                            <button type="button" className="ghost" onClick={cutLine}>
+                                断开
+                            </button>
+                        </div>
+                    </>
+                )}
+
+                {menu.kind === "sticky" && (() => {
+                    const st = stickies.find((s) => s.id === menu.id);
+                    if (!st) return null;
+                    return st.author === "you" ? (
+                        <>
+                            <b>便利贴 · 我</b>
+                            <textarea
+                                className="bst-input"
+                                autoFocus
+                                rows={3}
+                                value={draft}
+                                maxLength={60}
+                                onChange={(e) => setDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !e.shiftKey) {
+                                        e.preventDefault();
+                                        saveSticky();
+                                    }
+                                }}
+                            />
+                            <label className="bst-star-row">
+                                <input
+                                    type="checkbox"
+                                    checked={starMark}
+                                    onChange={(e) => setStarMark(e.target.checked)}
+                                />
+                                标为重点
+                            </label>
+                            <div className="bst-menu-row">
+                                <button type="button" onClick={saveSticky}>
+                                    写好
+                                </button>
+                                <button type="button" className="ghost" onClick={tearSticky}>
+                                    撕掉
+                                </button>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <b>便利贴 · {NAMES[st.author]}</b>
+                            <p className="bst-menu-note">{st.text}</p>
+                            <div className="bst-menu-row">
+                                <button type="button" className="ghost" onClick={() => setMenu(null)}>
+                                    合上
+                                </button>
+                            </div>
+                        </>
+                    );
+                })()}
+            </>
+        );
+    };
+
     return (
         <div className="bst-wrap">
             <div className="bst-bar">
@@ -1760,93 +1857,30 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean }) {
                         );
                     })}
 
-                    {menu && (
+                    {/* 电脑端：菜单照旧画在板子里（跟着板子缩放）；
+                        手机端板子缩到一半，菜单跟缩后字只剩 5~6px → 改画在下面 .bst-stage 屏幕层 */}
+                    {menu && !mobile && (
                         <div className={`bst-menu${menu.kind === "board" ? " bst-menu-board" : ""}`} style={{ left: menu.x, top: menu.y }}>
-                            {menu.kind === "board" && (
-                                <>
-                                    <b>板面</b>
-                                    <span className="bst-menu-board-sub">空白处右键 · 整理会全部归位</span>
-                                    <div className="bst-menu-row">
-                                        <button type="button" onClick={addSticky}>
-                                            贴便利贴
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="ghost"
-                                            onClick={() => {
-                                                setCards((prev) => organizeCards(prev));
-                                                setMenu(null);
-                                            }}
-                                        >
-                                            整理
-                                        </button>
-                                    </div>
-                                </>
-                            )}
-
-                            {menu.kind === "line" && (
-                                <>
-                                    <b>{lines.find((l) => l.id === menu.id)?.members.length} 份材料</b>
-                                    <div className="bst-menu-row">
-                                        <button type="button" className="ghost" onClick={cutLine}>
-                                            断开
-                                        </button>
-                                    </div>
-                                </>
-                            )}
-
-                            {menu.kind === "sticky" && (() => {
-                                const st = stickies.find((s) => s.id === menu.id);
-                                if (!st) return null;
-                                return st.author === "you" ? (
-                                    <>
-                                        <b>便利贴 · 我</b>
-                                        <textarea
-                                            className="bst-input"
-                                            autoFocus
-                                            rows={3}
-                                            value={draft}
-                                            maxLength={60}
-                                            onChange={(e) => setDraft(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === "Enter" && !e.shiftKey) {
-                                                    e.preventDefault();
-                                                    saveSticky();
-                                                }
-                                            }}
-                                        />
-                                        <label className="bst-star-row">
-                                            <input
-                                                type="checkbox"
-                                                checked={starMark}
-                                                onChange={(e) => setStarMark(e.target.checked)}
-                                            />
-                                            标为重点
-                                        </label>
-                                        <div className="bst-menu-row">
-                                            <button type="button" onClick={saveSticky}>
-                                                写好
-                                            </button>
-                                            <button type="button" className="ghost" onClick={tearSticky}>
-                                                撕掉
-                                            </button>
-                                        </div>
-                                    </>
-                                ) : (
-                                    <>
-                                        <b>便利贴 · {NAMES[st.author]}</b>
-                                        <p className="bst-menu-note">{st.text}</p>
-                                        <div className="bst-menu-row">
-                                            <button type="button" className="ghost" onClick={() => setMenu(null)}>
-                                                合上
-                                            </button>
-                                        </div>
-                                    </>
-                                );
-                            })()}
+                            {renderMenuBody()}
                         </div>
                     )}
                 </div>
+
+                {/* 手机端菜单：按屏幕 1:1 画（不跟板子缩），位置 = 板面坐标换屏幕坐标，再钳在舞台里 */}
+                {menu && mobile && (() => {
+                    const mw = 290;
+                    const mh = 250;
+                    const x = Math.max(4, Math.min(boardOffset.x + menu.x * scale, Math.max(4, stageBox.w - mw - 4)));
+                    const y = Math.max(4, Math.min(boardOffset.y + menu.y * scale, Math.max(4, stageBox.h - mh - 4)));
+                    return (
+                        <div
+                            className={`bst-menu bst-menu-raised${menu.kind === "board" ? " bst-menu-board" : ""}`}
+                            style={{ left: x, top: y }}
+                        >
+                            {renderMenuBody()}
+                        </div>
+                    );
+                })()}
 
                 {reader && (() => {
                     const rc = cardByKey[reader];

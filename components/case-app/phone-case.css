@@ -107,7 +107,11 @@
 /* 2026-12-24：收起后那个「打开剧情室」悬浮胶囊已撤掉，改成点悬浮球弹回剧情室
    （见 components/multi-float-ball.tsx 的 case-app:open-panel）。 */
 
-/* 手机端阅读层：纸不再按 480 死宽铺满，按屏幕高度缩到能完整放下；
+/* 手机端阅读层（2026-12-26 整改）：
+   - 纸按 480 设计宽度放大 1.15 倍显示（字约 14px；上一版是 0.62 倍，字只有 7.8px）
+   - 纸栏给明确宽度：以前 width:auto 让整块弹层按内容收缩，写字板照片（宽高全是百分比、
+     没有内在宽度的纸）被挤成一个小方块
+   - 图片类（现场照片 / 监控截图 / 共识里的图片）统一按 480 设计宽度显示，不再一个 360 一个 480
    纸本身可上下滑，右上角有「合上」键，点空白也能关 */
 .pc-board .bst-read {
     position: fixed;
@@ -123,22 +127,97 @@
 }
 
 .pc-board .bst-read-paper {
-    width: auto;
+    width: 552px;
     max-width: 100%;
     overflow: auto;
 }
 
 .pc-board .bst-read-paper .ps-sheet,
-.pc-board .bst-merge-view .ps-sheet {
-    zoom: 0.62;
+.pc-board .bst-merge-view .ps-sheet,
+.pc-board .bst-merge-stack .ps-sheet {
+    zoom: 1.15;
+}
+
+.pc-board .bst-read-paper .ps-sheet.ps-kind-cctv_frame,
+.pc-board .bst-merge-stack .ps-sheet {
+    width: 100%;
+    max-width: 480px;
+}
+
+.pc-board .bst-merge-stack {
+    width: 552px;
+    max-width: 100%;
 }
 
 .pc-board .bst-merge-view.is-mobile {
     gap: 16px;
 }
 
-.pc-board .bst-merge-view.is-mobile .bst-note-side {
-    width: 120px;
+/* 注释栏（原来写成 .bst-note-side，那条规则没生效过；真正的类名是 .bst-note-rail）。
+   纸放大后注释栏的字也跟上，否则一边 14px 一边 10px 看着像两张纸叠在一起 */
+.pc-board .bst-merge-view.is-mobile .bst-note-rail {
+    flex: 0 0 152px;
+    width: 152px;
+    min-width: 0;
+    max-width: 152px;
+}
+
+.pc-board .bst-note-rail-head {
+    font-size: 12px;
+}
+
+.pc-board .bst-note-rail-empty {
+    font-size: 12.5px;
+}
+
+.pc-board .bst-note-card-no,
+.pc-board .bst-note-card-name {
+    font-size: 11.5px;
+}
+
+.pc-board .bst-note-card-quote {
+    font-size: 12px;
+}
+
+.pc-board .bst-note-card-text,
+.pc-board .bst-note-edit-input {
+    font-size: 13.5px;
+}
+
+/* 手机端就地菜单（便利贴 / 线 / 板面）：板面缩到 0.5 倍时菜单跟着缩，字只剩 5~6px。
+   现在菜单画在 .bst-stage 的屏幕层（见 stage.tsx），这里把字号/按钮按手指尺寸放大 */
+.pc-board .bst-menu {
+    min-width: 250px;
+    max-width: calc(100% - 16px);
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 13px 14px;
+    gap: 9px;
+    border-radius: 10px;
+}
+
+.pc-board .bst-menu b {
+    font-size: 15px;
+}
+
+.pc-board .bst-menu-note {
+    font-size: 13.5px;
+    line-height: 1.6;
+}
+
+.pc-board .bst-menu-board-sub {
+    font-size: 12.5px;
+}
+
+.pc-board .bst-menu button {
+    padding: 9px 14px;
+    font-size: 14px;
+    border-radius: 7px;
+}
+
+.pc-board .bst-input {
+    padding: 8px 10px;
+    font-size: 14px;
 }
 
 /* 竖屏提示：手机端强制横屏 */
