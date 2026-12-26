@@ -1855,6 +1855,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
                                 key={c.key}
                                 className={[
                                     "bst-card",
+                                    /* 没有版面的卡（CCTV 节选帧这类）：手机端专用紧凑排版，标题两行要看得全 */
+                                    c.slot !== "intake" && !cardPaper ? "bst-card-plain" : "",
                                     c.slot === "intake" ? "sealed" : "",
                                     unsealPrompt === c.key ? "unseal-armed" : "",
                                     selCard ? (groupKeys.has(c.key) ? "sib" : "dim") : "",
@@ -2168,20 +2170,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
                                         {rc.evidenceId} · {NAMES[rc.owner]}
                                         {group.length > 1 ? ` · 同源 ${group.length} 份` : ""}
                                     </span>
-                                    {/* 手机端纸是缩着放的，空白处不一定点得到：给一个明确的合上键 */}
-                                    {mobile && (
-                                        <button
-                                            type="button"
-                                            className="bst-read-close"
-                                            onClick={() => {
-                                                setReader(null);
-                                                setSelCard(null);
-                                                setBlockPick(null);
-                                            }}
-                                        >
-                                            合上
-                                        </button>
-                                    )}
+                                    {/* 2026-12-26 用户：手机端阅读层不要「合上」键了 —— 点空白就收（省一行给纸） */}
                                 </div>
                                 {editable && editDoc ? renderPaperEditor(editDoc) : (
                                     <div
@@ -2248,18 +2237,6 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
                                     <span>
                                         {consReader} · 来源 {srcs.length} 份
                                     </span>
-                                    {mobile && (
-                                        <button
-                                            type="button"
-                                            className="bst-read-close"
-                                            onClick={() => {
-                                                setConsReader(null);
-                                                setBlockPick(null);
-                                            }}
-                                        >
-                                            合上
-                                        </button>
-                                    )}
                                 </div>
 
                                 {mergePhase === "processing" ? (
