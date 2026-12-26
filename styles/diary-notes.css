@@ -994,7 +994,7 @@
   transform: scale(0.97);
 }
 
-/* 翻开的本子 · 单页纸（固定 A5 比例 148:210，按可用空间等比缩放） */
+/* 翻开的本子 · 单页纸（固定 21:40，按可用空间等比缩放） */
 .journal-book-view {
   display: flex;
   flex-direction: column;
@@ -1021,10 +1021,10 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  aspect-ratio: 148 / 210;
+  aspect-ratio: 21 / 40;
 }
 
-/* 纸页后面露一截的前页（层叠纸页的摆放感） */
+/* 纸页后面叠着的前页：往右下错开一点 + 微微转开，露出纸边（照 tinytype 特刊的层叠摆放） */
 .journal-paper-peek {
   position: absolute;
   inset: 0;
@@ -1032,9 +1032,16 @@
   border-radius: 4px 10px 10px 4px;
   background-size: cover;
   background-position: center;
-  transform: translate(-6px, -6px) rotate(-0.7deg);
-  box-shadow: 0 8px 18px rgba(23, 36, 58, 0.16);
+  box-shadow: 0 4px 10px rgba(23, 36, 58, 0.14);
   pointer-events: none;
+}
+
+.journal-paper-peek-1 {
+  transform: translate(6px, 4px) rotate(1deg);
+}
+
+.journal-paper-peek-2 {
+  transform: translate(12px, 8px) rotate(2deg);
 }
 
 .journal-paper {
@@ -1363,7 +1370,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  padding: 14px 14px 14px 20px;
+  padding: 14px 18px 16px 20px;
   border-radius: 10px 16px 16px 10px;
   background:
     repeating-linear-gradient(
@@ -1481,7 +1488,7 @@
   position: relative;
 }
 
-/* 编辑页纸页：外面一层能滚动的框子，里面纸页按 A5 比例取最大宽 */
+/* 编辑页纸页：外面一层能滚动的框子，里面纸页按 21:40 比例取最大宽 */
 .journal-editor-frame {
   position: relative;
   flex: 1 1 auto;
@@ -1497,7 +1504,7 @@
   position: relative;
   flex: 0 0 auto;
   width: 100%;
-  aspect-ratio: 148 / 210;
+  aspect-ratio: 21 / 40;
   border-radius: 4px 10px 10px 4px;
   background-color: #f3f1ec;
   background-size: cover;
@@ -1770,7 +1777,7 @@
 .journal-paper-item img {
   display: block;
   width: 100%;
-  aspect-ratio: 148 / 210;
+  aspect-ratio: 21 / 40;
   object-fit: cover;
   border-radius: 6px;
   box-shadow: 0 1px 4px rgba(23, 36, 58, 0.18);
@@ -1786,7 +1793,7 @@
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 148 / 210;
+  aspect-ratio: 21 / 40;
   border-radius: 6px;
   overflow: hidden;
   background-size: cover;

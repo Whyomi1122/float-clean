@@ -54,19 +54,22 @@ type JournalDraftImage = {
   url: string | null;
 };
 
-/** 纸页 A5 宽高比（148:210）。展示态和编辑态都按这个比例。 */
-const PAPER_ASPECT = 148 / 210;
+/** 纸页宽高比 21:40 —— 以「内页」为准（妹妹手机上图2那张编辑页纸页量出来 995×1895）。展示态和编辑态都按这个比例。 */
+const PAPER_ASPECT = 21 / 40;
 
 /**
- * 量出纸页在给定框子里按 A5 比例放得下的最大宽度（像素）。
+ * 量出纸页在给定框子里按 21:40 放得下的最大宽度（像素）。
  * keepHeight：取历史最大高度（编辑页键盘弹出时框子变矮，纸页不跟着缩，靠滚动看下半页）。
+ * insetX / insetY：框子里要给书壳内边距、露前页等留出来的余量。
  */
 function usePaperWidth(
   frameRef: React.RefObject<HTMLDivElement | null>,
-  options?: { keepHeight?: boolean; active?: boolean },
+  options?: { keepHeight?: boolean; active?: boolean; insetX?: number; insetY?: number },
 ): number {
   const keepHeight = options?.keepHeight ?? false;
   const active = options?.active ?? true;
+  const insetX = options?.insetX ?? 0;
+  const insetY = options?.insetY ?? 0;
   const [width, setWidth] = useState(0);
   const maxHeightRef = useRef(0);
   useEffect(() => {
@@ -78,7 +81,10 @@ function usePaperWidth(
       if (rect.width < 1 || rect.height < 1) return;
       if (keepHeight) maxHeightRef.current = Math.max(maxHeightRef.current, rect.height);
       const available = keepHeight ? maxHeightRef.current : rect.height;
-      const fit = Math.floor(Math.min(rect.width, available * PAPER_ASPECT));
+      const fit = Math.floor(Math.min(
+        Math.max(120, rect.width - insetX),
+        Math.max(120, available - insetY) * PAPER_ASPECT,
+      ));
       setWidth(current => (current === fit ? current : fit));
     };
     measure();
@@ -89,7 +95,7 @@ function usePaperWidth(
       observer?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [active, frameRef, keepHeight]);
+  }, [active, frameRef, keepHeight, insetX, insetY]);
   return width;
 }
 
@@ -138,11 +144,20 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
 
   /** 纸页可用空间的量尺 + 当前该乘多宽（铺开的本子里整页放在框内）。 */
   const bookFrameRef = useRef<HTMLDivElement | null>(null);
-  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened });
-  /** 别在下面露一截的「前页」用哪张纸：优先前一页，其次后一页，都没有就用当前页的纸。 */
-  const peekPaperId = (
-    book.pages[pageIndex - 1] ?? book.pages[pageIndex + 1] ?? currentPage
-  )?.paper ?? DEFAULT_JOURNAL_PAPER_ID;
+  /** 书壳内边距（左右 20+18）+ 露前页向右下伸出的余量（约 10），量纸宽时先扣掉，纸页不撑破书壳。 */
+  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened, insetX: 56, insetY: 44 });
+  /**
+   * 纸页后面叠着「前页」：优先前两页，没有就往后找，都没有就用当前页的纸（只露纸边）。
+   */
+  const peekCandidates = [
+    book.pages[pageIndex - 1],
+    book.pages[pageIndex - 2],
+    book.pages[pageIndex + 1],
+    book.pages[pageIndex + 2],
+    currentPage,
+  ].filter((page): page is JournalPage => Boolean(page));
+  const peekPaper1 = peekCandidates[0]?.paper ?? DEFAULT_JOURNAL_PAPER_ID;
+  const peekPaper2 = peekCandidates[1]?.paper ?? peekPaper1;
 
   const openBook = useCallback(() => {
     setOpened(true);
@@ -231,9 +246,14 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                     style={sheetWidth > 0 ? { width: `${sheetWidth}px` } : undefined}
                   >
                     <span
-                      className="journal-paper-peek"
+                      className="journal-paper-peek journal-paper-peek-2"
                       aria-hidden="true"
-                      style={{ backgroundImage: `url(${journalPaperUrl(peekPaperId)})` }}
+                      style={{ backgroundImage: `url(${journalPaperUrl(peekPaper2)})` }}
+                    />
+                    <span
+                      className="journal-paper-peek journal-paper-peek-1"
+                      aria-hidden="true"
+                      style={{ backgroundImage: `url(${journalPaperUrl(peekPaper1)})` }}
                     />
                     <button
                       type="button"
@@ -368,7 +388,7 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
   const [template, setTemplate] = useState(page?.template || DEFAULT_JOURNAL_TEMPLATE_ID);
   const [paperPanelOpen, setPaperPanelOpen] = useState(false);
   const [paperTab, setPaperTab] = useState<"paper" | "layout">("paper");
-  /** 纸页外面那层「能有多大」的框子；纸页按 A5 比例在框内取最大宽，键盘弹出纸页不缩。 */
+  /** 纸页外面那层「能有多大」的框子；纸页按 21:40 比例在框内取最大宽，键盘弹出纸页不缩。 */
   const editorFrameRef = useRef<HTMLDivElement | null>(null);
   const sheetWidth = usePaperWidth(editorFrameRef, { keepHeight: true });
   /**
