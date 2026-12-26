@@ -1044,7 +1044,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, rgba(14, 22, 36, 0.1), rgba(14, 22, 36, 0.3));
+  background: linear-gradient(90deg, rgba(14, 22, 36, 0.05), rgba(14, 22, 36, 0.18));
 }
 
 /* 纸页底下垫的一层装饰纸边（底部露出 7px 做厚度感；不是真下一页，颜色故意和雪花纸错开） */
@@ -1058,24 +1058,6 @@
   border-radius: 3px 12px 12px 3px;
   background: linear-gradient(180deg, #e8dfcf, #ddd2be);
   box-shadow: 0 3px 8px rgba(23, 36, 58, 0.18);
-  pointer-events: none;
-}
-
-/* 装订线（纯 CSS）：贴纸页左缘一道细沟槽暗影，不画缝线点 */
-.journal-page-stack::before {
-  content: "";
-  position: absolute;
-  left: -3px;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  z-index: 2;
-  background: linear-gradient(
-    90deg,
-    rgba(6, 12, 24, 0) 0%,
-    rgba(6, 12, 24, 0.26) 50%,
-    rgba(6, 12, 24, 0.62) 100%
-  );
   pointer-events: none;
 }
 
@@ -1096,10 +1078,9 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  /* 左缘压一道从暗到亮的柔和阴影 + 贴装订线那道 1px 暗线：纸是从左边装订处长出来的 */
+  /* 左缘只留一丝很淡的窄边影（照参考图：纸边直接接书脊，不画深沟/硬线） */
   box-shadow:
-    inset 20px 0 22px -15px rgba(14, 22, 36, 0.5),
-    inset 1px 0 0 rgba(6, 12, 24, 0.5),
+    inset 4px 0 5px -3px rgba(14, 22, 36, 0.3),
     0 10px 24px rgba(23, 36, 58, 0.18),
     0 1px 4px rgba(23, 36, 58, 0.1);
   overflow: hidden;
