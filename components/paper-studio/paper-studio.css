@@ -1289,6 +1289,30 @@
     margin: 4px 0 0;
 }
 
+/* 手机端纸尺寸（制版台右列）：三根滑杆，拖完立刻存 */
+.studio-phone-row {
+    display: block;
+    margin-bottom: 10px;
+}
+
+.studio-phone-row > span {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #66707a;
+    margin-bottom: 3px;
+}
+
+.studio-phone-row > span b {
+    color: #3f6a92;
+    font-weight: 600;
+}
+
+.studio-phone-row input[type="range"] {
+    width: 100%;
+    accent-color: #5b8fb9;
+}
+
 .studio-toast {
     position: fixed;
     left: 50%;

@@ -8,6 +8,7 @@ import { HAND_FONTS, type HandFontId } from "@/lib/paper-studio/hand-fonts";
 import { PAPER_ORGS, createPaperDoc, resolvePaperSeal } from "@/lib/paper-studio/presets";
 import { formatDate, formatTitle } from "@/lib/paper-studio/format";
 import { readHandoff, saveOverride, type PaperHandoff } from "@/lib/board-studio/paper-edit";
+import { PHONE_LAYOUT_DEFAULT, loadPhoneLayout, savePhoneLayout, type PhoneLayout } from "@/lib/board-studio/phone-layout";
 import {
     MAX_EXTRA_LINES,
     MAX_EXTRA_LINE_LEN,
@@ -52,6 +53,21 @@ export function PaperStudio() {
     const [toast, setToast] = useState("");
     /** 从板面点「改这张纸」进来的：知道在改哪张纸、谁的份 */
     const [handoff, setHandoff] = useState<PaperHandoff | null>(null);
+    /** 手机端的纸尺寸（所有纸共用一套）：做纸这边调，板面那边只管板子占屏宽 */
+    const [pl, setPl] = useState<PhoneLayout>(PHONE_LAYOUT_DEFAULT);
+
+    useEffect(() => {
+        setPl(loadPhoneLayout());
+    }, []);
+
+    /** 拖一下就存（不另设保存键，跟「存回板面」互不干扰） */
+    const patchPl = (part: Partial<PhoneLayout>) => {
+        setPl((prev) => {
+            const next = { ...prev, ...part };
+            savePhoneLayout(next);
+            return next;
+        });
+    };
 
     useEffect(() => {
         // 从板面进来的优先：直接载入那张纸，不吃昨天的草稿
@@ -725,6 +741,53 @@ export function PaperStudio() {
                         <p className="studio-hint">
                             公文居中＝正式文书；打字机＝笔录、供词；表格＝登记表、报告；
                             便笺＝手写便条、留言；传真＝发来的外部文件。
+                        </p>
+                    </div>
+                    <div className="studio-group">
+                        <h4>手机端尺寸（做纸用 · 所有纸共用）</h4>
+                        <label className="studio-phone-row">
+                            <span>
+                                纸宽<b>{Math.round(pl.paperW * 100)}%</b>
+                            </span>
+                            <input
+                                type="range"
+                                min={0.4}
+                                max={1.4}
+                                step={0.01}
+                                value={pl.paperW}
+                                onChange={(e) => patchPl({ paperW: Number(e.target.value) })}
+                            />
+                        </label>
+                        <label className="studio-phone-row">
+                            <span>
+                                纸高<b>{Math.round(pl.paperH * 100)}%</b>
+                            </span>
+                            <input
+                                type="range"
+                                min={0.4}
+                                max={1.4}
+                                step={0.01}
+                                value={pl.paperH}
+                                onChange={(e) => patchPl({ paperH: Number(e.target.value) })}
+                            />
+                        </label>
+                        <label className="studio-phone-row">
+                            <span>
+                                字大小<b>{Math.round(pl.fontScale * 100)}%</b>
+                            </span>
+                            <input
+                                type="range"
+                                min={1}
+                                max={3}
+                                step={0.05}
+                                value={pl.fontScale}
+                                onChange={(e) => patchPl({ fontScale: Number(e.target.value) })}
+                            />
+                        </label>
+                        <p className="studio-hint">
+                            只管手机端板面上纸的尺寸，电脑端的纸不变；拖完立刻存。板子占屏宽在「板面」那边调。
+                            <br />
+                            纸缩得越小、字放得越大，手机上那张缩略纸就越好认（文字内容两边同一份）。
                         </p>
                     </div>
                     <div className="studio-group">

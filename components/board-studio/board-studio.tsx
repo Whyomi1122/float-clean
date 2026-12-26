@@ -157,8 +157,10 @@ export function BoardStudio(props: { onClose?: () => void }) {
                 </div>
 
                 <div className="bs-phone">
-                    <b>手机端尺寸</b>
-                    <p>手机端自己一版尺寸（板子占屏宽、纸的宽高、字放大）；纸里的文字、划线注释跟电脑端是同一份，只有尺寸各调各的。调完点右边的「手机端」看效果。</p>
+                    <b>手机端 · 板子</b>
+                    <p>
+                        板面这边只管「板子占屏宽」这一件（手机端适配）。纸的宽高、字大小做在制版台做纸那边（制版台 → 右列「手机端尺寸」），两边的纸、文字、划线注释都是同一份。调完点右边的「手机端」看效果。
+                    </p>
                     <Row label="板子占屏宽" value={`${Math.round(pl.boardWidthRatio * 100)}%`}>
                         <input
                             type="range"
@@ -169,15 +171,6 @@ export function BoardStudio(props: { onClose?: () => void }) {
                             onChange={(e) => patchPhone({ boardWidthRatio: Number(e.target.value) })}
                         />
                     </Row>
-                    <Row label="纸宽" value={`${Math.round(pl.paperW * 100)}%`}>
-                        <input type="range" min={0.4} max={1.4} step={0.01} value={pl.paperW} onChange={(e) => patchPhone({ paperW: Number(e.target.value) })} />
-                    </Row>
-                    <Row label="纸高" value={`${Math.round(pl.paperH * 100)}%`}>
-                        <input type="range" min={0.4} max={1.4} step={0.01} value={pl.paperH} onChange={(e) => patchPhone({ paperH: Number(e.target.value) })} />
-                    </Row>
-                    <Row label="字大小" value={`${Math.round(pl.fontScale * 100)}%`}>
-                        <input type="range" min={1} max={3} step={0.05} value={pl.fontScale} onChange={(e) => patchPhone({ fontScale: Number(e.target.value) })} />
-                    </Row>
                     <div className="bs-actions">
                         <button type="button" className={`bs-save${plDirty ? " dirty" : ""}`} onClick={doSavePhone}>
                             {plDirty ? "保存手机端" : "已保存"}
@@ -186,7 +179,7 @@ export function BoardStudio(props: { onClose?: () => void }) {
                             type="button"
                             className="bs-reset"
                             onClick={() => {
-                                setPl(PHONE_LAYOUT_DEFAULT);
+                                setPl({ ...loadPhoneLayout(), boardWidthRatio: PHONE_LAYOUT_DEFAULT.boardWidthRatio });
                                 setPlDirty(true);
                             }}
                         >

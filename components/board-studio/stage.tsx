@@ -629,6 +629,13 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
     const mergedPaperRef = useRef<HTMLDivElement | null>(null);
     /** 板子在舞台上实际的缩放与位置：手机端居中（再叠手动放大/平移），电脑端照旧贴左上角 */
     const view = useMemo(() => boardViewOf(scale, zoom, pan, stageBox, mobile), [scale, zoom, pan, stageBox, mobile]);
+    /**
+     * 板子有没有比舞台大（手机端板子按「占屏宽」放大后高度会超出屏幕）。
+     * 超出就得能上下拖——不然最下面那排纸永远看不到。
+     */
+    const boardOverflow = mobile && (scale * zoom * W > stageBox.w + 1 || scale * zoom * H > stageBox.h + 1);
+    /** 手机端能拖板子：双指放大过，或者板子本来就比屏幕大 */
+    const canPanBoard = mobile && (zoom > 1.02 || boardOverflow);
     /** 屏幕坐标 → 板面坐标（板子被 scale 缩过、还可能被手动放大，得除回去） */
     const toBoard = (clientX: number, clientY: number) => {
         const r = canvasRef.current?.getBoundingClientRect();
@@ -856,6 +863,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
      */
     const startStagePan = (e: React.PointerEvent) => {
         if (!e.isPrimary) return;
+        // 板子比屏幕大（手机端占屏宽调大了）或放大过，都可以在空白处拖；拖完松手记在 pan 里
         const sx = e.clientX;
         const sy = e.clientY;
         const p0 = pan;
@@ -1773,7 +1781,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
                 <b>九号出口 · 无效点头</b>
                 <span>2027고합0147</span>
                 {/* 手机端：双指放大之后多出来的一键回全览（电脑端不显示） */}
-                {mobile && zoom > 1.02 ? (
+                {mobile && (zoom > 1.02 || pan.x !== 0 || pan.y !== 0) ? (
                     <button
                         type="button"
                         className="bst-zoom-reset"
@@ -1782,7 +1790,7 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
                             setPan({ x: 0, y: 0 });
                         }}
                     >
-                        回全览
+                        {zoom > 1.02 ? "回全览" : "回中间"}
                     </button>
                 ) : null}
             </div>
@@ -1793,8 +1801,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
                     ref={canvasRef}
                     onPointerDown={(e) => {
                         if (e.target !== e.currentTarget) return;
-                        // 放大后：空白处单指拖 = 平移板子（没拖动就照旧当「点空白」）
-                        if (mobile && zoom > 1.02) {
+                        // 板子比屏幕大 / 放大过：空白处单指拖 = 上下（左右）看板子（没拖动就照旧当「点空白」）
+                        if (canPanBoard) {
                             startStagePan(e);
                             return;
                         }
