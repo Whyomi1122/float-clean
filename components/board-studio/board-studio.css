@@ -743,6 +743,34 @@
     display: none;
 }
 
+/* 图片类的纸（现场照片 / 监控截图 / 共识里的图片）：手机端与制版台「手机端预览」共用的整张看全规则。
+   2026-12-27：从 phone-case.css 的 .pc-board 下挪来（预览没有那一层，导致预览里现场照片要滚才看得全）。
+   宽度由 stage.tsx 按「容器可用的高 × 这张纸的宽高比」算好写进 --rd-img-w；没量到退回 480 设计宽 */
+.bst-wrap.is-phone .bst-read-image .ps-sheet,
+.bst-wrap.is-phone .bst-merge-stack.bst-read-image .ps-sheet {
+    zoom: 1;
+    width: var(--rd-img-w, 480px);
+    max-width: 100%;
+}
+
+/* 图片类的纸容器宽度跟着图片走（和手机端 .pc-board .bst-read-paper 的 fit-content 对齐） */
+.bst-wrap.is-phone .bst-read-image {
+    width: fit-content;
+    max-width: 100%;
+}
+
+/* 共识图片：容器宽度跟着图片走，别留 552 的空条 */
+.bst-wrap.is-phone .bst-merge-stack.bst-read-image {
+    width: fit-content;
+    max-width: 100%;
+}
+
+/* 2026-12-27 用户 图2：手机端阅读层也一样，整块左右各缩 8px（纸不变） */
+.bst-wrap.is-phone .bst-read-sheet {
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
 /* 未拆封→拆封：点卡片后出现的确认按钮（不可反悔，防误触） */
 .bst-card.unseal-armed {
     outline: 2px solid rgba(158, 52, 44, 0.85);
@@ -1010,7 +1038,8 @@
     flex-direction: column;
     gap: 10px;
     max-height: 100%;
-    padding: 12px 14px 10px;
+    /* 2026-12-27 用户 图2：阅读层整块左右各缩 8px（14→6），纸的尺寸不动 */
+    padding: 12px 6px 10px;
     background: #14161a;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 4px;
@@ -1188,7 +1217,8 @@
 /* ---- 右侧注释栏：论文批注的做法，卡片挂在那句话旁边 ---- */
 .bst-note-rail {
     flex: none;
-    width: 152px;
+    /* 2026-12-27 用户 图2：注释栏同注释编辑框宽度向右缩 5px（152→147） */
+    width: 147px;
     display: flex;
     flex-direction: column;
     gap: 7px;

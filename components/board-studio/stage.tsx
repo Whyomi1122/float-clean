@@ -448,7 +448,13 @@ export function BoardStage(props: {
     const editBaseDoc: PaperDoc | undefined = (() => {
         if (consReader) {
             const ev = EV_BY_ID[consReader];
-            return ev?.mergedPaper;
+            if (ev?.mergedPaper) return ev.mergedPaper;
+            // 图片类共识（现场照片）：几份按内容对齐现算一份合并纸，和阅读层展示同一份（2026-12-27 起可划选/注释）
+            const picDocs = cards
+                .filter((c) => c.evidenceId === consReader)
+                .map((c) => ({ owner: c.owner, doc: paperFor(c.evidenceId, c.owner, overrides) }))
+                .filter((x): x is { owner: CaseIdentity; doc: PaperDoc } => !!x.doc);
+            return mergePictureDocs(picDocs) ?? undefined;
         }
         if (reader) {
             // 用 cards.find 而不是 cardByKey（后者声明在后面，这里不能提前引用）
@@ -1199,8 +1205,8 @@ export function BoardStage(props: {
         return { index: si, start, end: startBlock.text.length, toIndex: ei, toEnd, point };
     };
 
-    /** 划选编辑器：合并件与文字类原件共用（纸 + 右栏注释 + 虚线 + 三键工具条） */
-    const renderPaperEditor = (doc: PaperDoc) => {
+    /** 划选编辑器：合并件与文字类原件（含图片类共识）共用（纸 + 右栏注释 + 虚线 + 三键工具条） */
+    const renderPaperEditor = (doc: PaperDoc, head?: ReactNode) => {
         const onUp = (clientX: number, clientY: number) => {
             const box = mergeViewRef.current?.getBoundingClientRect();
             if (!box) return;
@@ -1232,6 +1238,8 @@ export function BoardStage(props: {
                         window.setTimeout(() => onUp(t.clientX, t.clientY), 30);
                     }}
                 >
+                    {/* 图片类共识那行「【…】持有」小标：跟单份一样挂在纸上面 */}
+                    {head}
                     <PaperSheet doc={doc} onNoteClick={(noteId) => setActiveNoteId(noteId)} />
                 </div>
                 {/* 工具条浮在整块上：不放进会滚动的纸里，否则靠纸顶时会被裁掉 */}
@@ -1259,7 +1267,7 @@ export function BoardStage(props: {
                                     window.getSelection()?.removeAllRanges();
                                 }}
                             >
-                                划线
+                                下划线
                             </button>
                             <button
                                 type="button"
@@ -2170,33 +2178,38 @@ export function BoardStage(props: {
                                     </div>
                                 ) : isPicture ? (
                                     // 图片类：相同内容合成一张；有出入的按来源标注，签名并排
-                                    // mobile：挂 .bst-read-image + --rd-img-w，尺寸和单份图片类拉齐（整张见、不滚动）
-                                    <div
-                                        className={`bst-merge-stack${mobile ? " bst-read-image" : ""}`}
-                                        style={mobile ? imgFitStyle : undefined}
-                                    >
-                                        {(() => {
-                                            const picDocs = srcs
-                                                .map((c) => ({ owner: c.owner, doc: paperFor(c.evidenceId, c.owner, overrides) }))
-                                                .filter((x): x is { owner: CaseIdentity; doc: PaperDoc } => !!x.doc);
-                                            const mergedPic = mergePictureDocs(picDocs);
-                                            if (!mergedPic) {
-                                                return srcs.map((c) => (
-                                                    <div key={`ms-${c.key}`} className="bst-merge-item">
-                                                        {/* 图片类不能合并，所以标的是「谁的那份」（持有人），不是内容来源 */}
-                                                        <span className="bst-merge-src">【{NAMES[c.owner]}】持有</span>
-                                                    </div>
-                                                ));
-                                            }
-                                            const holders = Array.from(new Set(srcs.map((c) => NAMES[c.owner])));
-                                            return (
+                                    // 2026-12-27 用户定：现场照片共识和各自来源一样可划选/注释（走 renderPaperEditor）；
+                                    // 监控截图不能划选（isTextKind=false）保持只读，手机端照样挂 .bst-read-image 整张看全
+                                    (() => {
+                                        const picDocs = srcs
+                                            .map((c) => ({ owner: c.owner, doc: paperFor(c.evidenceId, c.owner, overrides) }))
+                                            .filter((x): x is { owner: CaseIdentity; doc: PaperDoc } => !!x.doc);
+                                        const mergedPic = mergePictureDocs(picDocs);
+                                        if (!mergedPic) {
+                                            return srcs.map((c) => (
+                                                <div key={`ms-${c.key}`} className="bst-merge-item">
+                                                    {/* 图片类不能合并，所以标的是「谁的那份」（持有人），不是内容来源 */}
+                                                    <span className="bst-merge-src">【{NAMES[c.owner]}】持有</span>
+                                                </div>
+                                            ));
+                                        }
+                                        const holders = Array.from(new Set(srcs.map((c) => NAMES[c.owner])));
+                                        const srcTag = <span className="bst-merge-src">【{holders.join("、")}】持有</span>;
+                                        if (isTextKind(mergedPic.kind) && mergedPic.blocks.length > 0 && editDoc) {
+                                            return renderPaperEditor(editDoc, srcTag);
+                                        }
+                                        return (
+                                            <div
+                                                className={`bst-merge-stack${mobile ? " bst-read-image" : ""}`}
+                                                style={mobile ? imgFitStyle : undefined}
+                                            >
                                                 <div className="bst-merge-item">
-                                                    <span className="bst-merge-src">【{holders.join("、")}】持有</span>
+                                                    {srcTag}
                                                     <PaperSheet doc={mergedPic} />
                                                 </div>
-                                            );
-                                        })()}
-                                    </div>
+                                            </div>
+                                        );
+                                    })()
                                 ) : ev?.mergedPaper ? (
                                     renderPaperEditor(editDoc ?? ev.mergedPaper)
                                 ) : (

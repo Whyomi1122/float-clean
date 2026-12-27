@@ -429,12 +429,13 @@
     white-space: nowrap;
 }
 
-/* 荧光笔：正文直接用底色划出处，一人一色，不会像小签那样挂错位置。
-   取色沿用「轻盐系」：我=碧琉璃 / 皮韩宇=青云雨 / 金成帝=染桃 / 备用=浮烟 */
+/* 荧光笔（2026-12-27 用户定）：只用来高亮「写了注释的那几个字」，一人一色（按注释作者）。
+   底色从便条算出来，不单独存；取色沿用「轻盐系」：我=碧琉璃 / 皮韩宇=青云雨 / 金成帝=染桃 / 备用=浮烟。
+   上下留一点缝就够，左右不留：同一段底色被下划线切成几截时不会漏出缝 */
 .ps-mark {
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
-    padding: 0.08em 0.14em;
+    padding: 0.08em 0;
     border-radius: 1px;
 }
 
@@ -456,6 +457,33 @@
 /* 来源不明 / 其他人 · 浮烟 #b6b6b9 */
 .ps-mark-neutral {
     background: rgba(182, 182, 185, 0.3);
+}
+
+/* 下划线（2026-12-27 用户定）：自己标记（划线）/ 归属变更 只画一条线、不上底色，一人一色。
+   颜色跟上面的荧光笔同一套（只换成线色，不透明一点才看得清） */
+.ps-ul {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+
+.ps-ul-mine {
+    text-decoration-color: #5ba3a5;
+}
+
+.ps-ul-kim {
+    text-decoration-color: #d58898;
+}
+
+.ps-ul-pi {
+    text-decoration-color: #8da2cf;
+}
+
+.ps-ul-neutral {
+    text-decoration-color: #b6b6b9;
 }
 
 /* 合并件里可点段落（改来源）：鼠标变手型，悬停提一下 */

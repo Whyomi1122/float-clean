@@ -3,7 +3,7 @@ import { isFingerprintSign, PAPER_FINGERPRINT_SRC, PAPER_ORGS, resolvePaperSeal 
 import { handFontClass } from "@/lib/paper-studio/hand-fonts";
 import { formatCaseNo, formatDate, formatLabel, formatPage, formatSign, formatTitle } from "@/lib/paper-studio/format";
 import { formatHeading, NO_SEAL_KINDS } from "@/lib/paper-studio/types";
-import type { PaperBlock, PaperDoc, PaperLine, PaperSign, PaperSpan } from "@/lib/paper-studio/types";
+import type { PaperBlock, PaperDoc, PaperLine, PaperSign } from "@/lib/paper-studio/types";
 
 /**
  * 纸张渲染器 —— 唯一真源。
@@ -38,33 +38,48 @@ function MetaGrid(props: { lines: PaperLine[]; className?: string }) {
     );
 }
 
-/** 来源 → 荧光笔色（共识合并件用）：同一个人永远同一个颜色 */
-const MARK_CLASS: Record<string, string> = {
-    我: "ps-mark-mine",
-    岳霖玉: "ps-mark-mine",
-    金成帝: "ps-mark-kim",
-    皮韩宇: "ps-mark-pi",
+/**
+ * 人 → 颜色名：同一个人永远同一个颜色（沿用原来那套「轻盐系」取色）。
+ * 我（岳霖玉）= 碧琉璃 / 金成帝 = 染桃 / 皮韩宇 = 青云雨 / 其他人 = 浮烟
+ */
+const PERSON_OF: Record<string, "mine" | "kim" | "pi"> = {
+    我: "mine",
+    岳霖玉: "mine",
+    金成帝: "kim",
+    皮韩宇: "pi",
 };
 
+/** 来源 / 作者的名字 → 颜色名；空名 = 不上色，没见过的名字 = neutral */
+function personOf(name?: string): "mine" | "kim" | "pi" | "neutral" | "" {
+    if (!name) return "";
+    return PERSON_OF[name] ?? "neutral";
+}
+
+/** 一段荧光笔范围（写注释选中那几个字 → 底色高亮）：只对纸上这一段的字下标算 */
+type MarkRange = { start: number; end: number; cls: string };
+
 /**
- * 把一段字按字符级来源切片：重叠时后面的盖前面的，相邻同色合并。
- * 没有 spans 时整段就是 baseMark（保持原来整段一个色的行为）。
+ * 2026-12-27 用户定：注释和荧光笔绑定 —— 写了注释的那几个字就是荧光笔涂过的那几个字，
+ * 所以底色高亮不再单独存，直接从便条（notes）算出来；删了注释，高亮跟着消失。
+ * 跨段便条：起段从 start 到段尾、中间整段、末段从段头到 endOffset，逐段各算一段。
  */
-function sliceBySpans(text: string, baseMark: string, spans?: PaperSpan[]): Array<{ s: number; e: number; mark: string }> {
-    const per: string[] = new Array(text.length).fill(baseMark);
-    for (const sp of spans ?? []) {
-        const cls = sp.source ? MARK_CLASS[sp.source] ?? "ps-mark-neutral" : "";
-        for (let i = Math.max(0, sp.start); i < Math.min(text.length, sp.end); i += 1) per[i] = cls;
-    }
-    const out: Array<{ s: number; e: number; mark: string }> = [];
-    let i = 0;
-    while (i < text.length) {
-        const m = per[i];
-        let j = i + 1;
-        while (j < text.length && per[j] === m) j += 1;
-        out.push({ s: i, e: j, mark: m });
-        i = j;
-    }
+function noteHighlights(doc: PaperDoc): MarkRange[][] {
+    const out: MarkRange[][] = doc.blocks.map(() => []);
+    doc.blocks.forEach((b, bi) => {
+        for (const n of b.notes ?? []) {
+            const cls = `ps-mark-${personOf(n.author) || "mine"}`;
+            const spansBlocks = n.endBlock !== undefined && n.endBlock > bi && n.endBlock < doc.blocks.length;
+            if (spansBlocks) {
+                out[bi].push({ start: n.start, end: b.text.length, cls });
+                for (let i = bi + 1; i < (n.endBlock as number); i += 1) {
+                    out[i].push({ start: 0, end: doc.blocks[i].text.length, cls });
+                }
+                out[n.endBlock as number].push({ start: 0, end: n.endOffset ?? 0, cls });
+            } else {
+                out[bi].push({ start: n.start, end: n.end, cls });
+            }
+        }
+    });
     return out;
 }
 
@@ -77,47 +92,57 @@ function Block(props: {
     blockIndex?: number;
     /** 点了纸上便条的上标 */
     onNoteClick?: (noteId: string) => void;
+    /** 这一段上被注释涂到的字（荧光笔底色，由 PaperSheet 从便条算出来传进来） */
+    highlights?: MarkRange[];
 }) {
     const { type, text } = props.block;
     /**
-     * 合并件不自动铺荧光笔：初始正文不着色。按用户口径，角色涂荧光笔是剧情 AI 推送剧情时才有的事，
-     * 并在共识区那一刻不该系统自己把整段涂上颜色；这里只认字符级 spans（用户手动划的线）。
+     * 2026-12-27 用户定（两层标记）：
+     *  - 下划线（自己标记 / 归属变更）：字符级 spans，只画线、不上底色，一人一色；
+     *  - 荧光笔：只用来高亮「写了注释的那几个字」，从便条（notes）算，不单独存。
+     * 合并件仍旧不自动铺底色（初始正文无色），只有用户自己划的下划线和注释的荧光笔。
      */
-    const baseMark = "";
-    const hasSpans = !!(props.block.spans && props.block.spans.length);
     const notes = props.block.notes ?? [];
+    const spans = props.block.spans ?? [];
+    const ranges = props.highlights ?? [];
 
-    /** 正文用荧光笔划出处，不用小签——小签容易被挂错位置；有 spans 就按字符切 */
+    /** 正文按下划线层 ∪ 荧光笔层的边界切段，两层可以叠在同一截字上 */
     const body = (() => {
-        if (!hasSpans && !notes.length) {
-            return baseMark ? <span className={`ps-mark ${baseMark}`}>{text}</span> : <>{text}</>;
+        if (!spans.length && !ranges.length && !notes.length) return <>{text}</>;
+        const len = text.length;
+        /** 每个字上的下划线色（后划的盖前面的，和原来「后面的盖前面的」规则一致） */
+        const ul: string[] = new Array(len).fill("");
+        for (const sp of spans) {
+            const p = personOf(sp.source);
+            const cls = p ? `ps-ul ps-ul-${p}` : "";
+            for (let i = Math.max(0, sp.start); i < Math.min(len, sp.end); i += 1) ul[i] = cls;
         }
-        const runs = sliceBySpans(text, baseMark, props.block.spans);
+        /** 每个字上的荧光笔底色 */
+        const hl: string[] = new Array(len).fill("");
+        for (const r of ranges) {
+            for (let i = Math.max(0, r.start); i < Math.min(len, r.end); i += 1) hl[i] = r.cls;
+        }
         const nodes: React.ReactNode[] = [];
-        /** 便条锚点：零宽、不渲染任何字，只给右边注释栏量位置画虚线用（正文只留荧光笔） */
+        /** 便条锚点：零宽、不渲染任何字，只给右边注释栏量位置画虚线用 */
         const anchorsAt = (at: number) => {
             notes.forEach((n) => {
                 if (n.end !== at) return;
                 nodes.push(<span key={`a-${n.id}`} className="ps-note-anchor" data-note-anchor={n.id} />);
             });
         };
-        /**
-         * 切点＝荧光笔边界 ∪ 便条结尾。便条不一定落在高亮边界上（可能划在整句中间），
-         * 只在 runs 边界插锚点会漏掉这些便条，右边注释栏就找不到落点、虚线不画。
-         */
-        const cuts = new Set<number>([0, text.length]);
-        for (const r of runs) cuts.add(r.e);
-        for (const n of notes) if (n.end >= 0 && n.end <= text.length) cuts.add(n.end);
+        /** 切点＝下划线边界 ∪ 荧光笔边界 ∪ 便条结尾（便条不一定落在高亮边界上，锚点别漏） */
+        const cuts = new Set<number>([0, len]);
+        for (let i = 1; i < len; i += 1) if (ul[i] !== ul[i - 1] || hl[i] !== hl[i - 1]) cuts.add(i);
+        for (const n of notes) if (n.end >= 0 && n.end <= len) cuts.add(n.end);
         const points = [...cuts].sort((a, b) => a - b);
-        const markAt = (pos: number) => runs.find((r) => pos >= r.s && pos < r.e)?.mark ?? baseMark;
         anchorsAt(0);
         for (let k = 0; k < points.length - 1; k += 1) {
             const s = points[k];
             const e = points[k + 1];
             if (e > s) {
-                const mark = markAt(s);
+                const cn = [hl[s] ? `ps-mark ${hl[s]}` : "", ul[s]].filter(Boolean).join(" ");
                 nodes.push(
-                    <span key={`r-${s}`} className={mark ? `ps-mark ${mark}` : undefined}>
+                    <span key={`r-${s}`} className={cn || undefined}>
                         {text.slice(s, e)}
                     </span>,
                 );
@@ -210,6 +235,8 @@ export function PaperSheet(props: {
     onNoteClick?: (noteId: string) => void;
 }) {
     const doc = props.doc;
+    /** 每段上「注释选中的字」→ 荧光笔底色（从便条算，跨段也拆到各段） */
+    const hlByBlock = noteHighlights(doc);
     const org = PAPER_ORGS[doc.orgId];
     /** 抬头按纸覆盖：纸自己说属于哪个机关，不再一律照抄预设机构 */
     const orgName = doc.orgName ?? org.name;
@@ -254,6 +281,7 @@ export function PaperSheet(props: {
                         onClick={props.onBlockClick && block.type !== "gap" ? () => props.onBlockClick!(index) : undefined}
                         selected={props.selectedBlock === index}
                         onNoteClick={props.onNoteClick}
+                        highlights={hlByBlock[index]}
                     />
                 ))}
             </div>
@@ -325,6 +353,7 @@ export function PaperSheet(props: {
                             onClick={props.onBlockClick && block.type !== "gap" ? () => props.onBlockClick!(index) : undefined}
                             selected={props.selectedBlock === index}
                             onNoteClick={props.onNoteClick}
+                            highlights={hlByBlock[index]}
                         />
                     ))}
                 </div>

@@ -128,9 +128,10 @@
     max-height: 100%;
     max-width: 100%;
     overflow: auto;
-    /* 2026-12-26 用户：阅读层不要「合上」键（点空白就收），把省下来的那行还给纸 ——
-       标题 / 编号压成一行，上下内边距和间距收紧，纸的窗口整体往上提（底边不动） */
-    padding: 8px 12px;
+    /* 2026-12-27 用户：阅读层不要「合上」键（点空白就收），把省下来的那行还给纸 ——
+       标题 / 编号压成一行，上下内边距和间距收紧，纸的窗口整体往上提（底边不动）；
+       左右各缩 8px（12→4），纸的尺寸不动 */
+    padding: 8px 4px;
     gap: 6px;
 }
 
@@ -180,33 +181,21 @@
 }
 
 /* 图片类的纸（现场照片 / 监控截图 / 共识里的图片）：整张塞进容器，不许上下滑。
-   宽度由 stage.tsx 按「容器可用的高 × 这张纸的宽高比」算好写进 --rd-img-w；
-   算不出来（还没量到）就退回 480 设计宽。
-   写在 .bst-merge-stack 那两条后面，同权重时靠后生效 */
-.pc-board .bst-read-image .ps-sheet,
-.pc-board .bst-merge-stack.bst-read-image .ps-sheet {
-    zoom: 1;
-    width: var(--rd-img-w, 480px);
-    max-width: 100%;
-}
-
-/* 共识图片：容器宽度跟着图片走，别留 552 的空条 */
-.pc-board .bst-merge-stack.bst-read-image {
-    width: fit-content;
-    max-width: 100%;
-}
+   宽度由 stage.tsx 按「容器可用的高 × 这张纸的宽高比」算好写进 --rd-img-w；算不出来就退回 480 设计宽。
+   2026-12-27：这两条挪到 board-studio.css 的 .bst-wrap.is-phone 下（手机端 + 制版台手机预览共用） */
 
 .pc-board .bst-merge-view.is-mobile {
     gap: 16px;
 }
 
 /* 注释栏（原来写成 .bst-note-side，那条规则没生效过；真正的类名是 .bst-note-rail）。
-   纸放大后注释栏的字也跟上，否则一边 14px 一边 10px 看着像两张纸叠在一起 */
+   纸放大后注释栏的字也跟上，否则一边 14px 一边 10px 看着像两张纸叠在一起；
+   2026-12-27 用户 图2：注释栏宽度向右缩 5px（142→137） */
 .pc-board .bst-merge-view.is-mobile .bst-note-rail {
-    flex: 0 0 142px;
-    width: 142px;
+    flex: 0 0 137px;
+    width: 137px;
     min-width: 0;
-    max-width: 142px;
+    max-width: 137px;
 }
 
 .pc-board .bst-note-rail-head {
