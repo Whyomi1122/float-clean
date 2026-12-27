@@ -1637,7 +1637,31 @@
   background: rgba(255, 253, 247, 0.98);
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -8px 24px rgba(23, 36, 58, 0.18);
-  max-height: 52%;
+  /* 素材 / 换纸 合到一个面板后，展开长度比原来多留 20px（妹妹：预留多 20px 试试看） */
+  max-height: calc(52% + 20px);
+}
+
+/* 面板第一排主标签（贴素材 / 换纸张，以后加 调字体…） */
+.journal-material-maintabs {
+  display: flex;
+  gap: 6px;
+}
+
+.journal-material-maintab {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 14px;
+  background: rgba(60, 71, 86, 0.08);
+  color: #3c4756;
+  font-family: var(--app-font-family);
+  font-size: calc(12px * var(--app-text-scale, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.journal-material-maintab.is-active {
+  background: var(--c-text-title, #2c3440);
+  color: #ffffff;
 }
 
 .journal-material-head {
@@ -1709,6 +1733,28 @@
   max-height: 100%;
   object-fit: contain;
   pointer-events: none;
+}
+
+/* 素材面板底部：从相册选一张图贴进纸面（原顶栏「贴图」图标收进这里） */
+.journal-material-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  align-self: center;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 16px;
+  background: rgba(60, 71, 86, 0.08);
+  color: #3c4756;
+  font-family: var(--app-font-family);
+  font-size: calc(11px * var(--app-text-scale, 1));
+  cursor: pointer;
+}
+
+.journal-material-pick:disabled {
+  opacity: 0.5;
 }
 
 /* 查看态（翻页时）纸页上的贴纸 */

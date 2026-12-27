@@ -8,7 +8,7 @@
  * 没有日期标题、没有水印，纸本来就是空白的。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ImagePlus, Layers, Sticker, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ImagePlus, Sticker, Trash2, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 
 import {
@@ -373,13 +373,14 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
   const [stickers, setStickers] = useState<JournalPageSticker[]>(page?.stickers ?? []);
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(null);
   const [materials, setMaterials] = useState<JournalMaterial[]>([]);
-  const [materialsOpen, setMaterialsOpen] = useState(false);
+  /** 底部「漂亮小东西」面板：一个入口（顶栏「贴素材」），里面第一排主标签 贴素材 / 换纸张（以后加调字体…）。 */
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelMainTab, setPanelMainTab] = useState<"material" | "paper">("material");
   const [materialCategory, setMaterialCategory] = useState<JournalMaterialCategory>("tape");
   const paperRef = useRef<HTMLDivElement | null>(null);
   /** 这一页的纸（特种纸底纹 id）与内页版式（线稿 id）。 */
   const [paper, setPaper] = useState(page?.paper || DEFAULT_JOURNAL_PAPER_ID);
   const [template, setTemplate] = useState(page?.template || DEFAULT_JOURNAL_TEMPLATE_ID);
-  const [paperPanelOpen, setPaperPanelOpen] = useState(false);
   const [paperTab, setPaperTab] = useState<"paper" | "layout">("paper");
   /** 纸页外面那层「能有多大」的框子；纸页按 21:40 比例在框内取最大宽，键盘弹出纸页不缩。 */
   const editorFrameRef = useRef<HTMLDivElement | null>(null);
@@ -452,7 +453,7 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
     };
     setStickers(current => [...current, sticker]);
     setSelectedStickerId(sticker.id);
-    setMaterialsOpen(false);
+    setPanelOpen(false);
   }, [onNotice, stickers.length]);
 
   const handleStickerPointerDown = useCallback((event: React.PointerEvent, sticker: JournalPageSticker) => {
@@ -644,37 +645,14 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
             type="button"
             className="note-wall-menu-btn"
             onClick={() => {
-              setMaterialsOpen(open => !open);
-              setPaperPanelOpen(false);
+              setPanelOpen(open => !open);
+              setPanelMainTab("material");
               setSelectedStickerId(null);
             }}
             aria-label="贴素材"
             title="贴素材"
           >
             <Sticker size={20} strokeWidth={1.7} />
-          </button>
-          <button
-            type="button"
-            className="note-wall-menu-btn"
-            onClick={() => imageFileRef.current?.click()}
-            aria-label="贴一张图"
-            title="贴一张图"
-            disabled={imageBusy}
-          >
-            <ImagePlus size={20} strokeWidth={1.7} />
-          </button>
-          <button
-            type="button"
-            className="note-wall-menu-btn"
-            onClick={() => {
-              setPaperPanelOpen(open => !open);
-              setMaterialsOpen(false);
-              setSelectedStickerId(null);
-            }}
-            aria-label="换纸"
-            title="换纸"
-          >
-            <Layers size={20} strokeWidth={1.7} />
           </button>
         </span>
       </header>
@@ -814,115 +792,130 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
         </div>
       </main>
 
-      {materialsOpen ? (
+      {panelOpen ? (
         <div className="journal-material-panel">
           <div className="journal-material-head">
-            <strong>贴素材</strong>
-            <button
-              type="button"
-              className="journal-material-close"
-              onClick={() => setMaterialsOpen(false)}
-              aria-label="收起素材面板"
-            >
-              <X size={16} />
-            </button>
-          </div>
-          <div className="journal-material-tabs">
-            {JOURNAL_MATERIAL_CATEGORIES.map(category => (
+            <div className="journal-material-maintabs">
               <button
-                key={category.key}
                 type="button"
-                className={`journal-material-tab${materialCategory === category.key ? " is-active" : ""}`}
-                onClick={() => setMaterialCategory(category.key)}
+                className={`journal-material-maintab${panelMainTab === "material" ? " is-active" : ""}`}
+                onClick={() => setPanelMainTab("material")}
               >
-                {category.label}
+                贴素材
               </button>
-            ))}
-          </div>
-          <div className="journal-material-grid">
-            {materials
-              .filter(material => material.category === materialCategory)
-              .map(material => (
-                <button
-                  key={material.id}
-                  type="button"
-                  className="journal-material-item"
-                  onClick={() => handleAddSticker(material)}
-                  aria-label={`贴${material.name}`}
-                >
-                  <img src={journalMaterialUrl(material)} alt="" draggable={false} />
-                </button>
-              ))}
-          </div>
-        </div>
-      ) : null}
-
-      {paperPanelOpen ? (
-        <div className="journal-material-panel journal-paper-panel">
-          <div className="journal-material-head">
-            <strong>换纸</strong>
+              <button
+                type="button"
+                className={`journal-material-maintab${panelMainTab === "paper" ? " is-active" : ""}`}
+                onClick={() => setPanelMainTab("paper")}
+              >
+                换纸张
+              </button>
+            </div>
             <button
               type="button"
               className="journal-material-close"
-              onClick={() => setPaperPanelOpen(false)}
-              aria-label="收起换纸面板"
+              onClick={() => setPanelOpen(false)}
+              aria-label="收起面板"
             >
               <X size={16} />
             </button>
           </div>
-          <div className="journal-material-tabs">
-            <button
-              type="button"
-              className={`journal-material-tab${paperTab === "paper" ? " is-active" : ""}`}
-              onClick={() => setPaperTab("paper")}
-            >
-              纸张
-            </button>
-            <button
-              type="button"
-              className={`journal-material-tab${paperTab === "layout" ? " is-active" : ""}`}
-              onClick={() => setPaperTab("layout")}
-            >
-              版式
-            </button>
-          </div>
-          {paperTab === "paper" ? (
-            <div className="journal-paper-grid">
-              {JOURNAL_PAPERS.map(item => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`journal-paper-item${paper === item.id ? " is-active" : ""}`}
-                  onClick={() => setPaper(item.id)}
-                  aria-label={item.name}
-                >
-                  <img src={journalPaperUrl(item.id)} alt="" draggable={false} />
-                  <span>{item.name}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="journal-paper-grid">
-              {JOURNAL_TEMPLATES.map(item => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`journal-paper-item journal-template-item${template === item.id ? " is-active" : ""}`}
-                  onClick={() => setTemplate(item.id)}
-                  aria-label={item.name}
-                >
-                  <span
-                    className="journal-template-thumb"
-                    style={{ backgroundImage: `url(${journalPaperUrl(paper)})` }}
+          {panelMainTab === "material" ? (
+            <>
+              <div className="journal-material-tabs">
+                {JOURNAL_MATERIAL_CATEGORIES.map(category => (
+                  <button
+                    key={category.key}
+                    type="button"
+                    className={`journal-material-tab${materialCategory === category.key ? " is-active" : ""}`}
+                    onClick={() => setMaterialCategory(category.key)}
                   >
-                    {journalTemplateUrl(item.id) ? (
-                      <img src={journalTemplateUrl(item.id) ?? undefined} alt="" draggable={false} />
-                    ) : null}
-                  </span>
-                  <span>{item.name}</span>
+                    {category.label}
+                  </button>
+                ))}
+              </div>
+              <div className="journal-material-grid">
+                {materials
+                  .filter(material => material.category === materialCategory)
+                  .map(material => (
+                    <button
+                      key={material.id}
+                      type="button"
+                      className="journal-material-item"
+                      onClick={() => handleAddSticker(material)}
+                      aria-label={`贴${material.name}`}
+                    >
+                      <img src={journalMaterialUrl(material)} alt="" draggable={false} />
+                    </button>
+                  ))}
+              </div>
+              <button
+                type="button"
+                className="journal-material-pick"
+                onClick={() => imageFileRef.current?.click()}
+                disabled={imageBusy}
+              >
+                <ImagePlus size={14} strokeWidth={1.8} />
+                贴图（从相册选）
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="journal-material-tabs">
+                <button
+                  type="button"
+                  className={`journal-material-tab${paperTab === "paper" ? " is-active" : ""}`}
+                  onClick={() => setPaperTab("paper")}
+                >
+                  纸张
                 </button>
-              ))}
-            </div>
+                <button
+                  type="button"
+                  className={`journal-material-tab${paperTab === "layout" ? " is-active" : ""}`}
+                  onClick={() => setPaperTab("layout")}
+                >
+                  版式
+                </button>
+              </div>
+              {paperTab === "paper" ? (
+                <div className="journal-paper-grid">
+                  {JOURNAL_PAPERS.map(item => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`journal-paper-item${paper === item.id ? " is-active" : ""}`}
+                      onClick={() => setPaper(item.id)}
+                      aria-label={item.name}
+                    >
+                      <img src={journalPaperUrl(item.id)} alt="" draggable={false} />
+                      <span>{item.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="journal-paper-grid">
+                  {JOURNAL_TEMPLATES.map(item => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`journal-paper-item journal-template-item${template === item.id ? " is-active" : ""}`}
+                      onClick={() => setTemplate(item.id)}
+                      aria-label={item.name}
+                    >
+                      <span
+                        className="journal-template-thumb"
+                        style={{ backgroundImage: `url(${journalPaperUrl(paper)})` }}
+                      >
+                        {journalTemplateUrl(item.id) ? (
+                          <img src={journalTemplateUrl(item.id) ?? undefined} alt="" draggable={false} />
+                        ) : null}
+                      </span>
+                      <span>{item.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       ) : null}
