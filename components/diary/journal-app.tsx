@@ -768,21 +768,6 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
         <div>
           <h1>这一页</h1>
         </div>
-        <span className="journal-header-actions">
-          <button
-            type="button"
-            className="note-wall-menu-btn"
-            onClick={() => {
-              setPanelOpen(open => !open);
-              setPanelMainTab("material");
-              setSelectedStickerId(null);
-            }}
-            aria-label="贴素材"
-            title="贴素材"
-          >
-            <Sticker size={20} strokeWidth={1.7} />
-          </button>
-        </span>
       </header>
       <input
         ref={imageFileRef}
@@ -835,6 +820,10 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
               className="journal-editor-textarea"
               value={text}
               onChange={event => setText(event.target.value)}
+              onFocus={() => {
+                // 批注3（-209）：输入法和素材抽屉不同时出现——点纸面文字先收起抽屉，只留键盘
+                setPanelOpen(false);
+              }}
               placeholder="想写什么就写什么…"
               aria-label="手账正文"
             />
@@ -877,6 +866,19 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
           </div>
         </div>
         <div className="journal-editor-footer">
+          <button
+            type="button"
+            className="journal-icon-action journal-material-toggle"
+            onClick={() => {
+              setPanelOpen(open => !open);
+              setPanelMainTab("material");
+              setSelectedStickerId(null);
+            }}
+            aria-label="贴素材"
+            title="贴素材"
+          >
+            <Sticker size={18} strokeWidth={1.7} />
+          </button>
           {selectedSticker ? (
             <div className="journal-sticker-toolbar">
               <button type="button" onClick={() => moveStickerLayer(selectedSticker.id, 1)}>
@@ -970,34 +972,42 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
                 </button>
               </div>
               {materialCategory === "image" ? (
-                imageMaterials.length > 0 ? (
-                  <div className="journal-material-grid">
-                    {imageMaterials.map(mediaId => (
-                      <span key={mediaId} className="journal-material-image-cell">
-                        <button
-                          type="button"
-                          className="journal-material-item journal-material-image-item"
-                          onClick={() => handleAddImageSticker(mediaId)}
-                          aria-label="贴这张图"
-                        >
-                          {imageUrls[mediaId] ? (
-                            <img src={imageUrls[mediaId]} alt="" draggable={false} />
-                          ) : null}
-                        </button>
-                        <button
-                          type="button"
-                          className="journal-material-image-remove"
-                          onClick={() => handleRemoveImageMaterial(mediaId)}
-                          aria-label="从素材里拿掉这张图"
-                        >
-                          <X size={11} />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="journal-material-empty">还没有上传过图片，点下面「贴图（从相册选）」传一张。</div>
-                )
+                <div className="journal-material-grid">
+                  <button
+                    type="button"
+                    className="journal-material-item journal-material-pick-cell"
+                    onClick={() => imageFileRef.current?.click()}
+                    disabled={imageBusy}
+                    aria-label="从相册选一张图"
+                  >
+                    <ImagePlus size={20} strokeWidth={1.7} />
+                  </button>
+                  {imageMaterials.map(mediaId => (
+                    <span key={mediaId} className="journal-material-image-cell">
+                      <button
+                        type="button"
+                        className="journal-material-item journal-material-image-item"
+                        onClick={() => handleAddImageSticker(mediaId)}
+                        aria-label="贴这张图"
+                      >
+                        {imageUrls[mediaId] ? (
+                          <img src={imageUrls[mediaId]} alt="" draggable={false} />
+                        ) : null}
+                      </button>
+                      <button
+                        type="button"
+                        className="journal-material-image-remove"
+                        onClick={() => handleRemoveImageMaterial(mediaId)}
+                        aria-label="从素材里拿掉这张图"
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                  {imageMaterials.length === 0 ? (
+                    <div className="journal-material-empty">还没有上传过图片，点左上角「+」从相册选一张。</div>
+                  ) : null}
+                </div>
               ) : (
                 <div className="journal-material-grid">
                   {materials
@@ -1015,15 +1025,6 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
                     ))}
                 </div>
               )}
-              <button
-                type="button"
-                className="journal-material-pick"
-                onClick={() => imageFileRef.current?.click()}
-                disabled={imageBusy}
-              >
-                <ImagePlus size={14} strokeWidth={1.8} />
-                贴图（从相册选）
-              </button>
             </>
           ) : (
             <>

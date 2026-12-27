@@ -1568,6 +1568,11 @@
   gap: 10px;
 }
 
+/* 底栏最左侧「贴素材」入口（-209：从顶栏挪下来） */
+.journal-material-toggle {
+  flex: 0 0 auto;
+}
+
 .journal-editor-footer-actions {
   display: inline-flex;
   align-items: center;
@@ -1748,19 +1753,29 @@
   cursor: pointer;
 }
 
-/* 相册图素材（-207）还没传过图时的空态 */
+/* 相册图素材（-207）还没传过图时的空态（-209 起在网格里占满一整行） */
 .journal-material-empty {
-  flex: 1 1 auto;
-  min-height: 0;
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 16px;
+  padding: 18px 16px;
   text-align: center;
   font-family: var(--app-font-family);
   font-size: calc(11px * var(--app-text-scale, 1));
   line-height: 1.6;
   color: rgba(60, 71, 86, 0.55);
+}
+
+/* 「图片」子分类第一个格子：虚线「+」选择框，点了从相册选图（-209，替掉原来的底部「贴图（从相册选）」按钮） */
+.journal-material-pick-cell {
+  border: 1.5px dashed rgba(60, 71, 86, 0.35);
+  background: transparent;
+  color: rgba(60, 71, 86, 0.6);
+}
+
+.journal-material-pick-cell:disabled {
+  opacity: 0.5;
 }
 
 .journal-material-item {
@@ -1782,7 +1797,7 @@
   pointer-events: none;
 }
 
-/* 素材面板底部：从相册选一张图贴进纸面（原顶栏「贴图」图标收进这里） */
+/* 素材面板底部：从相册选一张图贴进纸面（原顶栏「贴图」图标收进这里；-209 起入口移到「图片」子分类的 + 格，此样式已无引用） */
 .journal-material-pick {
   display: inline-flex;
   align-items: center;
