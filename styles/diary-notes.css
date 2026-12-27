@@ -971,6 +971,15 @@
   overflow: hidden;
 }
 
+/* 翻开态：左边不留白，前页窄条从屏幕最左一像素起（x=0），本子靠左、右边仍留薄蓝壳+白边 */
+.journal-main.is-opened {
+  padding-left: 0;
+}
+
+.journal-main.is-opened .journal-page-frame {
+  justify-content: flex-start;
+}
+
 /* 关着的本子封面：直接铺手搓封面图（图上自带手写字），不再叠文字标签 */
 .journal-cover {
   position: relative;
@@ -1024,13 +1033,13 @@
   aspect-ratio: 21 / 40;
 }
 
-/* 纸页左边露出的前一页窄条：同材质、压暗一点，只露 12px 一条边 */
+/* 纸页左边露出的前一页窄条：同材质、压暗一点，只露 16px 一条边（顶到屏幕最左缘） */
 .journal-paper-peek {
   position: absolute;
-  left: -12px;
+  left: -16px;
   top: 0;
   bottom: 0;
-  width: 12px;
+  width: 16px;
   z-index: 0;
   border-radius: 3px 0 0 3px;
   background-size: cover;
@@ -1391,9 +1400,9 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  /* 薄边：左 14 给装订线 + 露前页窄条，右 12，上 10，底 16 让下层纸边露在壳里 */
-  padding: 10px 12px 16px 14px;
-  border-radius: 14px 18px 18px 14px;
+  /* 薄边：左 16 给露前页窄条（窄条从壳左缘起，壳左缘贴屏幕 x=0），右 12，上 10，底 16 让下层纸边露在壳里 */
+  padding: 10px 12px 16px 16px;
+  border-radius: 0 18px 18px 0;
   background:
     repeating-linear-gradient(
       45deg,

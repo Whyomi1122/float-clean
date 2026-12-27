@@ -144,8 +144,8 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
 
   /** 纸页可用空间的量尺 + 当前该乘多宽（铺开的本子里整页放在框内）。 */
   const bookFrameRef = useRef<HTMLDivElement | null>(null);
-  /** 书壳薄边（左 14 + 右 12）+ 给框子留的余量（8），量纸宽时先扣掉，纸页不撑破书壳。 */
-  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened, insetX: 34, insetY: 38 });
+  /** 书壳薄边（左 16 给前页窄条 + 右 12）+ 给框子留的余量（8），量纸宽时先扣掉，纸页不撑破书壳。 */
+  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened, insetX: 36, insetY: 38 });
   /**
    * 左侧露出的前页窄条：优先前一页，没有就前后找，都没有就用当前页的纸（只露一条边）。
    */
@@ -219,7 +219,7 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
         </div>
       </header>
 
-      <main className="journal-main">
+      <main className={`journal-main${opened ? " is-opened" : ""}`}>
         {!opened ? (
           <div className="journal-shelf">
             <button type="button" className="journal-cover" onClick={openBook} aria-label="翻开手账本" style={{ backgroundImage: `url(${journalCoverUrl()})` }}>
@@ -236,7 +236,7 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
               {currentPage ? (
                 <div
                   className="journal-book-shell"
-                  style={sheetWidth > 0 ? { width: `${sheetWidth + 26}px` } : undefined}
+                  style={sheetWidth > 0 ? { width: `${sheetWidth + 28}px` } : undefined}
                 >
                   <div
                     className="journal-page-stack"
