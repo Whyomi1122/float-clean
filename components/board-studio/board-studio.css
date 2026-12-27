@@ -721,6 +721,28 @@
     opacity: 0.42;
 }
 
+/* 手机端（含制版台「手机端预览」）：没有版面的卡（CCTV 节选帧 / 共识带里那张共识纸）被纸种系数压小后
+   标题第二行会被裁掉 → 收紧内边距 / 行距，让两行标题装得下（电脑端不动，is-phone 只在 mobile && 有尺寸时挂）
+   2026-12-27：原来只写在 phone-case.css 的 .pc-board 下，制版台手机预览没有那一层，预览里的共识带照旧被裁 */
+.bst-wrap.is-phone .bst-card-plain {
+    padding: 6px 8px;
+    gap: 3px;
+}
+
+.bst-wrap.is-phone .bst-card-plain .bst-card-id {
+    font-size: 7px;
+    letter-spacing: 0.12em;
+}
+
+.bst-wrap.is-phone .bst-card-plain b {
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+.bst-wrap.is-phone .bst-card-plain .bst-card-owner {
+    display: none;
+}
+
 /* 未拆封→拆封：点卡片后出现的确认按钮（不可反悔，防误触） */
 .bst-card.unseal-armed {
     outline: 2px solid rgba(158, 52, 44, 0.85);

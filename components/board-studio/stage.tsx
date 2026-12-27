@@ -885,9 +885,15 @@ export function BoardStage(props: {
     /** 在板上贴一张自己的便利贴（空内容，贴完直接进编辑） */
     const addSticky = () => {
         const id = `s-${Date.now()}`;
-        setStickies((prev) => [...prev, { id, author: "you" as const, text: "", x: 700, y: 480 + prev.length * 8, star: false }]);
+        /** 2026-12-27 用户：贴出来的初始位置要落在「点空白唤起菜单」的那个点上，别再固定贴到右边去；
+            板面菜单的 x/y 就是那一下的板面坐标（已钳在板内），这里再按便利贴自身尺寸钳一次 */
+        const m = menu?.kind === "board" ? menu : null;
+        const x = Math.min(Math.max(0, m ? m.x : 700), W - 90);
+        const y = Math.min(Math.max(0, m ? m.y : 480), H - 70);
+        setStickies((prev) => [...prev, { id, author: "you" as const, text: "", x, y, star: false }]);
         setStarMark(false);
-        setMenu({ kind: "sticky", id, x: 700, y: 480 });
+        // 编辑弹层跟着贴纸跑（钳在板内，别贴着右边缘弹出被裁掉）
+        setMenu({ kind: "sticky", id, x: Math.min(x + 90, W - 180), y });
     };
 
     const saveSticky = () => {
@@ -1970,7 +1976,9 @@ export function BoardStage(props: {
                         return (
                             <div key={`cs-${cs.ev}`} className="bst-consensus-block" style={{ left: pos.x, top: pos.y }}>
                                 <div
-                                    className={["bst-card", "consensus", dragCons === cs.ev ? "drag" : ""].join(" ")}
+                                    /* 共识纸也是「没有版面」的卡：手机端/预览走紧凑排版，标题两行才装得下
+                                       （2026-12-27 用户：手机预览的共识带还是显示不全） */
+                                    className={["bst-card", "consensus", "bst-card-plain", dragCons === cs.ev ? "drag" : ""].join(" ")}
                                     style={{ width: s.w, height: s.h, background: paper, boxShadow: shadow, cursor: "grab", transform: `rotate(${tiltOf(ci, design.tilt)}deg)` }}
                                     onPointerDown={(e) => {
                                         if (e.button !== 0) return;
@@ -2048,7 +2056,8 @@ export function BoardStage(props: {
 
                 {/* 手机端菜单：按屏幕 1:1 画（不跟板子缩），位置 = 板面坐标换屏幕坐标，再钳在舞台里 */}
                 {menu && mobile && (() => {
-                    const mw = 290;
+                    // 菜单宽 / 高（手机端 .pc-board .bst-menu 写死 width:232px，见 phone-case.css）
+                    const mw = 232;
                     const mh = 250;
                     const x = Math.max(4, Math.min(view.x + menu.x * view.s, Math.max(4, stageBox.w - mw - 4)));
                     const y = Math.max(4, Math.min(view.y + menu.y * view.s, Math.max(4, stageBox.h - mh - 4)));
