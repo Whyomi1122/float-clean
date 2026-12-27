@@ -765,12 +765,6 @@
     max-width: 100%;
 }
 
-/* 2026-12-27 用户 图2：手机端阅读层也一样，整块左右各缩 8px（纸不变） */
-.bst-wrap.is-phone .bst-read-sheet {
-    padding-left: 4px;
-    padding-right: 4px;
-}
-
 /* 未拆封→拆封：点卡片后出现的确认按钮（不可反悔，防误触） */
 .bst-card.unseal-armed {
     outline: 2px solid rgba(158, 52, 44, 0.85);
