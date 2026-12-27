@@ -53,6 +53,13 @@ export function presetPaperOf(kind?: string): PhonePaperSize {
 export interface PhoneLayout {
     /** 手机端板子宽度占屏幕宽的比例（1 = 铺满屏宽）。预设 0.70 —— 按用户截图量的 676/960 */
     boardWidthRatio: number;
+    /**
+     * 手机端板子在呈现窗口里的上下位置（2026-12-27 用户定）：
+     * 0 = 贴顶（板子上沿 / 列头全露）· 1 = 贴底 · 0.5 = 上下居中。
+     * 没填 = 上下居中（老数据行为不变）。在电脑制版台「手机端预览」里按住空白上下拖来定，
+     * 手机端只读、照这个位置摆（背景图固定铺在窗口上，不跟着挪）。
+     */
+    boardTop?: number;
     /** 按纸种各一套纸尺寸；没配过的纸种用 PHONE_PAPER_DEFAULT */
     papers: Partial<Record<PaperKind, PhonePaperSize>>;
 }
@@ -99,7 +106,12 @@ export function normalizePhoneLayout(raw: unknown): PhoneLayout {
         const flat = normPaper(r);
         for (const k of ALL_PAPER_KINDS) papers[k] = { ...flat };
     }
-    return { boardWidthRatio, papers };
+    const layout: PhoneLayout = { boardWidthRatio, papers };
+    // 上下位置：可选字段，没填就保持「上下居中」；脏值钳回 0~1
+    if (typeof r.boardTop === "number" && Number.isFinite(r.boardTop)) {
+        layout.boardTop = clampNum(r.boardTop, 0, 1, 0.5);
+    }
+    return layout;
 }
 
 export function loadPhoneLayout(): PhoneLayout {

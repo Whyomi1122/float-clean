@@ -45,15 +45,30 @@ const DEFAULT_SIZE = { w: 100, ratio: 1.414 };
 /**
  * 板子在舞台上实际的缩放与左上角位置（屏幕像素）。
  * 电脑端照旧：贴左上角（0,0）、只按 scale 缩。
- * 手机端：整块板按「板子占屏宽」缩好后居中；比舞台高的部分上下居中裁掉。
- * 2026-12-26 用户定：手机端不再接双指放大 / 拖动（呈现窗口固定），所以没有 zoom / pan 了。
+ * 手机端：整块板按「板子占屏宽」缩好后居中；比舞台高的部分上下裁掉——
+ * 裁哪一段由 topFrac 定（0 = 贴顶看板子上沿，1 = 贴底，0.5 / 不填 = 上下居中）。
+ * 2026-12-26 用户定：手机端不再接双指放大 / 拖动（呈现窗口固定），所以没有 zoom / pan 了；
+ * 2026-12-27 用户定：上下位置由制版台「手机端预览」里拖出来存进 phone-layout（boardTop），手机端照摆。
  */
-function boardViewOf(scale: number, stage: { w: number; h: number }, mobile?: boolean): { s: number; x: number; y: number } {
+function boardViewOf(
+    scale: number,
+    stage: { w: number; h: number },
+    mobile?: boolean,
+    topFrac?: number,
+): { s: number; x: number; y: number } {
     const s = scale;
     if (!mobile) return { s, x: 0, y: 0 };
     const cw = W * s;
     const ch = H * s;
-    return { s, x: (stage.w - cw) / 2, y: (stage.h - ch) / 2 };
+    const x = (stage.w - cw) / 2;
+    // 板子比舞台高多少（板面单位）；板子不比舞台高就没什么可挪的，照旧居中
+    const visH = s > 0 ? stage.h / s : H;
+    const maxTop = Math.max(0, H - visH);
+    if (typeof topFrac !== "number" || !Number.isFinite(topFrac) || maxTop <= 0) {
+        return { s, x, y: (stage.h - ch) / 2 };
+    }
+    const top = Math.min(maxTop, Math.max(0, topFrac * maxTop));
+    return { s, x, y: -top * s };
 }
 
 type Slot = "intake" | "reading" | "conclusion";
@@ -317,8 +332,16 @@ function mergeBlockEdit(
     return out;
 }
 
-export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone?: PhoneLayout }) {
-    const { design, mobile, phone } = props;
+export function BoardStage(props: {
+    design: BoardDesign;
+    mobile?: boolean;
+    phone?: PhoneLayout;
+    /** 制版台「手机端预览」专用：允许在预览里按住空白上下拖，改板子的上下位置（手机端只读，不传这个） */
+    phoneEdit?: boolean;
+    /** 拖出来的上下位置（0 = 贴顶，1 = 贴底）交回给制版台存进 phone-layout.boardTop */
+    onPhoneTop?: (frac: number) => void;
+}) {
+    const { design, mobile, phone, phoneEdit } = props;
     /**
      * 手机端尺寸（只在 mobile 且传了 phone 时生效）：板宽占屏比 / 纸宽 / 纸高 / 字放大。
      * 没传就是老样子（整板缩进一屏、纸和电脑端一样大）——电脑端、以及手机端还没接这套时都不受影响。
@@ -613,7 +636,18 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
     /** 合并件那张纸的容器：划选区时要在这个范围里量字位置 */
     const mergedPaperRef = useRef<HTMLDivElement | null>(null);
     /** 板子在舞台上实际的缩放与位置：手机端居中，电脑端照旧贴左上角 */
-    const view = useMemo(() => boardViewOf(scale, stageBox, mobile), [scale, stageBox, mobile]);
+    const view = useMemo(() => boardViewOf(scale, stageBox, mobile, PL?.boardTop), [scale, stageBox, mobile, PL?.boardTop]);
+    /** 制版台手机端预览：按住空白上下拖板子的起点（手机端不拖，这个永远是 null） */
+    const phoneDragRef = useRef<{ sy: number; startTop: number; maxTop: number } | null>(null);
+    const endPhoneDrag = (el: HTMLDivElement, pointerId: number) => {
+        if (!phoneDragRef.current) return;
+        phoneDragRef.current = null;
+        try {
+            if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId);
+        } catch {
+            /* 没捕获到就没什么可放的 */
+        }
+    };
     /**
      * 手机端专用背景（按可见比例 2.2:1 重裁的房间照片）该铺在哪：
      * 就是板面被舞台露出来的那一条（板子比舞台高时，上下居中裁掉）。
@@ -683,6 +717,8 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
         const up = () => {
             lastMoved.current = dragRef.current?.moved ?? false;
             dragRef.current = null;
+            // 制版台预览里拖板子的上下位置：松手落在预览外面也要收尾，不然下次一动鼠标又跟着走
+            phoneDragRef.current = null;
             setDragKey(null);
         };
         window.addEventListener("pointermove", move);
@@ -1644,15 +1680,43 @@ export function BoardStage(props: { design: BoardDesign; mobile?: boolean; phone
 
             <div className="bst-stage" ref={stageRef}>
                 <div
-                    className="bst-canvas"
+                    className={`bst-canvas${phoneEdit && PL ? " is-phone-edit" : ""}`}
                     ref={canvasRef}
                     onPointerDown={(e) => {
                         if (e.target !== e.currentTarget) return;
+                        // 制版台「手机端预览」：按住空白上下拖 = 挪板子的上下位置（只改 phone-layout.boardTop，不挪纸）
+                        if (phoneEdit && PL) {
+                            const visH = view.s > 0 ? stageBox.h / view.s : H;
+                            const maxTop = Math.max(0, H - visH);
+                            if (maxTop > 0.5) {
+                                const frac = typeof PL.boardTop === "number" ? PL.boardTop : 0.5;
+                                phoneDragRef.current = {
+                                    sy: e.clientY,
+                                    startTop: Math.min(maxTop, Math.max(0, frac * maxTop)),
+                                    maxTop,
+                                };
+                                try {
+                                    e.currentTarget.setPointerCapture(e.pointerId);
+                                } catch {
+                                    /* 没捕获到也能拖，只是松手在窗口外会丢一次 up */
+                                }
+                            }
+                        }
                         // 手机端不再有「拖板子」：点空白就只是清掉选中/菜单
                         setSelCard(null);
                         setMenu(null);
                         setUnsealPrompt(null);
                     }}
+                    onPointerMove={(e) => {
+                        const d = phoneDragRef.current;
+                        if (!d) return;
+                        // 鼠标往下拖 → 板子内容跟着往下 → 露出来的顶边在板面上往小走
+                        const dy = (e.clientY - d.sy) / (view.s || 1);
+                        const next = Math.min(d.maxTop, Math.max(0, d.startTop - dy));
+                        props.onPhoneTop?.(next / d.maxTop);
+                    }}
+                    onPointerUp={(e) => endPhoneDrag(e.currentTarget, e.pointerId)}
+                    onPointerCancel={(e) => endPhoneDrag(e.currentTarget, e.pointerId)}
                     onContextMenu={(e) => {
                         e.preventDefault();
                         // 空白处（板面本身或它的底色/光层）才弹；纸、便利贴、线、钉子上不抢浏览器菜单

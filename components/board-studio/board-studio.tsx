@@ -38,6 +38,16 @@ export function BoardStudio(props: { onClose?: () => void }) {
         setPlDirty(true);
     };
 
+    /** 手机端预览里拖出来的上下位置：拖一下就立刻存（跟做纸页的尺寸滑杆一样，不靠「保存手机端」） */
+    const patchPhoneSave = (part: Partial<PhoneLayout>) => {
+        const next = { ...pl, ...part };
+        setPl(next);
+        savePhoneLayout(next);
+        setPlDirty(false);
+        const now = new Date();
+        setPlSavedAt(`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
+    };
+
     const doSavePhone = () => {
         savePhoneLayout(pl);
         setPlDirty(false);
@@ -236,11 +246,18 @@ export function BoardStudio(props: { onClose?: () => void }) {
                     <div className="bs-phone-view">
                         {/* 手机横屏（960×432）按比例预览：板子 / 纸 / 字都按左边「手机端尺寸」当前的值画 */}
                         <div className="bs-phone-screen">
-                            <BoardStage design={d} mobile phone={pl} />
+                            <BoardStage design={d} mobile phone={pl} phoneEdit onPhoneTop={(t) => patchPhoneSave({ boardTop: t })} />
                         </div>
-                        <p className="bs-phone-hint">
-                            手机端预览 · 板子占屏宽 {Math.round(pl.boardWidthRatio * 100)}%（纸的宽高 / 字大小按纸种各存一套，在制版台「做纸」页右列调；预览里点开纸看到的是电脑端阅读层的大小）
-                        </p>
+                        <div className="bs-phone-hintrow">
+                            <p className="bs-phone-hint">
+                                手机端预览 · 板子占屏宽 {Math.round(pl.boardWidthRatio * 100)}% · 上下位置 {Math.round((pl.boardTop ?? 0.5) * 100)}%（0 贴顶 / 50 居中 / 100 贴底）
+                                <br />
+                                纸的宽高 / 字大小在制版台「做纸」页右列调；在预览里按住空白上下拖可挪板子（背景图不动），拖完立刻记住，手机端照这个位置摆
+                            </p>
+                            <button type="button" className="bs-phone-reset" onClick={() => patchPhoneSave({ boardTop: 0.5 })}>
+                                回中
+                            </button>
+                        </div>
                     </div>
                 )}
             </div>

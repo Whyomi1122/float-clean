@@ -497,6 +497,37 @@
     text-align: center;
 }
 
+/* 手机端预览下面的说明 + 「回中」：说明占满，按钮贴右边 */
+.bs-phone-hintrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 960px;
+}
+
+.bs-phone-hintrow .bs-phone-hint {
+    flex: 1;
+    min-width: 0;
+}
+
+.bs-phone-reset {
+    flex: 0 0 auto;
+    padding: 3px 10px;
+    font-size: 10px;
+    line-height: 1.5;
+    color: rgba(232, 230, 225, 0.7);
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.bs-phone-reset:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
 /* ---------- 板本体（电脑端与手机端共用） ---------- */
 .bst-wrap {
     display: flex;
@@ -572,6 +603,11 @@
     overflow: hidden;
 }
 
+/* 制版台「手机端预览」：空白处按住可上下拖板子（挪呈现窗口的上下位置），光标提示可拖 */
+.bst-canvas.is-phone-edit {
+    cursor: ns-resize;
+}
+
 /* 透明款背后那层房间：铺满整块板，用负 inset 防模糊把边缘吃掉 */
 .bst-scene {
     position: absolute;
@@ -600,6 +636,7 @@
     position: absolute;
     top: 20px;
     z-index: 3;
+    pointer-events: none;
 }
 
 .bst-colhead b {

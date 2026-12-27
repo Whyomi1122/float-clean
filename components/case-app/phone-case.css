@@ -234,7 +234,8 @@
 /* 手机端就地菜单（便利贴 / 线 / 板面）：板面缩到 0.5 倍时菜单跟着缩，字只剩 5~6px。
    现在菜单画在 .bst-stage 的屏幕层（见 stage.tsx），这里把字号/按钮按手指尺寸放大 */
 .pc-board .bst-menu {
-    min-width: 250px;
+    /* 2026-12-27 用户：便利贴编辑弹层（交互框）整体小 8px：250 → 242 */
+    min-width: 242px;
     max-width: calc(100% - 16px);
     max-height: 100%;
     overflow-y: auto;
