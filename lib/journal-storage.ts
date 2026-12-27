@@ -36,6 +36,8 @@ export type JournalPageImage = {
 export type JournalPageSticker = {
   id: string;
   materialId: string;
+  /** 相册图素材（-207）：以 mediaId（IndexedDB 媒体引用）当素材，materialId 留空。 */
+  mediaId?: string;
   x: number;
   y: number;
   w: number;
@@ -107,7 +109,9 @@ function normalizePage(raw: unknown): JournalPage | null {
       if (!item || typeof item !== "object") return null;
       const sticker = item as Record<string, unknown>;
       const materialId = cleanText(sticker.materialId ?? sticker.material_id, 120).trim();
-      if (!materialId) return null;
+      // 相册图素材（-207）以 mediaId 引用：materialId 为空也认。
+      const mediaId = cleanText(sticker.mediaId ?? sticker.media_id, 120).trim();
+      if (!materialId && !mediaId) return null;
       const num = (value: unknown, fallback: number) => {
         const n = Number(value);
         return Number.isFinite(n) ? n : fallback;
@@ -116,6 +120,7 @@ function normalizePage(raw: unknown): JournalPage | null {
       return {
         id: cleanText(sticker.id, 120).trim() || generateId("sticker"),
         materialId,
+        ...(mediaId ? { mediaId } : {}),
         x: clamp(num(sticker.x, 0.5), 0, 1),
         y: clamp(num(sticker.y, 0.5), 0, 1),
         w: clamp(num(sticker.w, 0.3), 0.05, 1),
@@ -215,7 +220,8 @@ export function updateJournalPage(
       ? patch.stickers
         .map(sticker => {
           const materialId = cleanText(sticker.materialId, 120).trim();
-          if (!materialId) return null;
+          const mediaId = cleanText(sticker.mediaId, 120).trim();
+          if (!materialId && !mediaId) return null;
           const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
           const num = (value: unknown, fallback: number) => {
             const n = Number(value);
@@ -224,6 +230,7 @@ export function updateJournalPage(
           return {
             id: cleanText(sticker.id, 120).trim() || generateId("sticker"),
             materialId,
+            ...(mediaId ? { mediaId } : {}),
             x: clamp(num(sticker.x, 0.5), 0, 1),
             y: clamp(num(sticker.y, 0.5), 0, 1),
             w: clamp(num(sticker.w, 0.3), 0.05, 1),

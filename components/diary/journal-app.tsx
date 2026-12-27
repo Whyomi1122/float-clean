@@ -54,6 +54,46 @@ type JournalDraftImage = {
   url: string | null;
 };
 
+/** 相册图素材（-207）：把已上传的图存成素材，贴纸用 mediaId 引用，不用再传一次。 */
+const JOURNAL_IMAGE_MATERIALS_KEY = "journal_image_materials_v1";
+const MAX_IMAGE_MATERIALS = 30;
+
+function loadImageMaterials(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(JOURNAL_IMAGE_MATERIALS_KEY);
+    if (!raw) return [];
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return [];
+    return list
+      .map(item => String(item ?? "").trim())
+      .filter(Boolean)
+      .slice(0, MAX_IMAGE_MATERIALS);
+  } catch {
+    return [];
+  }
+}
+
+function saveImageMaterials(list: string[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(JOURNAL_IMAGE_MATERIALS_KEY, JSON.stringify(list.slice(0, MAX_IMAGE_MATERIALS)));
+  } catch {
+    /* 忽略：存不下就只在本次会话里用 */
+  }
+}
+
+/** 贴纸的显示地址：素材库素材用静态图，相册图素材用 objectURL。 */
+function stickerImageSrc(
+  sticker: JournalPageSticker,
+  materialMap: Map<string, JournalMaterial>,
+  imageUrls: Map<string, string>,
+): string | null {
+  if (sticker.mediaId) return imageUrls.get(sticker.mediaId) ?? null;
+  const material = materialMap.get(sticker.materialId);
+  return material ? journalMaterialUrl(material) : null;
+}
+
 /** 纸页宽高比 21:40 —— 以「内页」为准（妹妹手机上图2那张编辑页纸页量出来 995×1895）。展示态和编辑态都按这个比例。 */
 const PAPER_ASPECT = 21 / 40;
 
@@ -133,6 +173,29 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
   const refreshBook = useCallback(() => {
     setBook(loadJournalBook());
   }, []);
+
+  /** 相册图素材（-207）：已上传的图存成素材，贴纸用 mediaId 引用，不用再传一次。 */
+  const [imageMaterials, setImageMaterials] = useState<string[]>(() => loadImageMaterials());
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      for (const mediaId of imageMaterials) {
+        const url = await getDiaryMediaObjectUrl(mediaId);
+        if (cancelled) return;
+        if (url) setImageUrls(current => (current[mediaId] === url ? current : { ...current, [mediaId]: url }));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [imageMaterials]);
+
+  const imageUrlMap = useMemo(
+    () => new Map<string, string>(Object.entries(imageUrls)),
+    [imageUrls],
+  );
 
   useEffect(() => {
     refreshBook();
@@ -293,13 +356,13 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                   {currentPage.stickers.length > 0 ? (
                     <span className="journal-paper-stickers" aria-hidden="true">
                       {currentPage.stickers.map((sticker, index) => {
-                        const material = materialMap.get(sticker.materialId);
-                        if (!material) return null;
+                        const src = stickerImageSrc(sticker, materialMap, imageUrlMap);
+                        if (!src) return null;
                         return (
                           <img
                             key={sticker.id}
                             className="journal-paper-sticker"
-                            src={journalMaterialUrl(material)}
+                            src={src}
                             alt=""
                             draggable={false}
                             style={{
@@ -376,7 +439,8 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
   /** 底部「漂亮小东西」面板：一个入口（顶栏「贴素材」），里面第一排主标签 贴素材 / 换纸张（以后加调字体…）。 */
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelMainTab, setPanelMainTab] = useState<"material" | "paper">("material");
-  const [materialCategory, setMaterialCategory] = useState<JournalMaterialCategory>("tape");
+  /** 素材子分类：素材库四类 + 相册图素材「图片」（-207）。 */
+  const [materialCategory, setMaterialCategory] = useState<JournalMaterialCategory | "image">("tape");
   const paperRef = useRef<HTMLDivElement | null>(null);
   /** 这一页的纸（特种纸底纹 id）与内页版式（线稿 id）。 */
   const [paper, setPaper] = useState(page?.paper || DEFAULT_JOURNAL_PAPER_ID);
@@ -429,6 +493,29 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
     [materials],
   );
 
+  /** 相册图素材（-207）：已上传的图存成素材，贴纸用 mediaId 引用，不用再传一次。 */
+  const [imageMaterials, setImageMaterials] = useState<string[]>(() => loadImageMaterials());
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      for (const mediaId of imageMaterials) {
+        const url = await getDiaryMediaObjectUrl(mediaId);
+        if (cancelled) return;
+        if (url) setImageUrls(current => (current[mediaId] === url ? current : { ...current, [mediaId]: url }));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [imageMaterials]);
+
+  const imageUrlMap = useMemo(
+    () => new Map<string, string>(Object.entries(imageUrls)),
+    [imageUrls],
+  );
+
   const selectedSticker = stickers.find(sticker => sticker.id === selectedStickerId) ?? null;
 
   const handleAddSticker = useCallback((material: JournalMaterial) => {
@@ -449,6 +536,45 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
       x: 0.5,
       y: 0.45,
       w,
+      rot: 0,
+    };
+    setStickers(current => [...current, sticker]);
+    setSelectedStickerId(sticker.id);
+    setPanelOpen(false);
+  }, [onNotice, stickers.length]);
+
+  /** 把已上传的相册图存成素材（存 mediaId，不重复上传）。 */
+  const handleAddImageMaterial = useCallback((mediaId: string) => {
+    if (imageMaterials.includes(mediaId)) return;
+    setImageMaterials(current => {
+      const next = [mediaId, ...current].slice(0, MAX_IMAGE_MATERIALS);
+      saveImageMaterials(next);
+      return next;
+    });
+  }, [imageMaterials]);
+
+  /** 从素材里拿掉一张相册图（贴纸引用不删，贴纸还在就继续显示）。 */
+  const handleRemoveImageMaterial = useCallback((mediaId: string) => {
+    setImageMaterials(current => {
+      const next = current.filter(id => id !== mediaId);
+      saveImageMaterials(next);
+      return next;
+    });
+  }, []);
+
+  /** 点相册图素材：直接贴到纸上（贴纸用 mediaId 引用）。 */
+  const handleAddImageSticker = useCallback((mediaId: string) => {
+    if (stickers.length >= 60) {
+      onNotice("这一页贴得够满了，先拿掉一些再贴吧。");
+      return;
+    }
+    const sticker: JournalPageSticker = {
+      id: `sticker_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      materialId: "",
+      mediaId,
+      x: 0.5,
+      y: 0.45,
+      w: 0.4,
       rot: 0,
     };
     setStickers(current => [...current, sticker]);
@@ -603,12 +729,14 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
         if (current.length >= 9) return current;
         return [...current, { mediaId, url }];
       });
+      // 从相册选的图顺手存成「图片」素材（-207），以后不用再传一次
+      handleAddImageMaterial(mediaId);
     } catch (error) {
       onNotice("图片保存失败：" + String(error));
     } finally {
       setImageBusy(false);
     }
-  }, [onNotice]);
+  }, [handleAddImageMaterial, onNotice]);
 
   const handleRemoveImage = useCallback((mediaId: string) => {
     setImages(current => current.filter(image => image.mediaId !== mediaId));
@@ -712,8 +840,8 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
             />
             <div className="journal-sticker-layer">
             {stickers.map((sticker, index) => {
-              const material = materialMap.get(sticker.materialId);
-              if (!material) return null;
+              const src = stickerImageSrc(sticker, materialMap, imageUrlMap);
+              if (!src) return null;
               const isSelected = selectedStickerId === sticker.id;
               return (
                 <div
@@ -731,7 +859,7 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
                   onPointerUp={handleStickerPointerUp}
                   onPointerCancel={handleStickerPointerUp}
                 >
-                  <img src={journalMaterialUrl(material)} alt="" draggable={false} />
+                  <img src={src} alt="" draggable={false} />
                   {isSelected ? (
                     <span
                       className="journal-sticker-handle"
@@ -833,22 +961,60 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
                     {category.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  className={`journal-material-tab${materialCategory === "image" ? " is-active" : ""}`}
+                  onClick={() => setMaterialCategory("image")}
+                >
+                  图片
+                </button>
               </div>
-              <div className="journal-material-grid">
-                {materials
-                  .filter(material => material.category === materialCategory)
-                  .map(material => (
-                    <button
-                      key={material.id}
-                      type="button"
-                      className="journal-material-item"
-                      onClick={() => handleAddSticker(material)}
-                      aria-label={`贴${material.name}`}
-                    >
-                      <img src={journalMaterialUrl(material)} alt="" draggable={false} />
-                    </button>
-                  ))}
-              </div>
+              {materialCategory === "image" ? (
+                imageMaterials.length > 0 ? (
+                  <div className="journal-material-grid">
+                    {imageMaterials.map(mediaId => (
+                      <span key={mediaId} className="journal-material-image-cell">
+                        <button
+                          type="button"
+                          className="journal-material-item journal-material-image-item"
+                          onClick={() => handleAddImageSticker(mediaId)}
+                          aria-label="贴这张图"
+                        >
+                          {imageUrls[mediaId] ? (
+                            <img src={imageUrls[mediaId]} alt="" draggable={false} />
+                          ) : null}
+                        </button>
+                        <button
+                          type="button"
+                          className="journal-material-image-remove"
+                          onClick={() => handleRemoveImageMaterial(mediaId)}
+                          aria-label="从素材里拿掉这张图"
+                        >
+                          <X size={11} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="journal-material-empty">还没有上传过图片，点下面「贴图（从相册选）」传一张。</div>
+                )
+              ) : (
+                <div className="journal-material-grid">
+                  {materials
+                    .filter(material => material.category === materialCategory)
+                    .map(material => (
+                      <button
+                        key={material.id}
+                        type="button"
+                        className="journal-material-item"
+                        onClick={() => handleAddSticker(material)}
+                        aria-label={`贴${material.name}`}
+                      >
+                        <img src={journalMaterialUrl(material)} alt="" draggable={false} />
+                      </button>
+                    ))}
+                </div>
+              )}
               <button
                 type="button"
                 className="journal-material-pick"

@@ -1637,7 +1637,8 @@
   background: rgba(255, 253, 247, 0.98);
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -8px 24px rgba(23, 36, 58, 0.18);
-  /* 素材 / 换纸 合到一个面板后，展开长度比原来多留 20px（妹妹：预留多 20px 试试看） */
+  /* 抽屉高度固定（-207）：贴素材 / 换纸张 两个主标签一样高，内部网格自己滚，空着就留空 */
+  height: calc(52% + 20px);
   max-height: calc(52% + 20px);
 }
 
@@ -1712,8 +1713,54 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
   overflow-y: auto;
   padding-bottom: 2px;
+}
+
+/* 相册图素材格：右上角小 × 从素材里拿掉（-207） */
+.journal-material-image-cell {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.journal-material-image-item {
+  width: 100%;
+}
+
+.journal-material-image-remove {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  cursor: pointer;
+}
+
+/* 相册图素材（-207）还没传过图时的空态 */
+.journal-material-empty {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  text-align: center;
+  font-family: var(--app-font-family);
+  font-size: calc(11px * var(--app-text-scale, 1));
+  line-height: 1.6;
+  color: rgba(60, 71, 86, 0.55);
 }
 
 .journal-material-item {
@@ -1778,6 +1825,9 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
   overflow-y: auto;
   padding-bottom: 2px;
 }
