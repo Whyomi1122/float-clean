@@ -1033,13 +1033,13 @@
   aspect-ratio: 21 / 40;
 }
 
-/* 纸页左边露出的前一页窄条：同材质、压暗一点，只露 16px 一条边（顶到屏幕最左缘） */
+/* 纸页左边露出的前一页窄条：同材质、压暗一点，只露 18px 一条边（顶到屏幕最左缘） */
 .journal-paper-peek {
   position: absolute;
-  left: -16px;
+  left: -18px;
   top: 0;
   bottom: 0;
-  width: 16px;
+  width: 18px;
   z-index: 0;
   border-radius: 3px 0 0 3px;
   background-size: cover;
@@ -1400,8 +1400,8 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  /* 薄边：左 16 给露前页窄条（窄条从壳左缘起，壳左缘贴屏幕 x=0），右 12，上 10，底 16 让下层纸边露在壳里 */
-  padding: 10px 12px 16px 16px;
+  /* 薄边：左 18 给露前页窄条（窄条从壳左缘起，壳左缘贴屏幕 x=0），右 12，上 10，底 16 让下层纸边露在壳里 */
+  padding: 10px 12px 16px 18px;
   border-radius: 0 18px 18px 0;
   background:
     repeating-linear-gradient(

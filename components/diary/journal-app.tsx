@@ -144,8 +144,8 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
 
   /** 纸页可用空间的量尺 + 当前该乘多宽（铺开的本子里整页放在框内）。 */
   const bookFrameRef = useRef<HTMLDivElement | null>(null);
-  /** 书壳薄边（左 16 给前页窄条 + 右 12）+ 给框子留的余量（8），量纸宽时先扣掉，纸页不撑破书壳。 */
-  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened, insetX: 36, insetY: 38 });
+  /** 书壳薄边（左 18 给前页窄条 + 右 12）+ 给框子留的余量（8），量纸宽时先扣掉，纸页不撑破书壳。 */
+  const sheetWidth = usePaperWidth(bookFrameRef, { active: opened, insetX: 38, insetY: 38 });
   /**
    * 左侧露出的前页窄条：优先前一页，没有就前后找，都没有就用当前页的纸（只露一条边）。
    */
@@ -236,7 +236,7 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
               {currentPage ? (
                 <div
                   className="journal-book-shell"
-                  style={sheetWidth > 0 ? { width: `${sheetWidth + 28}px` } : undefined}
+                  style={sheetWidth > 0 ? { width: `${sheetWidth + 30}px` } : undefined}
                 >
                   <div
                     className="journal-page-stack"
@@ -638,7 +638,6 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
         </button>
         <div>
           <h1>这一页</h1>
-          <p>写完点左上角保存退回本子</p>
         </div>
         <span className="journal-header-actions">
           <button
