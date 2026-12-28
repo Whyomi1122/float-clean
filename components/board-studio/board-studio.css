@@ -1033,7 +1033,9 @@
     gap: 10px;
     max-height: 100%;
     /* 2026-12-27 用户 图2：阅读层整块左右各缩 8px（14→6），纸的尺寸不动 */
-    padding: 12px 6px 10px;
+    /* 2026-12-28 用户：纸到弹窗左边 和 注释栏到弹窗右边 要一样 —— 右边是 6 + 注释栏自身 padding-right 2 = 8，
+       所以电脑端左边也补到 8（手机端 / 手机预览各自有自己的 padding 覆盖，不受影响） */
+    padding: 12px 6px 10px 8px;
     background: #14161a;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 4px;
