@@ -489,8 +489,20 @@ export function BoardStage(props: {
     /** 改字时也喊 AI 补一句：一次只跑一条，旧请求回来对不上号就丢 */
     const [editNoteAiBusy, setEditNoteAiBusy] = useState(false);
     const editNoteAiSeq = useRef(0);
-    /** 哪条注释在等「删 / 取消」二选一：点 × 后卡片上就地展开，不走浏览器弹窗 */
+    /** 哪条注释在等「删」确认：点 × 后卡片上就地展开「删」，点别处空白就取消 */
     const [delConfirmId, setDelConfirmId] = useState<string | null>(null);
+    /** 删注释确认：不给「取消」按钮，点卡片外空白（或卡片内任意处）就取消 */
+    useEffect(() => {
+        if (!delConfirmId) return;
+        const onDown = (e: PointerEvent) => {
+            const el = e.target as HTMLElement | null;
+            /* 点在「删」按钮上：交给它自己的 onClick */
+            if (el && el.closest(".bst-note-del-confirm")) return;
+            setDelConfirmId(null);
+        };
+        document.addEventListener("pointerdown", onDown, true);
+        return () => document.removeEventListener("pointerdown", onDown, true);
+    }, [delConfirmId]);
     /** 编辑器容器（工具条与虚线都挂在这）：合并件与原件阅读层共用同一对 ref（两个浮层不会同时开） */
     const mergeViewRef = useRef<HTMLDivElement | null>(null);
     /** 每张注释卡：量位置画虚线用 */
@@ -1430,8 +1442,9 @@ export function BoardStage(props: {
                             /** 便条作者→显示名：默认是「我」，即岳霖玉 */
                             const who = n.author && n.author !== "我" ? n.author : FULL_NAME.wolinyu;
                             const face = avatars[who];
+                            /* 2026-12-28 用户 图：注释栏窄，名字先不显示（只留头像，鼠标停上去看是谁） */
                             const byRow = (extra?: ReactNode) => (
-                                <span className="bst-note-card-by">
+                                <span className="bst-note-card-by" title={who}>
                                     {face ? (
                                         <img className="bst-note-card-face" src={face} alt="" />
                                     ) : (
@@ -1439,7 +1452,6 @@ export function BoardStage(props: {
                                             {who.slice(0, 1)}
                                         </span>
                                     )}
-                                    <span className="bst-note-card-name">{who}</span>
                                     {extra}
                                 </span>
                             );
@@ -1504,6 +1516,11 @@ export function BoardStage(props: {
                                     tabIndex={0}
                                     className={`bst-note-card${activeNoteId === n.id ? " on" : ""}`}
                                     onClick={() => {
+                                        /* 正在确认删除：点卡片任意处先取消，不切换高亮 */
+                                        if (delConfirmId === n.id) {
+                                            setDelConfirmId(null);
+                                            return;
+                                        }
                                         setDelConfirmId(null);
                                         setActiveNoteId(activeNoteId === n.id ? null : n.id);
                                     }}
@@ -1520,7 +1537,7 @@ export function BoardStage(props: {
                                                 <button
                                                     type="button"
                                                     className="bst-note-del-yes"
-                                                    title="确认删掉这条注释"
+                                                    title="确认删掉这条注释（点别处空白就取消）"
                                                     onMouseDown={(e) => {
                                                         e.preventDefault();
                                                         e.stopPropagation();
@@ -1531,21 +1548,6 @@ export function BoardStage(props: {
                                                     }}
                                                 >
                                                     删
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="bst-note-del-no"
-                                                    title="不删了"
-                                                    onMouseDown={(e) => {
-                                                        e.preventDefault();
-                                                        e.stopPropagation();
-                                                    }}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setDelConfirmId(null);
-                                                    }}
-                                                >
-                                                    取消
                                                 </button>
                                             </span>
                                         ) : (
@@ -1574,6 +1576,11 @@ export function BoardStage(props: {
                                         onClick={(e) => {
                                             /* 点正文那行＝改字，不切换高亮 */
                                             e.stopPropagation();
+                                            /* 正在确认删除：先取消，别顺手进改字 */
+                                            if (delConfirmId === n.id) {
+                                                setDelConfirmId(null);
+                                                return;
+                                            }
                                             startNoteEdit(n.id, n.text);
                                         }}
                                     >
