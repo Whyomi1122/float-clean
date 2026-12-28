@@ -29,9 +29,7 @@ import {
   type JournalMaterialCategory,
 } from "@/lib/journal-materials";
 import {
-  deleteDiaryMediaRecord,
   getDiaryMediaObjectUrl,
-  revokeDiaryMediaObjectUrl,
 } from "@/lib/diary-media-storage";
 import {
   DEFAULT_JOURNAL_PAPER_ID,
@@ -738,12 +736,6 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
     }
   }, [handleAddImageMaterial, onNotice]);
 
-  const handleRemoveImage = useCallback((mediaId: string) => {
-    setImages(current => current.filter(image => image.mediaId !== mediaId));
-    revokeDiaryMediaObjectUrl(mediaId);
-    void deleteDiaryMediaRecord(mediaId);
-  }, []);
-
   const handleSave = useCallback(() => {
     if (!page) {
       onClose();
@@ -778,23 +770,6 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
       />
 
       <main className="journal-editor-main">
-        {images.length > 0 ? (
-          <div className="journal-editor-images">
-            {images.map(image => (
-              <span key={image.mediaId} className="journal-editor-image">
-                {image.url ? <img src={image.url} alt="" /> : null}
-                <button
-                  type="button"
-                  className="journal-editor-image-remove"
-                  onClick={() => handleRemoveImage(image.mediaId)}
-                  aria-label="拿掉这张图"
-                >
-                  <X size={12} />
-                </button>
-              </span>
-            ))}
-          </div>
-        ) : null}
         <div
           className="journal-editor-frame"
           ref={editorFrameRef}
