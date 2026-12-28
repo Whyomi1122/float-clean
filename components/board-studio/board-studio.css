@@ -1068,6 +1068,40 @@
     gap: 2px;
 }
 
+/* 2026-12-28 用户：并入共识从底部挪到弹窗右上角（底部那行省给纸和注释栏） */
+.bst-read-head-txt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+/* 有「并入共识」的那份：标题在左、按钮贴右上 */
+.bst-read-head.has-merge {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.bst-merge-toggle {
+    flex: none;
+    align-self: flex-start;
+    padding: 3px 12px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #ecebe6;
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.bst-merge-toggle:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
 .bst-read-head b {
     font-size: 13px;
     letter-spacing: 0.06em;

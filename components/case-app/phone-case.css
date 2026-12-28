@@ -143,6 +143,19 @@
     min-width: 0;
 }
 
+/* 2026-12-28：标题/编号包进 .bst-read-head-txt 了，手机端这一行横排仍套在这层上；
+   有「并入共识」的那份：文本在左、按钮贴右上，别被 baseline 对齐拉歪 */
+.pc-board .bst-read-head-txt {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.pc-board .bst-read-head.has-merge {
+    align-items: center;
+}
+
 .pc-board .bst-read-head b {
     font-size: 14px;
     white-space: nowrap;

@@ -2108,12 +2108,24 @@ export function BoardStage(props: {
                             }}
                         >
                             <div className="bst-read-sheet" onPointerDown={(e) => e.stopPropagation()}>
-                                <div className="bst-read-head">
-                                    <b>{rev?.name ?? rc.title}</b>
-                                    <span>
-                                        {rc.evidenceId} · {NAMES[rc.owner]}
-                                        {group.length > 1 ? ` · 同源 ${group.length} 份` : ""}
+                                {/* 2026-12-28 用户：并入共识挪到弹窗右上角，底部那行省给纸和注释栏 */}
+                                <div className={`bst-read-head${group.length > 1 ? " has-merge" : ""}`}>
+                                    <span className="bst-read-head-txt">
+                                        <b>{rev?.name ?? rc.title}</b>
+                                        <span>
+                                            {rc.evidenceId} · {NAMES[rc.owner]}
+                                            {group.length > 1 ? ` · 同源 ${group.length} 份` : ""}
+                                        </span>
                                     </span>
+                                    {group.length > 1 && (
+                                        <button
+                                            type="button"
+                                            className="bst-merge-toggle"
+                                            onClick={() => toggleMerge(rc.evidenceId)}
+                                        >
+                                            {merged[rc.evidenceId] ? "撤出共识" : "并入共识"}
+                                        </button>
+                                    )}
                                     {/* 2026-12-26 用户：手机端阅读层不要「合上」键了 —— 点空白就收（省一行给纸） */}
                                 </div>
                                 {editable && editDoc ? renderPaperEditor(editDoc) : (
@@ -2128,15 +2140,10 @@ export function BoardStage(props: {
                                         )}
                                     </div>
                                 )}
-                                <div className="bst-read-acts">
-                                    {group.length > 1 && (
-                                        <button type="button" onClick={() => toggleMerge(rc.evidenceId)}>
-                                            {merged[rc.evidenceId] ? "撤出共识" : "并入共识"}
-                                        </button>
-                                    )}
-                                    {/* 去制版台改这张纸：新标签页打开，带上「材料 + 人」。
-                                        手机端不开放制版台（改纸锁在电脑），这个键直接不出现。 */}
-                                    {!mobile && (
+                                {/* 底部这行只剩「改这张纸」（手机端不开放制版台，整行不出现 → 纸更高） */}
+                                {!mobile && (
+                                    <div className="bst-read-acts">
+                                        {/* 去制版台改这张纸：新标签页打开，带上「材料 + 人」。 */}
                                         <button
                                             type="button"
                                             className="bst-read-edit"
@@ -2154,8 +2161,8 @@ export function BoardStage(props: {
                                         >
                                             {rp ? "改这张纸" : "给这张配纸"}
                                         </button>
-                                    )}
-                                </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     );
