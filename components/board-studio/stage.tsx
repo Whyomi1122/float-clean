@@ -1240,7 +1240,12 @@ export function BoardStage(props: {
                 >
                     {/* 图片类共识那行「【…】持有」小标：跟单份一样挂在纸上面 */}
                     {head}
-                    <PaperSheet doc={doc} onNoteClick={(noteId) => setActiveNoteId(noteId)} />
+                    <PaperSheet
+                        doc={doc}
+                        onNoteClick={(noteId) => setActiveNoteId(noteId)}
+                        /* 2026-12-28 用户 图2：弹出注释输入时，选中的那几个字同步涂上荧光笔，看得见在给哪句写 */
+                        pendingPick={composeOpen && blockPick ? blockPick : undefined}
+                    />
                 </div>
                 {/* 工具条浮在整块上：不放进会滚动的纸里，否则靠纸顶时会被裁掉 */}
                 {blockPick !== null ? (

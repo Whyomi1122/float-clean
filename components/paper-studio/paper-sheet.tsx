@@ -225,6 +225,24 @@ function Block(props: {
     );
 }
 
+/** 正在写注释的选区（跨段时带末段下标与终点）：选中的字先按荧光笔涂上，存下后由便条接管 */
+export type PaperPick = { index: number; start: number; end: number; toIndex?: number; toEnd?: number };
+
+/** 把「正在写的这条注释」的选区也涂成荧光笔（一人一色，跟便条同一套）：只是临时预览，不存 */
+function addPickMarks(out: MarkRange[][], doc: PaperDoc, pick: PaperPick) {
+    const cls = "ps-mark-mine";
+    const to = pick.toIndex ?? pick.index;
+    for (let i = pick.index; i <= to; i += 1) {
+        const b = doc.blocks[i];
+        if (!b || (b.type !== "p" && b.type !== "q")) continue;
+        const from = i === pick.index ? pick.start : 0;
+        const rawTo = i === to ? (pick.toIndex !== undefined ? pick.toEnd ?? 0 : pick.end) : b.text.length;
+        const s = Math.max(0, Math.min(from, b.text.length));
+        const e = Math.max(0, Math.min(rawTo, b.text.length));
+        if (e > s) out[i].push({ start: s, end: e, cls });
+    }
+}
+
 export function PaperSheet(props: {
     doc: PaperDoc;
     /** 给了就能点段落改来源（合并件用） */
@@ -233,10 +251,13 @@ export function PaperSheet(props: {
     selectedBlock?: number | null;
     /** 点了纸上便条的上标（上标数字自己不知道在哪段，由外面按 id 查） */
     onNoteClick?: (noteId: string) => void;
+    /** 正在写注释的选区：先涂成荧光笔，让「要注释的是哪几个字」看得见 */
+    pendingPick?: PaperPick;
 }) {
     const doc = props.doc;
     /** 每段上「注释选中的字」→ 荧光笔底色（从便条算，跨段也拆到各段） */
     const hlByBlock = noteHighlights(doc);
+    if (props.pendingPick) addPickMarks(hlByBlock, doc, props.pendingPick);
     const org = PAPER_ORGS[doc.orgId];
     /** 抬头按纸覆盖：纸自己说属于哪个机关，不再一律照抄预设机构 */
     const orgName = doc.orgName ?? org.name;

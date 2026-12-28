@@ -1122,12 +1122,13 @@
     text-align: center;
 }
 
-/* ---- 合并件：左纸 480 + 间隙 40 + 注释栏 152 = 672 ---- */
+/* ---- 合并件：左纸 480 + 间隙 20 + 注释栏 147 ---- */
 .bst-merge-view {
     position: relative;
     display: flex;
     flex: 1;
-    gap: 40px;
+    /* 2026-12-28 用户 图1①：纸到注释栏的距离缩小（40→20），弹窗整体左右各收 10px，纸的尺寸不动 */
+    gap: 20px;
     min-height: 0;
 }
 
