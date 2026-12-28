@@ -1132,6 +1132,18 @@
     min-height: 0;
 }
 
+/* 2026-12-28 用户 图：手机端预览的三段距离要匀 ——
+   纸到弹窗左边 14、注释栏到弹窗右边 14（右 12 + 注释栏自身 2px 内边距）、纸到注释栏 16。
+   只动预览（.bs-phone-screen 只在制版台的手机端预览里出现）；真机仍是它自己那套 4/16/6，电脑端不动。 */
+.bs-phone-screen .bst-read-sheet {
+    /* 卡片宽度不变：右边留 12，剩下 2px 由注释栏自己的 padding-right 补上 */
+    padding: 12px 12px 10px 14px;
+}
+
+.bs-phone-screen .bst-merge-view {
+    gap: 16px;
+}
+
 /* 选区工具条铺在纸上：坐标相对这张纸算，纸滚动时跟着句子走 */
 .bst-read-paper {
     position: relative;
