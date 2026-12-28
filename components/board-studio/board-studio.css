@@ -1144,6 +1144,11 @@
     gap: 16px;
 }
 
+/* 2026-12-28 用户 图：注释栏整体缩小（147→120），左右两边距（14 / 14）和中间 16 都不动，纸 480 不动 */
+.bs-phone-screen .bst-merge-view .bst-note-rail {
+    width: 120px;
+}
+
 /* 选区工具条铺在纸上：坐标相对这张纸算，纸滚动时跟着句子走 */
 .bst-read-paper {
     position: relative;
