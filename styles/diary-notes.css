@@ -1561,6 +1561,26 @@
   background: #6f94c4;
 }
 
+/* 删除按钮（-213）：贴在素材选中框的左上角，和右下角的缩放柄对角 */
+.journal-sticker-delete {
+  position: absolute;
+  left: -11px;
+  top: -11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid #b25c5c;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #b25c5c;
+  box-shadow: 0 1px 4px rgba(23, 36, 58, 0.25);
+  cursor: pointer;
+  touch-action: none;
+}
+
 .journal-editor-footer {
   flex: 0 0 auto;
   display: flex;
@@ -1613,20 +1633,23 @@
   flex-wrap: wrap;
 }
 
-.journal-sticker-toolbar button {
+/* 上移/下移一层（-213）：文字按钮换成图标圆钮，和底栏其他圆形按钮同一套尺寸 */
+.journal-sticker-toolbar .journal-sticker-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border: 1px solid rgba(111, 148, 196, 0.35);
-  border-radius: 999px;
+  border-radius: 50%;
   background: rgba(255, 255, 255, 0.9);
   color: #3c4756;
-  font-family: var(--app-font-family);
-  font-size: calc(11px * var(--app-text-scale, 1));
-  padding: 6px 12px;
   cursor: pointer;
 }
 
-.journal-sticker-toolbar button.is-danger {
-  border-color: rgba(178, 92, 92, 0.4);
-  color: #b25c5c;
+.journal-sticker-toolbar .journal-sticker-icon:active {
+  background: rgba(111, 148, 196, 0.14);
 }
 
 .journal-material-panel {

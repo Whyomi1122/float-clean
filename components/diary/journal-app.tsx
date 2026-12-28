@@ -8,7 +8,7 @@
  * 没有日期标题、没有水印，纸本来就是空白的。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ImagePlus, Sticker, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ImagePlus, Sticker, Trash2, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 
 import {
@@ -850,14 +850,30 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
                 >
                   <img src={src} alt="" draggable={false} />
                   {isSelected ? (
-                    <span
-                      className="journal-sticker-handle"
-                      aria-hidden="true"
-                      onPointerDown={event => handleHandlePointerDown(event, sticker)}
-                      onPointerMove={handleHandlePointerMove}
-                      onPointerUp={handleHandlePointerUp}
-                      onPointerCancel={handleHandlePointerUp}
-                    />
+                    <>
+                      <span
+                        className="journal-sticker-handle"
+                        aria-hidden="true"
+                        onPointerDown={event => handleHandlePointerDown(event, sticker)}
+                        onPointerMove={handleHandlePointerMove}
+                        onPointerUp={handleHandlePointerUp}
+                        onPointerCancel={handleHandlePointerUp}
+                      />
+                      {/* 批注（-213）：删除直接放在素材选中框的左上角 */}
+                      <button
+                        type="button"
+                        className="journal-sticker-delete"
+                        aria-label="删除这个素材"
+                        title="删除"
+                        onPointerDown={event => event.stopPropagation()}
+                        onClick={event => {
+                          event.stopPropagation();
+                          removeSticker(sticker.id);
+                        }}
+                      >
+                        <X size={12} strokeWidth={2.4} />
+                      </button>
+                    </>
                   ) : null}
                 </div>
               );
@@ -881,18 +897,23 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
           </button>
           {selectedSticker ? (
             <div className="journal-sticker-toolbar">
-              <button type="button" onClick={() => moveStickerLayer(selectedSticker.id, 1)}>
-                上移一层
-              </button>
-              <button type="button" onClick={() => moveStickerLayer(selectedSticker.id, -1)}>
-                下移一层
+              <button
+                type="button"
+                className="journal-sticker-icon"
+                onClick={() => moveStickerLayer(selectedSticker.id, 1)}
+                aria-label="上移一层"
+                title="上移一层"
+              >
+                <ArrowUp size={16} strokeWidth={1.8} />
               </button>
               <button
                 type="button"
-                className="is-danger"
-                onClick={() => removeSticker(selectedSticker.id)}
+                className="journal-sticker-icon"
+                onClick={() => moveStickerLayer(selectedSticker.id, -1)}
+                aria-label="下移一层"
+                title="下移一层"
               >
-                删除
+                <ArrowDown size={16} strokeWidth={1.8} />
               </button>
             </div>
           ) : null}
