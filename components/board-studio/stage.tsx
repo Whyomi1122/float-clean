@@ -2183,11 +2183,24 @@ export function BoardStage(props: {
                             }}
                         >
                             <div className="bst-read-sheet" onPointerDown={(e) => e.stopPropagation()}>
-                                <div className="bst-read-head">
-                                    <b>共识 · {ev?.name ?? consReader}</b>
-                                    <span>
-                                        {consReader} · 来源 {srcs.length} 份
+                                {/* 2026-12-28 用户：共识带的弹窗同样把「撤出共识」挪到右上角，材料往上提 */}
+                                <div className="bst-read-head has-merge">
+                                    <span className="bst-read-head-txt">
+                                        <b>共识 · {ev?.name ?? consReader}</b>
+                                        <span>
+                                            {consReader} · 来源 {srcs.length} 份
+                                        </span>
                                     </span>
+                                    <button
+                                        type="button"
+                                        className="bst-merge-toggle"
+                                        onClick={() => {
+                                            toggleMerge(consReader);
+                                            setConsReader(null);
+                                        }}
+                                    >
+                                        撤出共识
+                                    </button>
                                 </div>
 
                                 {mergePhase === "processing" ? (
@@ -2234,18 +2247,7 @@ export function BoardStage(props: {
                                 ) : (
                                     <p className="bst-read-note">这份材料还没有合并件。</p>
                                 )}
-
-                                <div className="bst-read-acts">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            toggleMerge(consReader);
-                                            setConsReader(null);
-                                        }}
-                                    >
-                                        撤出共识
-                                    </button>
-                                </div>
+                                {/* 底部那行「撤出共识」已挪到标题行右上角（-217），这里不再留空行 */}
                             </div>
                         </div>
                     );
