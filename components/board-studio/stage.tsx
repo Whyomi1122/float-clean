@@ -491,18 +491,9 @@ export function BoardStage(props: {
     const editNoteAiSeq = useRef(0);
     /** 哪条注释在等「删」确认：点 × 后卡片上就地展开「删」，点别处空白就取消 */
     const [delConfirmId, setDelConfirmId] = useState<string | null>(null);
-    /** 删注释确认：不给「取消」按钮，点卡片外空白（或卡片内任意处）就取消 */
-    useEffect(() => {
-        if (!delConfirmId) return;
-        const onDown = (e: PointerEvent) => {
-            const el = e.target as HTMLElement | null;
-            /* 点在「删」按钮上：交给它自己的 onClick */
-            if (el && el.closest(".bst-note-del-confirm")) return;
-            setDelConfirmId(null);
-        };
-        document.addEventListener("pointerdown", onDown, true);
-        return () => document.removeEventListener("pointerdown", onDown, true);
-    }, [delConfirmId]);
+    /** 1994：删注释确认不再用「捕获阶段 pointerdown 一律取消」——那样点在「删」按钮上也会先被清掉（点了没反应）。
+     *  改用：卡片 / 正文那行 / 整个注释栏的 onPointerDown 都点不穿地取消（见 Rail 的 onPointerDown 兜底），
+     *  「删」按钮只管删。 */
     /** 编辑器容器（工具条与虚线都挂在这）：合并件与原件阅读层共用同一对 ref（两个浮层不会同时开） */
     const mergeViewRef = useRef<HTMLDivElement | null>(null);
     /** 每张注释卡：量位置画虚线用 */
@@ -763,8 +754,7 @@ export function BoardStage(props: {
     useEffect(() => {
         if (!mobile || (!reader && !consReader)) return;
         setImgFitW(0);
-        const raf = window.requestAnimationFrame(() => {
-            // 单份阅读层的纸栏、以及共识图片的竖排容器（两个都挂了 .bst-read-image）
+        const measure = () => {
             const box = stageRef.current?.querySelector<HTMLElement>(".bst-read-image");
             const sheet = box?.querySelector<HTMLElement>(".ps-sheet");
             if (!box || !sheet) return;
@@ -777,8 +767,27 @@ export function BoardStage(props: {
             const maxW = box.clientWidth;
             if (maxH <= 0) return;
             setImgFitW(Math.max(140, Math.min(maxW, (maxH * w) / h)));
-        });
-        return () => window.cancelAnimationFrame(raf);
+        };
+        const raf = window.requestAnimationFrame(measure);
+        /**
+         * 1994 用户：阅读层里的图片忽大忽小 → 只在窗口真的变了（宽高变了）时才重量；
+         * 面板/预览的连锁布局抖动不重算，免得量来量去。
+         */
+        let lastVW = window.innerWidth;
+        let lastVH = window.innerHeight;
+        const onResize = () => {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            if (vw === lastVW && vh === lastVH) return;
+            lastVW = vw;
+            lastVH = vh;
+            window.requestAnimationFrame(measure);
+        };
+        window.addEventListener("resize", onResize);
+        return () => {
+            window.cancelAnimationFrame(raf);
+            window.removeEventListener("resize", onResize);
+        };
     }, [mobile, reader, consReader, mergePhase]);
 
     /** 图片类的纸宽度写进 CSS 变量；没量到就不写，走 phone-case.css 里的 480 兜底 */
@@ -1433,7 +1442,13 @@ export function BoardStage(props: {
                     </div>
                 ) : null}
                 {/* 右侧注释栏：每张卡片带头像和名字，虚线指回正文那句 */}
-                <aside className="bst-note-rail">
+                <aside
+                    className="bst-note-rail"
+                    /* 1994：确认删注释时，点注释栏里任意空白/别处（卡片自己会点不穿地取消）都算取消 */
+                    onPointerDown={(e) => {
+                        if (e.target === e.currentTarget) setDelConfirmId(null);
+                    }}
+                >
                     <div className="bst-note-rail-head">注释</div>
                     {notes.length === 0 ? (
                         <p className="bst-note-rail-empty">划中一句话，点「注释」写一句。</p>
@@ -1515,6 +1530,12 @@ export function BoardStage(props: {
                                     role="button"
                                     tabIndex={0}
                                     className={`bst-note-card${activeNoteId === n.id ? " on" : ""}`}
+                                    onPointerDown={(e) => {
+                                        /* 1994：确认删注释时，点卡片里任意处（含「删」按钮）先取消；卡片不干别的 */
+                                        if (delConfirmId === n.id) setDelConfirmId(null);
+                                        /* 点「删」按钮那一下别让卡片抢高亮，把删除留给按钮自己的 onClick */
+                                        if (!(e.target as HTMLElement).closest(".bst-note-del-confirm")) e.stopPropagation();
+                                    }}
                                     onClick={() => {
                                         /* 正在确认删除：点卡片任意处先取消，不切换高亮 */
                                         if (delConfirmId === n.id) {
@@ -1540,6 +1561,9 @@ export function BoardStage(props: {
                                                     title="确认删掉这条注释（点别处空白就取消）"
                                                     onMouseDown={(e) => {
                                                         e.preventDefault();
+                                                    }}
+                                                    onPointerDown={(e) => {
+                                                        /* 1994：按在「删」上时别让外层把确认清掉（否则还没等到 onClick 就没了，点了没反应） */
                                                         e.stopPropagation();
                                                     }}
                                                     onClick={(e) => {
@@ -1573,6 +1597,10 @@ export function BoardStage(props: {
                                     <span
                                         className="bst-note-card-text"
                                         title="点这里改这条注释"
+                                        onPointerDown={() => {
+                                            /* 1994：确认删注释时，点正文那行＝取消确认，不抢进改字（capture 层没了，改到这里挡） */
+                                            if (delConfirmId === n.id) setDelConfirmId(null);
+                                        }}
                                         onClick={(e) => {
                                             /* 点正文那行＝改字，不切换高亮 */
                                             e.stopPropagation();
@@ -2105,6 +2133,7 @@ export function BoardStage(props: {
                                 setReader(null);
                                 setSelCard(null);
                                 setBlockPick(null);
+                                setDelConfirmId(null);
                             }}
                         >
                             <div className="bst-read-sheet" onPointerDown={(e) => e.stopPropagation()}>
@@ -2180,6 +2209,7 @@ export function BoardStage(props: {
                             onPointerDown={() => {
                                 setConsReader(null);
                                 setBlockPick(null);
+                                setDelConfirmId(null);
                             }}
                         >
                             <div className="bst-read-sheet" onPointerDown={(e) => e.stopPropagation()}>
