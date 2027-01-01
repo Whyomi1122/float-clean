@@ -203,6 +203,15 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
     ? book.pages[Math.min(pageIndex, book.pages.length - 1)]
     : null;
 
+  /**
+   * -221（2027-01-01 妹妹实机反馈「预览多一张图片」）：相册图现在走贴纸层（贴素材 → 图片 → 点一下贴到纸上），
+   * 但选图时旧的 images 数组里也塞了一份，查看态就会多画一张缩略图。同一 mediaId 已经在贴纸层就不重复画；
+   * 老页只有 images、没有贴纸的照旧显示。
+   */
+  const legacyImages = currentPage
+    ? currentPage.images.filter(image => !currentPage.stickers.some(sticker => sticker.mediaId === image.mediaId))
+    : [];
+
   /** 纸页可用空间的量尺 + 当前该乘多宽（铺开的本子里整页放在框内）。 */
   const bookFrameRef = useRef<HTMLDivElement | null>(null);
   /** 书壳薄边（左 18 给前页窄条 + 右 12）+ 给框子留的余量（8），量纸宽时先扣掉，纸页不撑破书壳。 */
@@ -344,9 +353,9 @@ export function JournalApp({ onBack, onNotice }: JournalAppProps) {
                         draggable={false}
                       />
                     ) : null}
-                  {currentPage.images.length > 0 ? (
+                  {legacyImages.length > 0 ? (
                     <span className="journal-paper-images">
-                      {currentPage.images.map(image => (
+                      {legacyImages.map(image => (
                         <JournalPageThumb key={image.mediaId} mediaId={image.mediaId} />
                       ))}
                     </span>
@@ -722,12 +731,8 @@ function JournalPageEditor({ page, onClose, onDelete, onNotice }: {
     setImageBusy(true);
     try {
       const mediaId = await saveJournalImageBlob(file);
-      const url = await getDiaryMediaObjectUrl(mediaId);
-      setImages(current => {
-        if (current.length >= 9) return current;
-        return [...current, { mediaId, url }];
-      });
-      // 从相册选的图顺手存成「图片」素材（-207），以后不用再传一次
+      // 从相册选的图只存成「图片」素材（-207），以后不用再传一次。
+      // -221：不再往旧的 images 数组里塞（以前塞了，查看态会多出一张缩略图）。
       handleAddImageMaterial(mediaId);
     } catch (error) {
       onNotice("图片保存失败：" + String(error));
