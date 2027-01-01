@@ -471,6 +471,10 @@ export function BoardStage(props: {
     /** 选区工具条：归属变更 / 注释输入各自展开 */
     const [assignOpen, setAssignOpen] = useState(false);
     const [composeOpen, setComposeOpen] = useState(false);
+    /** 2027-01-01 用户 图3：手机上写注释时软键盘把输入栏整块盖住（阅读层下半屏都被键盘压着）
+     *  → 真机写注释时把输入栏改成贴在「可视区」最上面（跟着 visualViewport 走），键盘再高也盖不到。
+     *  只在真机（mobile && !phoneEdit）生效：制版台手机预览没有键盘，照旧贴在选区下方。 */
+    const [kbDock, setKbDock] = useState<{ top: number; left: number; width: number } | null>(null);
     /** 右侧注释栏里当前点中的那一条 */
     const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
     /** 注释输入框 */
@@ -789,6 +793,34 @@ export function BoardStage(props: {
             window.removeEventListener("resize", onResize);
         };
     }, [mobile, reader, consReader, mergePhase]);
+
+    /** 2027-01-01 用户 图3：真机写注释时，输入栏贴在可视区最上面（跟着 visualViewport 走，软键盘开合重算） */
+    useEffect(() => {
+        if (!mobile || phoneEdit || !composeOpen) {
+            setKbDock(null);
+            return;
+        }
+        const apply = () => {
+            const vv = window.visualViewport;
+            const top = vv ? vv.offsetTop : 0;
+            const left = vv ? vv.offsetLeft : 0;
+            const width = vv ? vv.width : window.innerWidth;
+            setKbDock({ top: Math.round(top + 6), left: Math.round(left + 6), width: Math.max(240, Math.round(width - 12)) });
+        };
+        apply();
+        const vv = window.visualViewport;
+        vv?.addEventListener("resize", apply);
+        vv?.addEventListener("scroll", apply);
+        window.addEventListener("resize", apply);
+        /* 软键盘弹出/收起有一小段动画，补几次延迟再量（跟 use-call-keyboard-offset 一样的做法） */
+        const timers = [80, 300, 600].map((d) => window.setTimeout(apply, d));
+        return () => {
+            timers.forEach((t) => window.clearTimeout(t));
+            vv?.removeEventListener("resize", apply);
+            vv?.removeEventListener("scroll", apply);
+            window.removeEventListener("resize", apply);
+        };
+    }, [mobile, phoneEdit, composeOpen]);
 
     /** 图片类的纸宽度写进 CSS 变量；没量到就不写，走 phone-case.css 里的 480 兜底 */
     const imgFitStyle = imgFitW ? ({ "--rd-img-w": `${imgFitW}px` } as CSSProperties) : undefined;
@@ -1367,15 +1399,19 @@ export function BoardStage(props: {
                         {/* 写注释：存下后直接进右边注释栏 */}
                         {composeOpen ? (
                             <div
-                                className="bst-note-compose"
-                                style={{
-                                    left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 390)),
-                                    /* 写作框也在下方，不跟系统菜单撞 */
-                                    top: Math.min(
-                                        blockPick.point.y + 62,
-                                        Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 52),
-                                    ),
-                                }}
+                                className={`bst-note-compose${kbDock ? " is-docked" : ""}`}
+                                style={
+                                    kbDock
+                                        ? { position: "fixed", top: kbDock.top, left: kbDock.left, width: kbDock.width, right: "auto" }
+                                        : {
+                                              left: Math.max(4, Math.min(blockPick.point.x + 8, (mergeViewRef.current?.clientWidth ?? 672) - 390)),
+                                              /* 写作框也在下方，不跟系统菜单撞 */
+                                              top: Math.min(
+                                                  blockPick.point.y + 62,
+                                                  Math.max(4, (mergeViewRef.current?.clientHeight ?? 480) - 52),
+                                              ),
+                                          }
+                                }
                             >
                                 <input
                                     className="bst-note-input"

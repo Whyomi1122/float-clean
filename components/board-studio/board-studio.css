@@ -1168,20 +1168,21 @@
     min-height: 0;
 }
 
-/* 2026-12-28 用户 图：手机端预览的三段距离要匀 ——
-   纸到弹窗左边 14、注释栏到弹窗右边 14（右 12 + 注释栏自身 2px 内边距）、纸到注释栏 16。
-   只动预览（.bs-phone-screen 只在制版台的手机端预览里出现）；真机仍是它自己那套 4/16/6，电脑端不动。 */
-.bs-phone-screen .bst-read-sheet {
+/* 2026-12-30 用户：手机预览的内容同步到手机端复刻 —— 这三条原来只写 .bs-phone-screen（制版台预览专有），
+   现在预览和真机（.bst-wrap.is-phone 只在 mobile && 有手机端尺寸时挂）共用同一份；电脑端不挂 is-phone，不动。
+   真机原来 phone-case.css 里的 4/16/137 由本次删除，改吃这里的 14/16/120。 */
+.bst-wrap.is-phone .bst-read-sheet {
     /* 卡片宽度不变：右边留 12，剩下 2px 由注释栏自己的 padding-right 补上 */
     padding: 12px 12px 10px 14px;
+    gap: 6px;
 }
 
-.bs-phone-screen .bst-merge-view {
+.bst-wrap.is-phone .bst-merge-view {
     gap: 16px;
 }
 
-/* 2026-12-28 用户 图：注释栏整体缩小（147→120），左右两边距（14 / 14）和中间 16 都不动，纸 480 不动 */
-.bs-phone-screen .bst-merge-view .bst-note-rail {
+/* 注释栏整体缩小（147→120），左右两边距（14 / 14）和中间 16 都不动，纸 480 不动 */
+.bst-wrap.is-phone .bst-merge-view .bst-note-rail {
     width: 120px;
 }
 
@@ -1260,6 +1261,12 @@
     border: 1px solid rgba(255, 255, 255, 0.10);
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
     white-space: nowrap;
+}
+
+/* 2027-01-01 用户 图3：真机写注释时软键盘把输入栏整块盖住 → 输入栏钉在可视区最上面
+   （top/left/width 由 stage.tsx 按 visualViewport 算，跟着键盘开合走；电脑端与手机预览不挂这个类） */
+.bst-note-compose.is-docked {
+    z-index: 70;
 }
 
 /* ---- 右侧注释栏：论文批注的做法，卡片挂在那句话旁边 ---- */

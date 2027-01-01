@@ -128,11 +128,8 @@
     max-height: 100%;
     max-width: 100%;
     overflow: auto;
-    /* 2026-12-27 用户：阅读层不要「合上」键（点空白就收），把省下来的那行还给纸 ——
-       标题 / 编号压成一行，上下内边距和间距收紧，纸的窗口整体往上提（底边不动）；
-       左右各缩 8px（12→4），纸的尺寸不动 */
-    padding: 8px 4px;
-    gap: 6px;
+    /* 2026-12-30 用户：手机端照制版台「手机端预览」复刻 —— 内边距（14/12/10/14）和间隙 16
+       统一吃 board-studio.css 的 .bst-wrap.is-phone 那套，这里不再单独覆盖（原来是 8px 4px / 6px） */
 }
 
 .pc-board .bst-read-head {
@@ -198,17 +195,17 @@
    2026-12-27：这两条挪到 board-studio.css 的 .bst-wrap.is-phone 下（手机端 + 制版台手机预览共用） */
 
 .pc-board .bst-merge-view.is-mobile {
-    gap: 16px;
+    /* 2026-12-30：gap 也交回 .bst-wrap.is-phone 那套（16），这条只留占位不再写值 */
 }
 
 /* 注释栏（原来写成 .bst-note-side，那条规则没生效过；真正的类名是 .bst-note-rail）。
    纸放大后注释栏的字也跟上，否则一边 14px 一边 10px 看着像两张纸叠在一起；
-   2026-12-27 用户 图2：注释栏宽度向右缩 5px（142→137） */
+   2026-12-30 用户：手机端照制版台「手机端预览」复刻 —— 宽度 137 → 120，由 board-studio.css 的
+   .bst-wrap.is-phone .bst-merge-view .bst-note-rail 管（预览和真机共用）；这里只留「不许被压缩」。
+   写 flex: 0 0 auto 而不是宽度：宽度 120 交给共用那条，宽度后写会把它压回去。 */
 .pc-board .bst-merge-view.is-mobile .bst-note-rail {
-    flex: 0 0 137px;
-    width: 137px;
+    flex: 0 0 auto;
     min-width: 0;
-    max-width: 137px;
 }
 
 .pc-board .bst-note-rail-head {
