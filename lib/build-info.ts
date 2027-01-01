@@ -18,9 +18,17 @@ export const BUILD_INFO = {
     /** 当前构建 commit（线上 = Vercel 注入的真实值；本地 = "dev"） */
     commit: VERCEL_COMMIT || "dev",
     /** 当前版本号（用于展示） */
-    version: "2027.01.01-221",
+    version: "2027.01.01-222",
     /** 历史更新记录（新的在前） */
     entries: [
+        {
+            version: "2027.01.01-222",
+            title: "板面 · 清掉手机端那批死样式（界面不变）",
+            items: [
+                "删掉没有引用的 .bst-zoom-reset（双指放大时的「回全览」键）、.bst-read-close（阅读层旧的「合上」键）、.bst-note-card-name / .bst-note-card-no（注释卡旧的名字 / 编号）",
+                "只是删死 CSS，页面观感与行为都不变",
+            ],
+        },
         {
             version: "2027.01.01-221",
             title: "手账 · 查看态不再多出一张图片",

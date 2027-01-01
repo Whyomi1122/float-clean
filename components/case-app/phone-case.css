@@ -216,11 +216,6 @@
     font-size: 12.5px;
 }
 
-.pc-board .bst-note-card-no,
-.pc-board .bst-note-card-name {
-    font-size: 11.5px;
-}
-
 .pc-board .bst-note-card-quote {
     font-size: 12px;
 }
@@ -275,13 +270,6 @@
    这里关掉浏览器自己的整页缩放/下拉；阅读层是 .bst-read（画布外面），纸里照旧能上下滑 */
 .pc-board .bst-canvas {
     touch-action: none;
-}
-
-/* 手机端「回全览」：按手指尺寸放大（双指放大后出现在板面顶栏右侧） */
-.pc-board .bst-zoom-reset {
-    padding: 6px 14px;
-    font-size: 13px;
-    border-radius: 6px;
 }
 
 /* 竖屏提示：手机端强制横屏 */
